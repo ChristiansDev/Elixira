@@ -23,7 +23,7 @@ Método: Spec Driven Development + TDD. Cada criterio Dado/Cuando/Entonces se es
 | `Verdict` | Resultado del tooltip para un objeto: `recommended`, `outclassed(by)`, `notUseful`, `unusable`. |
 | `CraftStatus` | `canCraft(missing)`, `availableForSkill`, o nada (RF9). |
 
-**Lectura que elijo para RF2 ("como máximo uno por categoría").** Aplico "uno por slot", porque la spec dice "gana la mayor por categoría y grupo" y un jugador necesita a la vez poción de vida y de maná. Si prefieres estrictamente uno por categoría, solo cambia la clave de agrupación en `Recommender`.
+**RF2 se aplica como "uno por slot"** (confirmado por Chris el 2026-11-28), porque la spec dice "gana la mayor por categoría y grupo" y un jugador necesita a la vez poción de vida y de maná.
 
 ## 3. Reglas de recomendación (del capítulo de la spec)
 
@@ -75,7 +75,7 @@ Cada entrega deja `main` en verde (luacheck + busted + Vitest cuando aplique).
 - `Data/StatWeights.lua` con pesos por clase/especialización y perfil `leveling`, citando cada guía de Icy Veins para Forever con fecha de consulta. Si una guía de Forever no existe todavía, se usa la de Classic Era y queda marcada como provisional en el archivo.
 - `tools/generate-data/`: TypeScript (Node 22) que lee CSV de DB2 de wago.tools (`ItemSparse`, `ItemEffect`, `SpellEffect`, `SkillLineAbility`, `ItemReagents` o equivalentes), aplica `overrides.json` y escribe `Data/Consumables.lua` ordenado y estable. El CSV de entrada se descarga a `tools/generate-data/cache/` (ignorado por git) y se valida su cabecera antes de procesarlo.
 - **Pruebas:** Vitest con una muestra pequeña de DB2 que produce el Lua esperado; busted de integridad del catálogo (categoría válida, nivel 1–60, estadísticas conocidas, sin ids repetidos, recetas con reactivos).
-- El generador se ejecuta a mano o en CI. Desde este entorno en la nube wago.tools no responde, así que la primera generación la hago en tu equipo o en GitHub Actions.
+- El generador se ejecuta en GitHub Actions (decisión de Chris del 2026-11-28): un workflow `generate-data.yml` lanzado a mano con el número de build abre un pull request con el `Consumables.lua` regenerado. Usa solo el `GITHUB_TOKEN` con permisos `contents: write` y `pull-requests: write` en ese workflow.
 
 ### E4. Adaptadores (RF1 real, RF8)
 - `Character`: clase, nivel, facción, puntos por árbol y grupo de talentos activo (especialización dual en nivel 40).
@@ -120,6 +120,6 @@ Cada entrega deja `main` en verde (luacheck + busted + Vitest cuando aplique).
 
 ## 8. Qué necesito de ti durante el desarrollo
 
-- Antes de E3: ejecutar el generador en tu equipo (o aprobar que lo haga GitHub Actions).
+- Antes de E3: activar en el repositorio "Allow GitHub Actions to create pull requests" (Settings → Actions → General).
 - Antes de E6: los resultados de `/dump select(4, GetBuildInfo())` y de las funciones de talentos y profesiones en el cliente de Forever.
 - Antes de E7: crear el proyecto en CurseForge y guardar `CF_API_KEY` como secreto del repositorio.

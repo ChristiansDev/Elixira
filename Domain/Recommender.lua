@@ -72,7 +72,7 @@ end
 function Recommender.recommend(profile, catalog, statWeights)
   local weights = Recommender.weightsFor(statWeights, profile)
   local best = {}
-  for _, consumable in ipairs(ns.Catalog.eligible(catalog, profile)) do
+  for _, consumable in ipairs(ns.Catalog.recommendable(catalog, profile)) do
     local candidate = {
       slot = ns.Catalog.slotOf(consumable),
       item = consumable,
@@ -85,7 +85,7 @@ function Recommender.recommend(profile, catalog, statWeights)
   return best
 end
 
----Lista todos los consumibles útiles y usables del perfil, por slot y de mejor a peor, marcando el mejor de cada slot.
+---Lista los consumibles útiles, usables y a su alcance, por slot y de mejor a peor, marcando el mejor de cada slot.
 ---@param profile ElixiraProfile
 ---@param catalog ElixiraConsumable[]
 ---@param statWeights table
@@ -93,7 +93,7 @@ end
 function Recommender.ranked(profile, catalog, statWeights)
   local weights = Recommender.weightsFor(statWeights, profile)
   local ranked = {}
-  for _, consumable in ipairs(ns.Catalog.eligible(catalog, profile)) do
+  for _, consumable in ipairs(ns.Catalog.recommendable(catalog, profile)) do
     local score = Recommender.score(consumable, weights, profile)
     if score > 0 then
       ranked[#ranked + 1] = { slot = ns.Catalog.slotOf(consumable), item = consumable, score = score }
@@ -125,11 +125,12 @@ function Recommender.verdict(itemId, profile, catalog, statWeights)
   if not ns.Catalog.isUsable(consumable, profile) then
     return { kind = "unusable" }
   end
-  if Recommender.score(consumable, Recommender.weightsFor(statWeights, profile), profile) <= 0 then
+  local score = Recommender.score(consumable, Recommender.weightsFor(statWeights, profile), profile)
+  if score <= 0 then
     return { kind = "notUseful" }
   end
   local best = Recommender.recommend(profile, catalog, statWeights)[ns.Catalog.slotOf(consumable)]
-  if best.item.id == itemId then
+  if not best or best.item.id == itemId or score > best.score then
     return { kind = "recommended" }
   end
   return { kind = "outclassed", by = best.item }

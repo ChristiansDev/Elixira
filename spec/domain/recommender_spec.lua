@@ -212,6 +212,7 @@ describe("Catalog", function()
       {
         id = 14530, category = "bandage", minLevel = 1,
         requires = { profession = "firstAid", skill = 290 }, restore = { health = 2000 },
+        crafts = { { profession = "firstAid", skill = 290, reagents = {} } },
       },
     }
     local function warrior(professions)
@@ -224,5 +225,34 @@ describe("Catalog", function()
     assert.are.equal(1251, best({ firstAid = 289 }))
     assert.are.equal(14530, best({ firstAid = 290 }))
     assert.are.equal("unusable", Recommender.verdict(14530, warrior({}), bandages, weights).kind)
+  end)
+
+  it("con Primeros auxilios recomienda la mejor venda que el personaje puede fabricar con su habilidad", function()
+    local loaded = loader.loadFiles(FILES)
+    local Profile, Recommender = loaded.Profile, loaded.Recommender
+    local function bandage(id, useSkill, health, craftSkill)
+      return {
+        id = id, category = "bandage", minLevel = 1,
+        requires = { profession = "firstAid", skill = useSkill }, restore = { health = health },
+        crafts = craftSkill and { { profession = "firstAid", skill = craftSkill, reagents = {} } } or nil,
+      }
+    end
+    local bandages = {
+      bandage(8545, 175, 1104, 240),
+      bandage(14529, 200, 1360, 260),
+      bandage(14530, 225, 2000, 290),
+      bandage(23684, 225, 2500, 300),
+      bandage(19307, 225, 2000, nil),
+    }
+    local paladin = Profile.new({
+      class = "PALADIN", level = 60, faction = "Alliance", professions = { firstAid = 265 },
+    })
+    local ranked = Recommender.ranked(paladin, bandages, weights)
+    assert.are.equal(14529, Recommender.recommend(paladin, bandages, weights).bandage.item.id)
+    assert.are.same({ 14529, 8545 }, { ranked[1].item.id, ranked[2].item.id })
+    assert.are.equal(2, #ranked)
+    assert.are.equal("recommended", Recommender.verdict(19307, paladin, bandages, weights).kind)
+    assert.are.equal("recommended", Recommender.verdict(23684, paladin, bandages, weights).kind)
+    assert.are.equal("outclassed", Recommender.verdict(8545, paladin, bandages, weights).kind)
   end)
 end)

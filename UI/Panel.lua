@@ -2,12 +2,16 @@ local addonName, ns = ...
 
 local Panel = {}
 
-local WIDTH = 520
-local ROW_HEIGHT = 28
-local HEADER_HEIGHT = 86
 local PADDING = 12
+local WIDTH = 640
+local COLUMNS = 2
+local COLUMN_GAP = 16
+local COLUMN_WIDTH = (WIDTH - PADDING * 2 - COLUMN_GAP * (COLUMNS - 1)) / COLUMNS
+local ROW_HEIGHT = 30
+local HEADER_HEIGHT = 86
 local ICON_SIZE = 24
 local QUESTION_ICON = 134400
+local CRAFT_COLOR = "|cff20ff20%s|r"
 local BEST_MARK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t "
 
 local FRAME_NAME = addonName .. "Panel"
@@ -87,12 +91,12 @@ local function setState(key, value)
   render()
 end
 
----Crea una fila del panel: icono, nombre, nivel, cantidad en bolsas y fabricación.
+---Crea una celda del panel: icono, nombre y debajo nivel, bolsas y fabricación, recortados al ancho de la columna.
 ---@param parent table Marco del panel.
 ---@return table row
 local function createRow(parent)
   local row = CreateFrame("Frame", nil, parent)
-  row:SetSize(WIDTH - PADDING * 2, ROW_HEIGHT)
+  row:SetSize(COLUMN_WIDTH, ROW_HEIGHT)
   row.icon = row:CreateTexture(nil, "ARTWORK")
   row.icon:SetSize(ICON_SIZE, ICON_SIZE)
   row.icon:SetPoint("LEFT")
@@ -100,9 +104,11 @@ local function createRow(parent)
   row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 8, 1)
   row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   row.detail:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 8, -1)
-  row.craft = row:CreateFontString(nil, "OVERLAY", "GameFontGreenSmall")
-  row.craft:SetPoint("RIGHT", row, "RIGHT", 0, 0)
-  row.craft:SetJustifyH("RIGHT")
+  for _, text in ipairs({ row.name, row.detail }) do
+    text:SetWidth(COLUMN_WIDTH - DETAIL_INDENT)
+    text:SetJustifyH("LEFT")
+    text:SetWordWrap(false)
+  end
   row:EnableMouse(true)
   row:SetScript("OnEnter", showItemTooltip)
   row:SetScript("OnLeave", hideItemTooltip)
@@ -115,10 +121,13 @@ end
 ---@return table line
 local function createDetailLine(parent)
   local line = CreateFrame("Frame", nil, parent)
-  line:SetSize(WIDTH - PADDING * 2 - DETAIL_INDENT, DETAIL_HEIGHT)
+  line:SetSize(COLUMN_WIDTH - DETAIL_INDENT, DETAIL_HEIGHT)
   line.isDetail = true
   line.text = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   line.text:SetPoint("LEFT")
+  line.text:SetWidth(COLUMN_WIDTH - DETAIL_INDENT)
+  line.text:SetJustifyH("LEFT")
+  line.text:SetWordWrap(false)
   line:EnableMouse(true)
   line:SetScript("OnEnter", showItemTooltip)
   line:SetScript("OnLeave", hideItemTooltip)
@@ -252,36 +261,50 @@ local function ensureFrame()
   return frame
 end
 
----Pinta una fila en la posición vertical dada; el mejor de cada slot lleva una marca.
+---Devuelve la distancia desde el borde izquierdo del panel hasta una columna de la rejilla.
+---@param gridColumn number Columna, desde 1.
+---@return number
+local function columnLeft(gridColumn)
+  return PADDING + (gridColumn - 1) * (COLUMN_WIDTH + COLUMN_GAP)
+end
+
+---Pinta una celda en la fila y columna dadas de la rejilla; el mejor de cada slot lleva una marca.
 ---@param panel table
----@param index number
+---@param index number Posición en la reserva de celdas.
 ---@param data ElixiraPanelRow
+---@param gridRow number Fila de la rejilla, desde 1.
+---@param gridColumn number Columna de la rejilla, desde 1.
 ---@param offset number Distancia desde el borde superior del panel.
-local function paintRow(panel, index, data, offset)
+local function paintRow(panel, index, data, gridRow, gridColumn, offset)
   local row = rowFrames[index] or createRow(panel)
   rowFrames[index] = row
   row.itemId = data.itemId
+  row.gridRow, row.gridColumn = gridRow, gridColumn
   row:ClearAllPoints()
-  row:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -offset)
+  row:SetPoint("TOPLEFT", panel, "TOPLEFT", columnLeft(gridColumn), -offset)
   row.icon:SetTexture(ns.Items.icon(data.itemId) or QUESTION_ICON)
   row.name:SetText((data.best and BEST_MARK or "") .. data.name)
-  row.detail:SetText(data.level .. "  ·  " .. data.owned)
-  row.craft:SetText(data.craft)
+  local detail = data.level .. "  ·  " .. data.owned
+  if data.craft and data.craft ~= "" then
+    detail = detail .. "  ·  " .. CRAFT_COLOR:format(data.craft)
+  end
+  row.detail:SetText(detail)
   row:Show()
 end
 
----Pinta una línea de detalle con su color en la posición vertical dada.
+---Pinta una línea de detalle con su color debajo de su celda.
 ---@param panel table
 ---@param index number Posición en la reserva de líneas.
 ---@param data ElixiraDetailLine
+---@param gridColumn number Columna de la celda que la despliega.
 ---@param offset number
-local function paintDetailLine(panel, index, data, offset)
+local function paintDetailLine(panel, index, data, gridColumn, offset)
   local line = detailFrames[index] or createDetailLine(panel)
   detailFrames[index] = line
   line.itemId = data.itemId
   line.lineText = data.text
   line:ClearAllPoints()
-  line:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING + DETAIL_INDENT, -offset)
+  line:SetPoint("TOPLEFT", panel, "TOPLEFT", columnLeft(gridColumn) + DETAIL_INDENT, -offset)
   line.text:SetText(data.text)
   line.text:SetTextColor(unpack(ns.Format.COLORS[data.color] or ns.Format.COLORS.muted))
   line:Show()
@@ -316,23 +339,33 @@ local function paintControls(panel, view)
   panel.next:SetEnabled(view.page < view.pages)
 end
 
----Pinta la página visible según la pestaña, el buscador y los filtros, y ajusta la altura del panel.
+---Pinta la página visible en una rejilla de dos columnas según la pestaña, el buscador y los filtros.
+---El detalle desplegado de una celda va debajo de ella; la fila de la rejilla crece lo que pida la más larga.
 function render()
   local panel = ensureFrame()
   local view = ns.PanelView.view(allRows, state)
   state.page = view.page
   local offset, lines = HEADER_HEIGHT, 0
-  for index, data in ipairs(view.rows) do
-    paintRow(panel, index, data, offset)
-    offset = offset + ROW_HEIGHT
-    if expanded[data.itemId] then
-      for _, detail in ipairs(data.details or {}) do
-        lines = lines + 1
-        paintDetailLine(panel, lines, detail, offset)
-        offset = offset + DETAIL_HEIGHT
+  for first = 1, #view.rows, COLUMNS do
+    local gridRow = (first - 1) / COLUMNS + 1
+    local tallest = 0
+    for gridColumn = 1, COLUMNS do
+      local index = first + gridColumn - 1
+      local data = view.rows[index]
+      if data then
+        paintRow(panel, index, data, gridRow, gridColumn, offset)
+        local below = offset + ROW_HEIGHT
+        local details = expanded[data.itemId] and data.details or {}
+        for position, detail in ipairs(details) do
+          lines = lines + 1
+          paintDetailLine(panel, lines, detail, gridColumn, below + (position - 1) * DETAIL_HEIGHT)
+        end
+        if #details > 0 then
+          tallest = math.max(tallest, #details * DETAIL_HEIGHT + DETAIL_HEIGHT / 2)
+        end
       end
-      offset = offset + DETAIL_HEIGHT / 2
     end
+    offset = offset + ROW_HEIGHT + tallest
   end
   hideUnused(rowFrames, #view.rows)
   hideUnused(detailFrames, lines)

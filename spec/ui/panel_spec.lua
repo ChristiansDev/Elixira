@@ -216,4 +216,15 @@ describe("Panel", function()
     prev.scripts.OnClick(prev)
     assert.truthy(rowFor(api, 1))
   end)
+
+  it("reparte los objetos en dos columnas para que el panel sea más bajo", function()
+    local ns, api = loadPanel()
+    ns.Panel.toggle(function() return manyRows(1, 5, "food", true) end)
+    local cells = {}
+    for id = 1, 5 do
+      local row = assert(rowFor(api, id))
+      cells[id] = { row.gridRow, row.gridColumn }
+    end
+    assert.are.same({ { 1, 1 }, { 1, 2 }, { 2, 1 }, { 2, 2 }, { 3, 1 } }, cells)
+  end)
 end)

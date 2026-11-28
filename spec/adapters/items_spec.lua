@@ -22,6 +22,9 @@ local function itemApi(names)
           GetItemIcon = function()
             return 1000 + id
           end,
+          GetItemLink = function()
+            return "|Hitem:" .. id .. "|h[" .. tostring(names[id]) .. "]|h"
+          end,
         }
       end,
     },
@@ -47,7 +50,13 @@ describe("Items", function()
     end)
     assert.is_nil(received)
     deliver()
-    assert.are.same({ id = 118, name = "Poción de sanación menor", icon = 1118 }, received)
+    assert.are.same({
+      id = 118,
+      name = "Poción de sanación menor",
+      icon = 1118,
+      link = "|Hitem:118|h[Poción de sanación menor]|h",
+    }, received)
+    assert.are.equal(received.link, Items.cachedLink(118))
   end)
 
   it("responde al momento desde la caché cuando el objeto ya se cargó", function()

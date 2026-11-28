@@ -16,7 +16,6 @@ local _, ns = ...
 ---@field level number
 ---@field faction string
 ---@field tabs ElixiraTalentTab[]|nil Árboles de talentos del grupo activo.
----@field activeSpec string|nil Especialización activa que informa el cliente, si la tiene.
 ---@field forcedSpec string|nil Especialización elegida a mano en los ajustes.
 ---@field professions table<string, number>|nil
 
@@ -52,13 +51,38 @@ function Profile.specFromTabs(tabs)
   return bestKey
 end
 
+---Reparte los nodos de un árbol de talentos único en los árboles de la clase según su posición horizontal.
+---WoW Forever dibuja los tres árboles uno al lado del otro en un solo árbol de C_Traits, de izquierda a derecha.
+---@param keys string[] Especializaciones de la clase en el orden de sus árboles.
+---@param nodes { posX: number, ranks: number }[] Nodos del árbol con los puntos comprados.
+---@return ElixiraTalentTab[] tabs Vacía si no hay nodos o claves.
+function Profile.tabsFromPositions(keys, nodes)
+  if #keys == 0 or #nodes == 0 then
+    return {}
+  end
+  local minX, maxX = math.huge, -math.huge
+  for _, node in ipairs(nodes) do
+    minX, maxX = math.min(minX, node.posX), math.max(maxX, node.posX)
+  end
+  local tabs = {}
+  for index, key in ipairs(keys) do
+    tabs[index] = { key = key, points = 0 }
+  end
+  local span = maxX - minX + 1
+  for _, node in ipairs(nodes) do
+    local tab = tabs[math.floor((node.posX - minX) * #keys / span) + 1]
+    tab.points = tab.points + node.ranks
+  end
+  return tabs
+end
+
 ---Crea el perfil del personaje a partir de datos ya leídos del cliente.
 ---@param input ElixiraProfileInput
 ---@return ElixiraProfile profile
 function Profile.new(input)
   return {
     class = input.class,
-    spec = input.forcedSpec or input.activeSpec or Profile.specFromTabs(input.tabs),
+    spec = input.forcedSpec or Profile.specFromTabs(input.tabs),
     level = input.level,
     faction = input.faction,
     professions = input.professions or {},

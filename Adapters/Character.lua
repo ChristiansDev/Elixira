@@ -20,40 +20,44 @@ local function pointsInTab(tab, group)
   return tonumber(fifth) or 0
 end
 
+---Lee los nodos del árbol de talentos activo de C_Traits con su posición y los puntos comprados.
+---@return { posX: number, ranks: number }[] nodes Vacía si el cliente no tiene configuración activa.
+local function traitNodes()
+  local configId = C_ClassTalents.GetActiveConfigID()
+  local config = configId and C_Traits.GetConfigInfo(configId)
+  local treeId = config and config.treeIDs and config.treeIDs[1]
+  local nodes = {}
+  if not treeId then
+    return nodes
+  end
+  for _, nodeId in ipairs(C_Traits.GetTreeNodes(treeId) or {}) do
+    local info = C_Traits.GetNodeInfo(configId, nodeId)
+    if info and info.posX then
+      nodes[#nodes + 1] = { posX = info.posX, ranks = info.ranksPurchased or 0 }
+    end
+  end
+  return nodes
+end
+
 ---Lee los árboles de talentos del grupo activo (especialización dual desde nivel 40).
----Si el cliente no tiene la API de árboles, devuelve una lista vacía y la especialización queda sin detectar.
+---En WoW Forever los árboles vienen juntos en C_Traits y se separan por la posición de cada nodo.
+---Si el cliente no tiene ninguna de las dos API, devuelve una lista vacía y la especialización queda sin detectar.
 ---@param class string Clase del personaje.
 ---@return ElixiraTalentTab[] tabs
 function Character.talentTabs(class)
+  local keys = ns.Profile.SPECS[class] or {}
   if not (GetNumTalentTabs and GetTalentTabInfo) then
+    if C_ClassTalents and C_ClassTalents.GetActiveConfigID and C_Traits then
+      return ns.Profile.tabsFromPositions(keys, traitNodes())
+    end
     return {}
   end
-  local keys = ns.Profile.SPECS[class] or {}
   local group = GetActiveTalentGroup and GetActiveTalentGroup() or 1
   local tabs = {}
   for tab = 1, math.min(GetNumTalentTabs(), #keys) do
     tabs[#tabs + 1] = { key = keys[tab], points = pointsInTab(tab, group) }
   end
   return tabs
-end
-
-local DRUID_WITH_GUARDIAN = { "balance", "feral", "feral", "restoration" }
-
----Lee la especialización elegida en el cliente moderno de WoW Forever (C_SpecializationInfo).
----Si el druida tiene cuatro especializaciones, guardián cuenta como feral.
----@param class string Clase del personaje.
----@return string|nil spec La especialización, o nil si el cliente no la informa o no hay ninguna elegida.
-function Character.activeSpec(class)
-  local api = C_SpecializationInfo
-  if not (api and api.GetSpecialization) then
-    return nil
-  end
-  local index = api.GetSpecialization()
-  local keys = ns.Profile.SPECS[class] or {}
-  if class == "DRUID" and GetNumSpecializations and GetNumSpecializations() == 4 then
-    keys = DRUID_WITH_GUARDIAN
-  end
-  return index and keys[index]
 end
 
 ---Construye el perfil del jugador con los datos actuales del cliente (RF1).
@@ -69,7 +73,6 @@ function Character.profile(options)
     level = UnitLevel("player"),
     faction = FACTIONS[faction] and faction or nil,
     tabs = Character.talentTabs(class),
-    activeSpec = Character.activeSpec(class),
     forcedSpec = ns.Profile.isSpecOf(class, forcedSpec) and forcedSpec or nil,
     professions = ns.Professions.skills(),
   })

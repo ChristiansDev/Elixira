@@ -138,20 +138,61 @@ function Format.summaryLines(recommendations, names)
   return itemList(ns.L.SUMMARY_HEADER, items, names)
 end
 
+---@class ElixiraDetailLine: ElixiraLine
+---@field itemId number|nil Objeto de la línea, para su tooltip y su enlace.
+
+---Construye las líneas de detalle de fabricación: profesión, origen de la receta y materiales (tengo/necesito).
+---@param details ElixiraCraftDetail[]
+---@param names ElixiraNames
+---@return ElixiraDetailLine[] lines Una línea que lo dice si el consumible no se fabrica.
+function Format.detailLines(details, names)
+  local L = ns.L
+  if #details == 0 then
+    return { { text = L.DETAIL_NOT_CRAFTED, color = "muted" } }
+  end
+  local lines = {}
+  for _, detail in ipairs(details) do
+    lines[#lines + 1] = {
+      text = L.DETAIL_PROFESSION:format(names.profession(detail.profession), detail.skill),
+      color = "info",
+    }
+    if detail.recipe then
+      lines[#lines + 1] = {
+        text = L.DETAIL_RECIPE_ITEM:format(names.item(detail.recipe)),
+        color = "muted",
+        itemId = detail.recipe,
+      }
+    else
+      lines[#lines + 1] = { text = L.DETAIL_RECIPE_TRAINER, color = "muted" }
+    end
+    for _, reagent in ipairs(detail.reagents) do
+      local enough = reagent.owned >= reagent.count
+      lines[#lines + 1] = {
+        text = L.DETAIL_REAGENT:format(math.min(reagent.owned, reagent.count), reagent.count, names.item(reagent.id)),
+        color = enough and "good" or "bad",
+        itemId = reagent.id,
+      }
+    end
+  end
+  return lines
+end
+
 ---@class ElixiraPanelRow
 ---@field itemId number
 ---@field name string
 ---@field level string Nivel requerido ya formateado.
 ---@field owned string Cantidad en bolsas ya formateada.
 ---@field craft string Estado de fabricación (RF9), o texto vacío.
+---@field details ElixiraDetailLine[] Líneas que se despliegan al hacer clic en la fila.
 
 ---Construye las filas del panel, una por slot y ordenadas por slot (RF5).
 ---@param recommendations table<string, ElixiraRecommendation>
 ---@param inventory table<number, number> Cantidad por id de objeto en las bolsas.
 ---@param craftFor fun(item: ElixiraConsumable): ElixiraCraftStatus|nil
 ---@param names ElixiraNames
+---@param detailsFor fun(item: ElixiraConsumable): ElixiraCraftDetail[]
 ---@return ElixiraPanelRow[]
-function Format.panelRows(recommendations, inventory, craftFor, names)
+function Format.panelRows(recommendations, inventory, craftFor, names, detailsFor)
   local L = ns.L
   local rows = {}
   for index, slot in ipairs(sortedSlots(recommendations)) do
@@ -167,6 +208,7 @@ function Format.panelRows(recommendations, inventory, craftFor, names)
       level = L.PANEL_LEVEL:format(item.minLevel),
       owned = L.PANEL_OWNED:format(inventory[item.id] or 0),
       craft = table.concat(texts, " · "),
+      details = Format.detailLines(detailsFor(item), names),
     }
   end
   return rows

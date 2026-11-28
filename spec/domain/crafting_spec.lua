@@ -74,4 +74,30 @@ describe("Crafting", function()
     assert.are.equal("canCraft", both.kind)
     assert.are.same({ { id = SILVERLEAF, count = 2 }, { id = EMPTY_VIAL, count = 1 } }, both.missing)
   end)
+
+  describe("details", function()
+    it("lista cada receta con su objeto de receta y los materiales con lo que hay en las bolsas", function()
+      local item = {
+        id = 13452,
+        crafts = {
+          {
+            profession = "alchemy", skill = 280, recipe = 13491,
+            reagents = { { id = 13465, count = 2 }, { id = 8925, count = 1 } },
+          },
+          { profession = "cooking", skill = 1, reagents = { { id = 2447, count = 3 } } },
+        },
+      }
+      assert.are.same({
+        {
+          profession = "alchemy", skill = 280, recipe = 13491,
+          reagents = { { id = 13465, count = 2, owned = 5 }, { id = 8925, count = 1, owned = 0 } },
+        },
+        { profession = "cooking", skill = 1, reagents = { { id = 2447, count = 3, owned = 1 } } },
+      }, Crafting.details(item, { [13465] = 5, [2447] = 1 }))
+    end)
+
+    it("un consumible que no se fabrica no tiene detalle", function()
+      assert.are.same({}, Crafting.details({ id = 1 }, {}))
+    end)
+  end)
 end)

@@ -306,15 +306,21 @@ function reagentsFrom(row: Row | undefined): Reagent[] {
   return reagents.sort((a, b) => a.id - b.id);
 }
 
+interface RecipeItem {
+  item: number;
+  rank: number;
+}
+
 /**
- * Lee la habilidad que piden los objetos de receta para enseñar su hechizo.
+ * Lee los objetos de receta que enseñan cada hechizo y la habilidad que piden.
+ * Si varios objetos enseñan el mismo hechizo, se queda el de menor id.
  * @param tables Filas de cada tabla DB2.
  * @param sparseById Filas de ItemSparse por id.
  * @param effectsByItem Efectos de cada objeto por id.
- * @returns Habilidad requerida por id de hechizo de receta.
+ * @returns Objeto de receta y habilidad requerida por id de hechizo de receta.
  */
-function learnSkillBySpell(tables: Tables, sparseById: Map<number, Row[]>, effectsByItem: (id: number) => Row[]) {
-  const skills = new Map<number, number>();
+function recipeItemsBySpell(tables: Tables, sparseById: Map<number, Row[]>, effectsByItem: (id: number) => Row[]) {
+  const recipes = new Map<number, RecipeItem>();
   for (const item of tables.item) {
     const id = num(item.ID);
     if (num(item.ClassID) !== RECIPE_CLASS_ID) {
@@ -322,12 +328,14 @@ function learnSkillBySpell(tables: Tables, sparseById: Map<number, Row[]>, effec
     }
     const rank = num(sparseById.get(id)?.[0]?.RequiredSkillRank);
     for (const use of effectsByItem(id)) {
-      if (num(use.TriggerType) === LEARN_SPELL_TRIGGER && rank > 0) {
-        skills.set(num(use.SpellID), rank);
+      const spell = num(use.SpellID);
+      const current = recipes.get(spell);
+      if (num(use.TriggerType) === LEARN_SPELL_TRIGGER && (!current || id < current.item)) {
+        recipes.set(spell, { item: id, rank });
       }
     }
   }
-  return skills;
+  return recipes;
 }
 
 interface Candidate {
@@ -355,10 +363,10 @@ function isEasier(candidate: Candidate, current: Candidate | undefined): boolean
  * Relaciona cada objeto fabricable con una receta por profesión, la más fácil de aprender.
  * La habilidad es la mayor entre MinSkillLineRank y la que pide el objeto de receta, si existe.
  * @param tables Filas de cada tabla DB2.
- * @param learnSkills Habilidad requerida por id de hechizo de receta.
+ * @param recipeItems Objeto de receta y habilidad requerida por id de hechizo de receta.
  * @returns Recetas por id de objeto, ordenadas por profesión.
  */
-function craftsByItem(tables: Tables, learnSkills: Map<number, number>): Map<number, Craft[]> {
+function craftsByItem(tables: Tables, recipeItems: Map<number, RecipeItem>): Map<number, Craft[]> {
   const abilitiesBySpell = groupBy(tables.skillLineAbility, "Spell");
   const reagentsBySpell = groupBy(tables.spellReagents, "SpellID");
   const best = new Map<number, Map<Profession, Candidate>>();
@@ -373,9 +381,13 @@ function craftsByItem(tables: Tables, learnSkills: Map<number, number>): Map<num
       if (!profession) {
         continue;
       }
-      const skill = Math.max(num(ability.MinSkillLineRank), learnSkills.get(spell) ?? 0);
+      const recipeItem = recipeItems.get(spell);
+      const skill = Math.max(num(ability.MinSkillLineRank), recipeItem?.rank ?? 0);
       const reagents = reagentsFrom(reagentsBySpell.get(spell)?.[0]);
-      const candidate = { spell, craft: { profession, skill, reagents } };
+      const craft: Craft = recipeItem
+        ? { profession, skill, recipe: recipeItem.item, reagents }
+        : { profession, skill, reagents };
+      const candidate = { spell, craft };
       const byProfession = best.get(item) ?? new Map<Profession, Candidate>();
       if (isEasier(candidate, byProfession.get(profession))) {
         byProfession.set(profession, candidate);
@@ -432,7 +444,7 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
     }
   }
 
-  const crafts = craftsByItem(tables, learnSkillBySpell(tables, sparseById, effectsOf));
+  const crafts = craftsByItem(tables, recipeItemsBySpell(tables, sparseById, effectsOf));
   const catalog = [...applyOverrides(generated, sparseById, overrides).values()];
   for (const consumable of catalog) {
     const found = crafts.get(consumable.id);

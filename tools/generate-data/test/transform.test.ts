@@ -293,7 +293,7 @@ describe("buildCatalog", () => {
       },
     );
     expect(buildCatalog(data, NO_OVERRIDES)[0]?.crafts).toEqual([
-      { profession: "alchemy", skill: 280, reagents: [{ id: 13465, count: 2 }] },
+      { profession: "alchemy", skill: 280, recipe: 13491, reagents: [{ id: 13465, count: 2 }] },
     ]);
   });
 });

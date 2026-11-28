@@ -49,5 +49,20 @@ describe("toLuaModule", () => {
         "reagents = {} } } },",
     );
   });
-});
 
+  it("escribe el objeto de receta cuando la receta se aprende con uno", () => {
+    const lua = toLuaModule([
+      {
+        id: 13452,
+        category: "elixir",
+        group: "agility",
+        minLevel: 46,
+        effects: { agility: 25 },
+        crafts: [{ profession: "alchemy", skill: 280, recipe: 13491, reagents: [{ id: 13465, count: 2 }] }],
+      },
+    ]);
+    expect(lua).toContain(
+      'crafts = { { profession = "alchemy", skill = 280, recipe = 13491, reagents = { { id = 13465, count = 2 } } } }',
+    );
+  });
+});

@@ -10,12 +10,14 @@ local OPTIONAL_EVENTS = {
   "ACTIVE_TALENT_GROUP_CHANGED",
   "PLAYER_TALENT_UPDATE",
   "PLAYER_SPECIALIZATION_CHANGED",
+  "TRAIT_CONFIG_UPDATED",
 }
 
 local session
+local invalidate
 
 ---Devuelve el nombre de un objeto, o un texto provisional mientras el cliente lo carga (RF8).
----Al llegar el nombre se vacía la caché para que el siguiente tooltip ya lo muestre.
+---Al llegar el nombre se vacía la caché y se repinta el panel abierto para que ya lo muestre.
 ---@param itemId number
 ---@return string
 local function itemName(itemId)
@@ -24,7 +26,7 @@ local function itemName(itemId)
     return name
   end
   ns.Items.load(itemId, function()
-    session.invalidate()
+    invalidate()
   end)
   return ns.L.ITEM_FALLBACK:format(itemId)
 end
@@ -55,7 +57,7 @@ local function newSession()
 end
 
 ---Vacía la caché y vuelve a pintar el panel si está abierto.
-local function invalidate()
+function invalidate()
   session.invalidate()
   ns.Panel.refresh(session.panelRows)
 end

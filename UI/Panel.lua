@@ -11,14 +11,26 @@ local QUESTION_ICON = 134400
 
 local FRAME_NAME = addonName .. "Panel"
 
+local DETAIL_HEIGHT = 16
+local DETAIL_INDENT = ICON_SIZE + 8
+local FOOTER_HEIGHT = 22
+
 local frame
 local rowFrames = {}
+local detailFrames = {}
+local expanded = {}
+local currentRows
 
----Muestra el tooltip del juego del objeto de la fila, con las líneas de Elixira incluidas.
----@param row table
-local function showItemTooltip(row)
-  GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-  GameTooltip:SetItemByID(row.itemId)
+local render
+
+---Muestra el tooltip del juego del objeto de una fila o línea, con las líneas de Elixira incluidas.
+---@param owner table Fila o línea de detalle con itemId.
+local function showItemTooltip(owner)
+  if not owner.itemId then
+    return
+  end
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+  GameTooltip:SetItemByID(owner.itemId)
   GameTooltip:Show()
 end
 
@@ -27,23 +39,37 @@ local function hideItemTooltip()
   GameTooltip:Hide()
 end
 
----Pasa el clic al juego para que shift+clic enlace el objeto en el chat o lo busque en la subasta.
----@param row table
-local function handleItemClick(row)
-  local link = ns.Items.cachedLink(row.itemId)
+---Pasa un clic modificado al juego para que shift+clic enlace el objeto en el chat o lo busque en la subasta.
+---@param owner table Fila o línea de detalle con itemId.
+---@return boolean handled true si era un clic modificado.
+local function handleModifiedClick(owner)
+  if not (IsModifiedClick and IsModifiedClick()) then
+    return false
+  end
+  local link = owner.itemId and ns.Items.cachedLink(owner.itemId)
   if link and HandleModifiedItemClick then
     HandleModifiedItemClick(link)
   end
+  return true
+end
+
+---Un clic modificado enlaza el objeto; un clic normal despliega o pliega el detalle de la fila.
+---@param row table
+---@param button string
+local function onRowClick(row, button)
+  if handleModifiedClick(row) or button ~= "LeftButton" then
+    return
+  end
+  expanded[row.itemId] = not expanded[row.itemId] or nil
+  render(currentRows())
 end
 
 ---Crea una fila del panel: icono, nombre, nivel, cantidad en bolsas y fabricación.
 ---@param parent table Marco del panel.
----@param index number Posición de la fila.
 ---@return table row
-local function createRow(parent, index)
+local function createRow(parent)
   local row = CreateFrame("Frame", nil, parent)
   row:SetSize(WIDTH - PADDING * 2, ROW_HEIGHT)
-  row:SetPoint("TOPLEFT", parent, "TOPLEFT", PADDING, -HEADER_HEIGHT - (index - 1) * ROW_HEIGHT)
   row.icon = row:CreateTexture(nil, "ARTWORK")
   row.icon:SetSize(ICON_SIZE, ICON_SIZE)
   row.icon:SetPoint("LEFT")
@@ -57,8 +83,24 @@ local function createRow(parent, index)
   row:EnableMouse(true)
   row:SetScript("OnEnter", showItemTooltip)
   row:SetScript("OnLeave", hideItemTooltip)
-  row:SetScript("OnMouseUp", handleItemClick)
+  row:SetScript("OnMouseUp", onRowClick)
   return row
+end
+
+---Crea una línea de detalle: un texto que, si nombra un objeto, muestra su tooltip y se enlaza.
+---@param parent table Marco del panel.
+---@return table line
+local function createDetailLine(parent)
+  local line = CreateFrame("Frame", nil, parent)
+  line:SetSize(WIDTH - PADDING * 2 - DETAIL_INDENT, DETAIL_HEIGHT)
+  line.isDetail = true
+  line.text = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  line.text:SetPoint("LEFT")
+  line:EnableMouse(true)
+  line:SetScript("OnEnter", showItemTooltip)
+  line:SetScript("OnLeave", hideItemTooltip)
+  line:SetScript("OnMouseUp", handleModifiedClick)
+  return line
 end
 
 ---Crea el marco del panel la primera vez que se abre, con la plantilla estándar del juego.
@@ -81,29 +123,82 @@ local function ensureFrame()
   frame.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
   frame.empty:SetPoint("TOP", frame, "TOP", 0, -HEADER_HEIGHT - 8)
   frame.empty:SetText(ns.L.PANEL_EMPTY)
+  frame.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  frame.hint:SetPoint("BOTTOM", frame, "BOTTOM", 0, PADDING)
+  frame.hint:SetText(ns.L.PANEL_HINT)
   table.insert(UISpecialFrames, FRAME_NAME)
   return frame
 end
 
----Pinta las filas del panel y ajusta su altura.
+---Pinta una fila en la posición vertical dada.
+---@param panel table
+---@param index number
+---@param data ElixiraPanelRow
+---@param offset number Distancia desde el borde superior del panel.
+local function paintRow(panel, index, data, offset)
+  local row = rowFrames[index] or createRow(panel)
+  rowFrames[index] = row
+  row.itemId = data.itemId
+  row:ClearAllPoints()
+  row:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -offset)
+  row.icon:SetTexture(ns.Items.icon(data.itemId) or QUESTION_ICON)
+  row.name:SetText(data.name)
+  row.detail:SetText(data.level .. "  ·  " .. data.owned)
+  row.craft:SetText(data.craft)
+  row:Show()
+end
+
+---Pinta una línea de detalle con su color en la posición vertical dada.
+---@param panel table
+---@param index number Posición en la reserva de líneas.
+---@param data ElixiraDetailLine
+---@param offset number
+local function paintDetailLine(panel, index, data, offset)
+  local line = detailFrames[index] or createDetailLine(panel)
+  detailFrames[index] = line
+  line.itemId = data.itemId
+  line.lineText = data.text
+  line:ClearAllPoints()
+  line:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING + DETAIL_INDENT, -offset)
+  line.text:SetText(data.text)
+  line.text:SetTextColor(unpack(ns.Format.COLORS[data.color] or ns.Format.COLORS.muted))
+  line:Show()
+end
+
+---Oculta los marcos sobrantes de una reserva y les quita el objeto.
+---@param pool table[]
+---@param used number Marcos en uso.
+local function hideUnused(pool, used)
+  for index = used + 1, #pool do
+    pool[index].itemId = nil
+    pool[index]:Hide()
+  end
+end
+
+---Pinta las filas y el detalle de las desplegadas, y ajusta la altura del panel.
 ---@param rows ElixiraPanelRow[]
-local function render(rows)
+function render(rows)
   local panel = ensureFrame()
+  local offset, lines = HEADER_HEIGHT, 0
   for index, data in ipairs(rows) do
-    local row = rowFrames[index] or createRow(panel, index)
-    rowFrames[index] = row
-    row.itemId = data.itemId
-    row.icon:SetTexture(ns.Items.icon(data.itemId) or QUESTION_ICON)
-    row.name:SetText(data.name)
-    row.detail:SetText(data.level .. "  ·  " .. data.owned)
-    row.craft:SetText(data.craft)
-    row:Show()
+    paintRow(panel, index, data, offset)
+    offset = offset + ROW_HEIGHT
+    if expanded[data.itemId] then
+      for _, detail in ipairs(data.details or {}) do
+        lines = lines + 1
+        paintDetailLine(panel, lines, detail, offset)
+        offset = offset + DETAIL_HEIGHT
+      end
+      offset = offset + DETAIL_HEIGHT / 2
+    end
   end
-  for index = #rows + 1, #rowFrames do
-    rowFrames[index]:Hide()
-  end
+  hideUnused(rowFrames, #rows)
+  hideUnused(detailFrames, lines)
   panel.empty:SetShown(#rows == 0)
-  panel:SetSize(WIDTH, HEADER_HEIGHT + math.max(#rows, 1) * ROW_HEIGHT + PADDING)
+  if #rows == 0 then
+    offset = offset + ROW_HEIGHT
+  end
+  panel:SetSize(WIDTH, offset + FOOTER_HEIGHT + PADDING)
 end
 
 ---Abre el panel con las filas actuales, o lo cierra si ya está abierto (RF5). No se abre en combate.
@@ -117,6 +212,7 @@ function Panel.toggle(rows)
     print(ns.L.COMBAT_BLOCKED)
     return
   end
+  currentRows = rows
   render(rows())
   frame:Show()
 end
@@ -125,6 +221,7 @@ end
 ---@param rows fun(): ElixiraPanelRow[]
 function Panel.refresh(rows)
   if frame and frame:IsShown() then
+    currentRows = rows
     render(rows())
   end
 end

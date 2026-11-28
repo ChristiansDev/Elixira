@@ -1,6 +1,7 @@
 local loader = require("spec.support.loader")
 
 local NAMES = {
+  [13491] = "Recipe: Elixir of the Mongoose", [13465] = "Mountain Silversage",
   [765] = "Silverleaf", [2447] = "Peacebloom", [2459] = "Swiftness Potion", [3383] = "Elixir of Wisdom",
 }
 
@@ -92,12 +93,33 @@ describe("Format", function()
       ["elixir/spirit"] = { slot = "elixir/spirit", item = { id = 3383, minLevel = 30 } },
     }, { [2459] = 4 }, function(item)
       return item.id == 3383 and { kind = "availableForSkill", profession = "alchemy" } or nil
-    end, names)
+    end, names, function(item)
+      return item.id == 3383 and { { profession = "alchemy", skill = 1, reagents = {} } } or {}
+    end)
     assert.are.same({
       { itemId = 3383, name = "Elixir of Wisdom", level = "Level 30", owned = "In bags: 0",
-        craft = "Available for your Alchemy skill" },
-      { itemId = 2459, name = "Swiftness Potion", level = "Level 15", owned = "In bags: 4", craft = "" },
+        craft = "Available for your Alchemy skill",
+        details = {
+          { text = "Alchemy (skill 1)", color = "info" },
+          { text = "Learned from a trainer", color = "muted" },
+        } },
+      { itemId = 2459, name = "Swiftness Potion", level = "Level 15", owned = "In bags: 4", craft = "",
+        details = { { text = "Not crafted: buy it or find it.", color = "muted" } } },
     }, rows)
   end)
-end)
 
+  it("el detalle muestra la profesión, el objeto de receta enlazable y los materiales con tengo/necesito", function()
+    local lines = Format.detailLines({
+      {
+        profession = "alchemy", skill = 280, recipe = 13491,
+        reagents = { { id = 13465, count = 2, owned = 5 }, { id = 765, count = 1, owned = 0 } },
+      },
+    }, names)
+    assert.are.same({
+      { text = "Alchemy (skill 280)", color = "info" },
+      { text = "Learned from Recipe: Elixir of the Mongoose", color = "muted", itemId = 13491 },
+      { text = "2/2 Mountain Silversage", color = "good", itemId = 13465 },
+      { text = "0/1 Silverleaf", color = "bad", itemId = 765 },
+    }, lines)
+  end)
+end)

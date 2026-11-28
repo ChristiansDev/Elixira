@@ -92,7 +92,10 @@ describe("Session", function()
       end
     end
     assert.are.same({ itemId = 1030, name = "#1030", level = "Level 20", owned = "In bags: 2",
-      craft = "You can craft it" }, row)
+      craft = "You can craft it" }, {
+      itemId = row.itemId, name = row.name, level = row.level, owned = row.owned, craft = row.craft,
+    })
+    assert.are.equal("alchemy (skill 100)", row.details[1].text)
   end)
 end)
 

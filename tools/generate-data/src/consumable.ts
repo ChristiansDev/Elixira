@@ -11,6 +11,8 @@ export interface Reagent {
 export interface Craft {
   profession: Profession;
   skill: number;
+  /** Objeto de receta que enseña a fabricarlo; si falta, se aprende de otra forma (por ejemplo, con el instructor). */
+  recipe?: number;
   reagents: Reagent[];
 }
 

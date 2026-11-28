@@ -78,7 +78,9 @@ function Session.new(deps)
     local recipes, inventory = deps.recipes(), deps.inventory()
     return Format.panelRows(recommendations, inventory, function(item)
       return Crafting.status(item, profile, recipes, inventory)
-    end, deps.names)
+    end, deps.names, function(item)
+      return Crafting.details(item, inventory)
+    end)
   end
 
   return session

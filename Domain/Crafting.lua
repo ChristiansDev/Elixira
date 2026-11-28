@@ -7,12 +7,19 @@ local _, ns = ...
 ---@class ElixiraCraft
 ---@field profession string Clave de profesión, por ejemplo "alchemy".
 ---@field skill number Habilidad mínima para aprender la receta.
+---@field recipe number|nil Objeto de receta que la enseña; nil si se aprende de otra forma, como con el instructor.
 ---@field reagents ElixiraReagent[] Materiales por fabricación.
 
 ---@class ElixiraCraftStatus
 ---@field kind "canCraft"|"availableForSkill"
 ---@field missing ElixiraReagent[]|nil Materiales que faltan en las bolsas, solo si kind es "canCraft".
 ---@field profession string|nil Profesión que alcanza la receta, solo si kind es "availableForSkill".
+
+---@class ElixiraCraftDetail
+---@field profession string
+---@field skill number
+---@field recipe number|nil
+---@field reagents { id: number, count: number, owned: number }[] Materiales con lo que hay en las bolsas.
 
 local Crafting = {}
 
@@ -65,6 +72,22 @@ function Crafting.status(consumable, profile, knownRecipes, inventory)
     end
   end
   return available
+end
+
+---Describe cómo se fabrica un consumible: cada receta con su objeto de receta y sus materiales.
+---@param consumable ElixiraConsumable
+---@param inventory table<number, number> Cantidad por id de objeto en las bolsas.
+---@return ElixiraCraftDetail[] details Vacía si no se fabrica.
+function Crafting.details(consumable, inventory)
+  local details = {}
+  for index, craft in ipairs(consumable.crafts or {}) do
+    local reagents = {}
+    for position, reagent in ipairs(craft.reagents) do
+      reagents[position] = { id = reagent.id, count = reagent.count, owned = inventory[reagent.id] or 0 }
+    end
+    details[index] = { profession = craft.profession, skill = craft.skill, recipe = craft.recipe, reagents = reagents }
+  end
+  return details
 end
 
 ns.Crafting = Crafting

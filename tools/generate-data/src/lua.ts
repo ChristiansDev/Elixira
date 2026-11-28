@@ -46,7 +46,8 @@ function list(values: string[]): string {
  */
 function craftTable(craft: Craft): string {
   const reagents = list(craft.reagents.map(({ id, count }) => `{ id = ${id}, count = ${count} }`));
-  return `{ profession = ${literal(craft.profession)}, skill = ${craft.skill}, reagents = ${reagents} }`;
+  const recipe = craft.recipe ? ` recipe = ${craft.recipe},` : "";
+  return `{ profession = ${literal(craft.profession)}, skill = ${craft.skill},${recipe} reagents = ${reagents} }`;
 }
 
 /**

@@ -43,10 +43,10 @@ describe("Core", function()
     assert.are.equal("roto", env.ElixiraDB.tooltip)
   end)
 
-  it("el comando imprime el resumen de recomendaciones", function()
+  it("/elx list imprime el resumen de recomendaciones", function()
     local _, _, api = loadWithCharacter()
     api.__fire("ADDON_LOADED", "Elixira")
-    api.SlashCmdList.ELIXIRA("")
+    api.SlashCmdList.ELIXIRA("list")
     assert.truthy(api.__printed[1]:find("Elixira", 1, true))
   end)
 
@@ -57,4 +57,38 @@ describe("Core", function()
     api.__fire("PLAYER_LEVEL_UP", 21)
     assert.are.equal(0, #api.__printed)
   end)
+
+  it("/elx spec solo acepta especializaciones de la clase y auto vuelve a detectarla", function()
+    local _, env, api = loadWithCharacter()
+    api.__fire("ADDON_LOADED", "Elixira")
+    api.SlashCmdList.ELIXIRA("spec arms")
+    assert.is_nil(env.ElixiraDB.forcedSpec)
+    api.SlashCmdList.ELIXIRA("spec frost")
+    assert.are.equal("frost", env.ElixiraDB.forcedSpec)
+    api.SlashCmdList.ELIXIRA("spec auto")
+    assert.is_nil(env.ElixiraDB.forcedSpec)
+    assert.are.equal(3, #api.__printed)
+  end)
+
+  it("el panel no se abre en combate", function()
+    local _, _, api = loadWithCharacter({ InCombatLockdown = function() return true end })
+    api.__fire("ADDON_LOADED", "Elixira")
+    api.SlashCmdList.ELIXIRA("")
+    assert.are.equal("Elixira: the panel can't open in combat.", api.__printed[1])
+  end)
+
+  it("el panel se pinta fuera de combate sin errores", function()
+    local _, _, api = loadWithCharacter({
+      InCombatLockdown = function() return false end,
+      GetItemIcon = function() return 1 end,
+      UIParent = {},
+      UISpecialFrames = {},
+    })
+    api.__fire("ADDON_LOADED", "Elixira")
+    assert.has_no.errors(function()
+      api.SlashCmdList.ELIXIRA("")
+    end)
+    assert.are.same({ "ElixiraPanel" }, api.UISpecialFrames)
+  end)
 end)
+

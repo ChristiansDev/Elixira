@@ -35,4 +35,13 @@ Con la ventana de Encantamiento abierta: `/dump GetCraftDisplaySkillLine(), GetN
 - Un objeto superado dice "superado por" con el nombre del mejor; al principio puede salir "objeto #id" hasta que el cliente lo carga.
 - Con Alquimia: abrir la ventana de Alquimia y volver a mirar un elixir recomendado; debe decir "Lo puedes fabricar" y los materiales que faltan.
 - Al subir de nivel aparece el aviso solo si hay mejoras.
-- `/run ElixiraDB.tooltip = false` oculta la línea del tooltip (el panel de ajustes llega en la siguiente entrega).
+
+## Qué probar desde E6 parte 2 (panel, minimapa y ajustes)
+
+- `/elx` abre y cierra el panel; Esc también lo cierra. En combate dice que no se puede abrir.
+- El panel muestra una fila por slot con icono, nombre, nivel, cantidad en bolsas y estado de fabricación, y se actualiza al cambiar las bolsas.
+- El icono del minimapa abre el panel y se puede arrastrar; su posición se mantiene al recargar (`/reload`).
+- `/elx config` abre los ajustes; las tres casillas (tooltip, aviso, icono) se guardan al recargar.
+- `/elx spec frost` (con un mago) cambia las recomendaciones; `/elx spec arms` se rechaza; `/elx spec auto` vuelve a la detección.
+- Para probar sin empaquetar, las librerías van en `Libs/` (no están en el repo); sin ellas el addon funciona igual pero sin icono del minimapa.
+

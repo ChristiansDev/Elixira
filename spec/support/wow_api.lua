@@ -1,11 +1,25 @@
 local M = {}
 
+local stubMeta = {}
+
+---Crea un objeto de interfaz simulado: cualquier método existe, no hace nada y devuelve otro objeto simulado.
+---@return table
+local function stub()
+  return setmetatable({}, stubMeta)
+end
+
+stubMeta.__index = function()
+  return function()
+    return stub()
+  end
+end
+
 ---Crea un marco simulado que guarda sus eventos y su manejador.
 ---@param events table<string, boolean> Eventos registrados; se modifica.
 ---@param frames table[] Marcos creados; se modifica.
 ---@return table frame
 local function newFrame(events, frames)
-  local frame = { scripts = {} }
+  local frame = setmetatable({ scripts = {} }, stubMeta)
   function frame.RegisterEvent(_, event)
     events[event] = true
   end

@@ -33,19 +33,6 @@ function Character.talentTabs(class)
   return tabs
 end
 
----Indica si la especialización existe para la clase.
----@param class string
----@param spec string|nil
----@return boolean
-local function isSpecOf(class, spec)
-  for _, key in ipairs(ns.Profile.SPECS[class] or {}) do
-    if key == spec then
-      return true
-    end
-  end
-  return false
-end
-
 ---Construye el perfil del jugador con los datos actuales del cliente (RF1).
 ---Una especialización elegida que no es de su clase se ignora.
 ---@param options { forcedSpec: string|nil }|nil Ajustes del jugador.
@@ -59,7 +46,7 @@ function Character.profile(options)
     level = UnitLevel("player"),
     faction = FACTIONS[faction] and faction or nil,
     tabs = Character.talentTabs(class),
-    forcedSpec = isSpecOf(class, forcedSpec) and forcedSpec or nil,
+    forcedSpec = ns.Profile.isSpecOf(class, forcedSpec) and forcedSpec or nil,
     professions = ns.Professions.skills(),
   })
 end

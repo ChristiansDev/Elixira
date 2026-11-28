@@ -4,9 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       build:
-        description: "Compilación del cliente en wago.tools, por ejemplo 1.15.8.65000"
-        required: true
+        description: "Compilación en wago.tools, por ejemplo 1.60.1.70959. Vacío usa la última de WoW Forever."
+        required: false
+        default: ""
         type: string
+  schedule:
+    - cron: "0 12 * * 1"
 
 permissions:
   contents: read
@@ -25,12 +28,6 @@ jobs:
     env:
       BUILD: ${{ inputs.build }}
     steps:
-      - name: Validar la compilación
-        run: |
-          if [[ ! "$BUILD" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Compilación no válida" >&2
-            exit 1
-          fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -40,6 +37,18 @@ jobs:
       - name: Instalar dependencias
         working-directory: tools/generate-data
         run: npm ci
+      - name: Elegir y validar la compilación
+        working-directory: tools/generate-data
+        run: |
+          if [[ -z "$BUILD" ]]; then
+            BUILD="$(npm run -s latest-build)"
+          fi
+          if [[ ! "$BUILD" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Compilación no válida" >&2
+            exit 1
+          fi
+          echo "Compilación $BUILD"
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
       - name: Generar Data/Consumables.lua
         working-directory: tools/generate-data
         run: npm run generate -- --build "$BUILD"

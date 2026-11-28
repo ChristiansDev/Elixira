@@ -49,7 +49,7 @@ To try the addon in game without packaging, put LibStub, CallbackHandler-1.0, Li
 
 `Data/Consumables.lua` is generated from the game client's DB2 tables, published by [wago.tools](https://wago.tools), using the TypeScript generator in [`tools/generate-data`](tools/generate-data). Do not edit it by hand. Manual fixes go in `tools/generate-data/overrides.json`.
 
-To regenerate it, run the **Generate consumable data** workflow from the Actions tab with the client build number, for example `1.60.1.70959`. It opens a pull request with the new file.
+To regenerate it, run the **Generate consumable data** workflow from the Actions tab. Leave the build empty to use the latest WoW Forever build listed by wago.tools, or type one, for example `1.60.1.70959`. The workflow also runs every Monday. It opens a pull request only when the data changes.
 
 Generator tests:
 

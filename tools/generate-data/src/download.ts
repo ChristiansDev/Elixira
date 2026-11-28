@@ -5,6 +5,7 @@ import { TABLES } from "./db2.ts";
 const WAGO_ORIGIN = "https://wago.tools";
 const BUILD_PATTERN = /^\d+\.\d+\.\d+\.\d+$/;
 const MAX_BYTES = 200 * 1024 * 1024;
+const FOREVER_PRODUCT = "wowf";
 
 /**
  * Valida un número de compilación del cliente, por ejemplo 1.15.8.65000.
@@ -17,6 +18,36 @@ export function assertBuild(build: string): string {
     throw new Error(`Compilación no válida: ${JSON.stringify(build)}`);
   }
   return build;
+}
+
+/**
+ * Elige la compilación más reciente de un producto en la lista de compilaciones de wago.tools.
+ * La lista viene ordenada de la más nueva a la más vieja.
+ * @param builds Respuesta JSON de https://wago.tools/api/builds.
+ * @param product Producto del cliente; wowf es WoW Forever.
+ * @returns La versión ya validada, por ejemplo 1.60.1.71139.
+ * @throws Si el producto no aparece o la versión no tiene el formato esperado.
+ */
+export function latestBuild(builds: unknown, product = FOREVER_PRODUCT): string {
+  const list = builds && typeof builds === "object" ? (builds as Record<string, unknown>)[product] : undefined;
+  const first = Array.isArray(list) ? (list[0] as { version?: unknown } | undefined) : undefined;
+  if (typeof first?.version !== "string") {
+    throw new Error(`wago.tools no lista compilaciones de ${product}`);
+  }
+  return assertBuild(first.version);
+}
+
+/**
+ * Consulta en wago.tools la compilación más reciente de WoW Forever.
+ * @returns La versión ya validada.
+ * @throws Si la respuesta falla, redirige a otro dominio o no trae el producto.
+ */
+export async function fetchLatestBuild(): Promise<string> {
+  const response = await fetch(new URL("/api/builds", WAGO_ORIGIN), { redirect: "follow" });
+  if (!response.ok || new URL(response.url).origin !== WAGO_ORIGIN) {
+    throw new Error(`api/builds: respuesta ${response.status} desde ${response.url}`);
+  }
+  return latestBuild(await response.json());
 }
 
 /**

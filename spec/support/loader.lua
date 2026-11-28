@@ -68,4 +68,12 @@ function M.loadAddon(overrides)
   return ns, env, created, api
 end
 
+---Carga solo los archivos indicados, sin API de WoW, para probar el dominio puro.
+---@param files string[] Rutas en orden de carga.
+---@return table ns Tabla privada del addon.
+function M.loadFiles(files)
+  local env = M.sandbox({})
+  return M.load(files, env)
+end
+
 return M

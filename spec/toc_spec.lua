@@ -3,6 +3,7 @@ local loader = require("spec.support.loader")
 local ALLOWED_GLOBALS = {
   SLASH_ELIXIRA1 = true,
   SLASH_ELIXIRA2 = true,
+  ElixiraDB = true,
 }
 
 ---Indica si existe un archivo en la ruta dada.

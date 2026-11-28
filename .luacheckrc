@@ -11,6 +11,9 @@ globals = {
 
 read_globals = {
   "C_Container",
+  "CreateFrame",
+  "Enum",
+  "GameTooltip",
   "GetActiveTalentGroup",
   "GetCraftDisplaySkillLine",
   "GetCraftInfo",
@@ -27,7 +30,9 @@ read_globals = {
   "GetTradeSkillItemLink",
   "GetTradeSkillLine",
   "Item",
+  "ItemRefTooltip",
   "NUM_BAG_SLOTS",
+  "TooltipDataProcessor",
   "UnitClass",
   "UnitFactionGroup",
   "UnitLevel",

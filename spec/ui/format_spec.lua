@@ -1,0 +1,88 @@
+local loader = require("spec.support.loader")
+
+local NAMES = {
+  [765] = "Silverleaf", [2447] = "Peacebloom", [2459] = "Swiftness Potion", [3383] = "Elixir of Wisdom",
+}
+
+describe("Format", function()
+  local Format, names
+
+  before_each(function()
+    Format = loader.loadFiles({ "Locales/enUS.lua", "UI/Format.lua" }, { GetLocale = function() return "enUS" end })
+      .Format
+    names = {
+      item = function(id)
+        return NAMES[id]
+      end,
+      profession = function(key)
+        return key == "alchemy" and "Alchemy" or key
+      end,
+    }
+  end)
+
+  ---Devuelve solo los textos de las líneas.
+  ---@param lines table[]
+  ---@return string[]
+  local function texts(lines)
+    local result = {}
+    for index, line in ipairs(lines) do
+      result[index] = line.text
+    end
+    return result
+  end
+
+  it("cada veredicto tiene su línea y color", function()
+    assert.are.same({ { text = "Elixira: recommended for you", color = "good" } },
+      Format.verdictLines({ kind = "recommended" }, nil, names))
+    assert.are.same({ { text = "Elixira: outclassed by Swiftness Potion", color = "muted" } },
+      Format.verdictLines({ kind = "outclassed", by = { id = 2459 } }, nil, names))
+    assert.are.same({ { text = "Elixira: not useful for your spec", color = "muted" } },
+      Format.verdictLines({ kind = "notUseful" }, nil, names))
+    assert.are.same({ { text = "Elixira: you can't use this", color = "bad" } },
+      Format.verdictLines({ kind = "unusable" }, nil, names))
+  end)
+
+  it("RF9: si lo puede fabricar lo dice y lista los materiales que faltan", function()
+    local craft = { kind = "canCraft", missing = { { id = 765, count = 2 }, { id = 2447, count = 1 } } }
+    assert.are.same({
+      "Elixira: recommended for you",
+      "You can craft it",
+      "Missing: 2x Silverleaf, 1x Peacebloom",
+    }, texts(Format.verdictLines({ kind = "recommended" }, craft, names)))
+  end)
+
+  it("RF9: sin materiales pendientes no añade la línea de faltantes", function()
+    local lines = Format.verdictLines({ kind = "recommended" }, { kind = "canCraft", missing = {} }, names)
+    assert.are.same({ "Elixira: recommended for you", "You can craft it" }, texts(lines))
+  end)
+
+  it("RF9: si no conoce la receta dice que está disponible para su nivel de profesión", function()
+    local lines = Format.verdictLines({ kind = "recommended" }, { kind = "availableForSkill", profession = "alchemy" },
+      names)
+    assert.are.same({ "Elixira: recommended for you", "Available for your Alchemy skill" }, texts(lines))
+  end)
+
+  it("sin veredicto no hay líneas", function()
+    assert.are.same({}, Format.verdictLines(nil, nil, names))
+  end)
+
+  it("RF6: el aviso de subida de nivel lista las mejoras, y nada si no las hay", function()
+    local upgrades = { { slot = "elixir/spirit", item = { id = 3383 } }, { slot = "potion/x", item = { id = 2459 } } }
+    assert.are.same({
+      "Elixira: new recommendations at level 30:",
+      "  Elixir of Wisdom",
+      "  Swiftness Potion",
+    }, Format.upgradeLines(upgrades, 30, names))
+    assert.are.same({}, Format.upgradeLines({}, 30, names))
+  end)
+
+  it("el resumen del comando lista las recomendaciones ordenadas por slot", function()
+    local recommendations = {
+      ["potion/x"] = { slot = "potion/x", item = { id = 2459 } },
+      ["elixir/spirit"] = { slot = "elixir/spirit", item = { id = 3383 } },
+    }
+    assert.are.same({ "Elixira: your recommendations:", "  Elixir of Wisdom", "  Swiftness Potion" },
+      Format.summaryLines(recommendations, names))
+    assert.are.same({ "Elixira: nothing to recommend yet." }, Format.summaryLines({}, names))
+  end)
+end)

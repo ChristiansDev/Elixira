@@ -72,4 +72,13 @@ describe("Items", function()
     deliver()
     assert.is_false(called)
   end)
+
+  it("cachedName solo devuelve el nombre de objetos ya cargados", function()
+    local api, deliver = itemApi({ [118] = "Poción" })
+    local Items = loader.loadFiles({ "Adapters/Items.lua" }, api).Items
+    assert.is_nil(Items.cachedName(118))
+    Items.load(118, function() end)
+    deliver()
+    assert.are.equal("Poción", Items.cachedName(118))
+  end)
 end)

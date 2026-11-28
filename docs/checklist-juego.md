@@ -27,3 +27,12 @@ Con la ventana de Encantamiento abierta: `/dump GetCraftDisplaySkillLine(), GetN
 - Cliente en inglés y en español.
 - Sin errores con BugSack y BugGrabber activos.
 - Con ElvUI y Auctionator instalados.
+
+## Qué probar desde E6 (tooltip, aviso y comando)
+
+- `/elx` lista una recomendación por slot con nombres traducidos.
+- Al pasar el ratón sobre una poción de las bolsas, la última línea del tooltip es la de Elixira y el resto no cambia.
+- Un objeto superado dice "superado por" con el nombre del mejor; al principio puede salir "objeto #id" hasta que el cliente lo carga.
+- Con Alquimia: abrir la ventana de Alquimia y volver a mirar un elixir recomendado; debe decir "Lo puedes fabricar" y los materiales que faltan.
+- Al subir de nivel aparece el aviso solo si hay mejoras.
+- `/run ElixiraDB.tooltip = false` oculta la línea del tooltip (el panel de ajustes llega en la siguiente entrega).

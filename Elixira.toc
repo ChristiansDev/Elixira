@@ -26,4 +26,9 @@ Adapters\Character.lua
 Adapters\Inventory.lua
 Adapters\Items.lua
 
+UI\Settings.lua
+UI\Format.lua
+UI\Session.lua
+UI\Tooltip.lua
+
 Core.lua

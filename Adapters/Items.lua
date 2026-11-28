@@ -28,4 +28,12 @@ function Items.load(itemId, callback)
   end)
 end
 
+---Devuelve el nombre de un objeto si ya se cargó con Items.load.
+---@param itemId number
+---@return string|nil
+function Items.cachedName(itemId)
+  local info = cache[itemId]
+  return info and info.name
+end
+
 ns.Items = Items

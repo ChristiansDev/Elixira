@@ -92,4 +92,11 @@ describe("Professions", function()
     loader.loadFiles(FILES, api).Professions.scanTradeSkill(store)
     assert.are.same({}, store)
   end)
+
+  it("traduce el nombre de una profesión con el cliente, o deja la clave si no lo conoce", function()
+    local Professions = loader.loadFiles(FILES, professionsApi({})).Professions
+    assert.are.equal("Alquimia", Professions.localizedName("alchemy"))
+    assert.are.equal("blacksmithing", Professions.localizedName("blacksmithing"))
+    assert.are.equal("mining", Professions.localizedName("mining"))
+  end)
 end)

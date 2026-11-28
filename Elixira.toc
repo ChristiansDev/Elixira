@@ -13,6 +13,9 @@ Locales\enUS.lua
 Locales\esES.lua
 Locales\esMX.lua
 
+Data\Consumables.lua
+Data\StatWeights.lua
+
 Domain\Profile.lua
 Domain\Catalog.lua
 Domain\Recommender.lua

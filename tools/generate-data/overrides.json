@@ -1,0 +1,172 @@
+{
+  "exclude": [],
+  "groupClasses": {
+    "weaponBuff/sharpening": [
+      "WARRIOR",
+      "ROGUE",
+      "PALADIN",
+      "HUNTER",
+      "SHAMAN"
+    ],
+    "weaponBuff/weightstone": [
+      "WARRIOR",
+      "ROGUE",
+      "PALADIN",
+      "SHAMAN",
+      "DRUID"
+    ],
+    "weaponBuff/oil": [
+      "MAGE",
+      "WARLOCK",
+      "PRIEST",
+      "SHAMAN",
+      "DRUID",
+      "PALADIN"
+    ],
+    "weaponBuff/manaOil": [
+      "PRIEST",
+      "SHAMAN",
+      "DRUID",
+      "PALADIN"
+    ]
+  },
+  "items": [
+    {
+      "id": 2862,
+      "category": "weaponBuff",
+      "group": "sharpening",
+      "effects": {
+        "weaponDamage": 2
+      }
+    },
+    {
+      "id": 2863,
+      "category": "weaponBuff",
+      "group": "sharpening",
+      "effects": {
+        "weaponDamage": 3
+      }
+    },
+    {
+      "id": 2871,
+      "category": "weaponBuff",
+      "group": "sharpening",
+      "effects": {
+        "weaponDamage": 4
+      }
+    },
+    {
+      "id": 3239,
+      "category": "weaponBuff",
+      "group": "weightstone",
+      "effects": {
+        "weaponDamage": 2
+      }
+    },
+    {
+      "id": 3240,
+      "category": "weaponBuff",
+      "group": "weightstone",
+      "effects": {
+        "weaponDamage": 3
+      }
+    },
+    {
+      "id": 3241,
+      "category": "weaponBuff",
+      "group": "weightstone",
+      "effects": {
+        "weaponDamage": 4
+      }
+    },
+    {
+      "id": 7964,
+      "category": "weaponBuff",
+      "group": "sharpening",
+      "effects": {
+        "weaponDamage": 6
+      }
+    },
+    {
+      "id": 7965,
+      "category": "weaponBuff",
+      "group": "weightstone",
+      "effects": {
+        "weaponDamage": 6
+      }
+    },
+    {
+      "id": 12404,
+      "category": "weaponBuff",
+      "group": "sharpening",
+      "effects": {
+        "weaponDamage": 8
+      }
+    },
+    {
+      "id": 12643,
+      "category": "weaponBuff",
+      "group": "weightstone",
+      "effects": {
+        "weaponDamage": 8
+      }
+    },
+    {
+      "id": 20744,
+      "category": "weaponBuff",
+      "group": "oil",
+      "effects": {
+        "spellPower": 8
+      }
+    },
+    {
+      "id": 20745,
+      "category": "weaponBuff",
+      "group": "manaOil",
+      "effects": {
+        "mp5": 4
+      }
+    },
+    {
+      "id": 20746,
+      "category": "weaponBuff",
+      "group": "oil",
+      "effects": {
+        "spellPower": 16
+      }
+    },
+    {
+      "id": 20747,
+      "category": "weaponBuff",
+      "group": "manaOil",
+      "effects": {
+        "mp5": 8
+      }
+    },
+    {
+      "id": 20748,
+      "category": "weaponBuff",
+      "group": "manaOil",
+      "effects": {
+        "mp5": 12,
+        "healingPower": 25
+      }
+    },
+    {
+      "id": 20749,
+      "category": "weaponBuff",
+      "group": "oil",
+      "effects": {
+        "spellPower": 36
+      }
+    },
+    {
+      "id": 20750,
+      "category": "weaponBuff",
+      "group": "oil",
+      "effects": {
+        "spellPower": 24
+      }
+    }
+  ]
+}

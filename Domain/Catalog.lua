@@ -12,6 +12,52 @@ local _, ns = ...
 
 local Catalog = {}
 
+Catalog.CATEGORIES = {
+  potion = true,
+  elixir = true,
+  flask = true,
+  food = true,
+  bandage = true,
+  weaponBuff = true,
+}
+
+Catalog.STATS = {
+  strength = true,
+  agility = true,
+  stamina = true,
+  intellect = true,
+  spirit = true,
+  attackPower = true,
+  spellPower = true,
+  healingPower = true,
+  mp5 = true,
+  health = true,
+  armor = true,
+  weaponDamage = true,
+}
+
+Catalog.RESTORES = {
+  health = true,
+  mana = true,
+}
+
+Catalog.CLASSES = {
+  WARRIOR = true,
+  PALADIN = true,
+  HUNTER = true,
+  ROGUE = true,
+  PRIEST = true,
+  SHAMAN = true,
+  MAGE = true,
+  WARLOCK = true,
+  DRUID = true,
+}
+
+Catalog.FACTIONS = {
+  Alliance = true,
+  Horde = true,
+}
+
 ---Devuelve el slot de un consumible: su categoría y, si tiene, su grupo.
 ---@param consumable ElixiraConsumable
 ---@return string slot Por ejemplo "potion/health".

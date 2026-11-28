@@ -126,4 +126,37 @@ function Catalog.eligible(catalog, profile)
   return result
 end
 
+---Indica si un consumible que pide profesión está al alcance del personaje: solo si puede fabricarlo con su habilidad.
+---Los que no piden profesión siempre lo están; así una venda de recompensa o avanzada no oculta la que puede hacer.
+---@param consumable ElixiraConsumable
+---@param profile ElixiraProfile
+---@return boolean
+function Catalog.inReach(consumable, profile)
+  local requires = consumable.requires
+  if not requires then
+    return true
+  end
+  local skill = profile.professions[requires.profession] or 0
+  for _, craft in ipairs(consumable.crafts or {}) do
+    if craft.profession == requires.profession and craft.skill <= skill then
+      return true
+    end
+  end
+  return false
+end
+
+---Filtra los consumibles que el personaje puede usar y tiene a su alcance, los candidatos a recomendación.
+---@param catalog ElixiraConsumable[]
+---@param profile ElixiraProfile
+---@return ElixiraConsumable[]
+function Catalog.recommendable(catalog, profile)
+  local result = {}
+  for _, consumable in ipairs(Catalog.eligible(catalog, profile)) do
+    if Catalog.inReach(consumable, profile) then
+      result[#result + 1] = consumable
+    end
+  end
+  return result
+end
+
 ns.Catalog = Catalog

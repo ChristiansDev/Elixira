@@ -156,14 +156,19 @@ end
 
 local frame = CreateFrame("Frame")
 frame:SetScript("OnEvent", onEvent)
+---Registra un evento sin abortar la carga si el cliente no lo conoce, como CRAFT_SHOW en WoW Forever.
+---@param event string
+local function registerEvent(event)
+  pcall(frame.RegisterEvent, frame, event)
+end
 for event in pairs(handlers) do
-  frame:RegisterEvent(event)
+  registerEvent(event)
 end
 for _, event in ipairs(INVALIDATING_EVENTS) do
-  frame:RegisterEvent(event)
+  registerEvent(event)
 end
 for _, event in ipairs(OPTIONAL_EVENTS) do
-  pcall(frame.RegisterEvent, frame, event)
+  registerEvent(event)
 end
 
 SLASH_ELIXIRA1 = "/elixira"

@@ -37,6 +37,27 @@ describe("Core", function()
     end
   end)
 
+  it("carga y registra /elx aunque el cliente no conozca CRAFT_SHOW", function()
+    local registered = {}
+    local frameMeta = { __index = function() return function() end end }
+    local _, env = loadWithCharacter({
+      CreateFrame = function()
+        local frame = setmetatable({}, frameMeta)
+        function frame.RegisterEvent(_, event)
+          if event == "CRAFT_SHOW" then
+            error('Attempt to register unknown event "CRAFT_SHOW"')
+          end
+          registered[event] = true
+        end
+        return frame
+      end,
+    })
+    assert.is_function(env.SlashCmdList.ELIXIRA)
+    for _, event in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "PLAYER_LEVEL_UP" }) do
+      assert.is_true(registered[event], "falta " .. event)
+    end
+  end)
+
   it("ignora el ADDON_LOADED de otros addons", function()
     local _, env, api = loadWithCharacter({ ElixiraDB = { tooltip = "roto" } })
     api.__fire("ADDON_LOADED", "OtroAddon")

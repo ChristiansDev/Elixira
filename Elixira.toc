@@ -8,6 +8,7 @@
 ## X-License: MIT
 ## X-Website: https://github.com/ChristiansDev/Elixira
 ## X-Curse-Project-ID: 1837946
+## IconTexture: Interface\AddOns\Elixira\Media\icon
 ## SavedVariablesPerCharacter: ElixiraDB
 
 Libs\LibStub\LibStub.lua

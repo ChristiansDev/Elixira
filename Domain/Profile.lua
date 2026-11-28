@@ -84,4 +84,17 @@ function Profile.atLevel(profile, level)
   return copy
 end
 
+---Indica si la especialización existe para la clase.
+---@param class string
+---@param spec string|nil
+---@return boolean
+function Profile.isSpecOf(class, spec)
+  for _, key in ipairs(Profile.SPECS[class] or {}) do
+    if key == spec then
+      return true
+    end
+  end
+  return false
+end
+
 ns.Profile = Profile

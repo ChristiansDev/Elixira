@@ -51,16 +51,18 @@ end
 ---@param lines ElixiraLine[] Se modifica.
 ---@param craft ElixiraCraftStatus
 ---@param names ElixiraNames
+---@return ElixiraLine[] lines La misma lista.
 local function addCraftLines(lines, craft, names)
   local L = ns.L
   if craft.kind == "availableForSkill" then
     lines[#lines + 1] = { text = L.CRAFT_AVAILABLE:format(names.profession(craft.profession)), color = "info" }
-    return
+    return lines
   end
   lines[#lines + 1] = { text = L.CRAFT_CAN, color = "info" }
   if #craft.missing > 0 then
     lines[#lines + 1] = { text = L.CRAFT_MISSING:format(reagentList(craft.missing, names)), color = "info" }
   end
+  return lines
 end
 
 ---Construye las líneas que Elixira añade al tooltip de un objeto (RF4, RF9).
@@ -77,6 +79,18 @@ function Format.verdictLines(verdict, craft, names)
     addCraftLines(lines, craft, names)
   end
   return lines
+end
+
+---Ordena las claves de las recomendaciones por slot.
+---@param recommendations table<string, ElixiraRecommendation>
+---@return string[]
+local function sortedSlots(recommendations)
+  local slots = {}
+  for slot in pairs(recommendations) do
+    slots[#slots + 1] = slot
+  end
+  table.sort(slots)
+  return slots
 end
 
 ---Escribe una cabecera seguida de un objeto por línea, en el orden recibido.
@@ -113,19 +127,49 @@ end
 ---@param names ElixiraNames
 ---@return string[]
 function Format.summaryLines(recommendations, names)
-  local slots = {}
-  for slot in pairs(recommendations) do
-    slots[#slots + 1] = slot
-  end
+  local slots = sortedSlots(recommendations)
   if #slots == 0 then
     return { ns.L.SUMMARY_EMPTY }
   end
-  table.sort(slots)
   local items = {}
   for index, slot in ipairs(slots) do
     items[index] = recommendations[slot].item
   end
   return itemList(ns.L.SUMMARY_HEADER, items, names)
+end
+
+---@class ElixiraPanelRow
+---@field itemId number
+---@field name string
+---@field level string Nivel requerido ya formateado.
+---@field owned string Cantidad en bolsas ya formateada.
+---@field craft string Estado de fabricación (RF9), o texto vacío.
+
+---Construye las filas del panel, una por slot y ordenadas por slot (RF5).
+---@param recommendations table<string, ElixiraRecommendation>
+---@param inventory table<number, number> Cantidad por id de objeto en las bolsas.
+---@param craftFor fun(item: ElixiraConsumable): ElixiraCraftStatus|nil
+---@param names ElixiraNames
+---@return ElixiraPanelRow[]
+function Format.panelRows(recommendations, inventory, craftFor, names)
+  local L = ns.L
+  local rows = {}
+  for index, slot in ipairs(sortedSlots(recommendations)) do
+    local item = recommendations[slot].item
+    local craft = craftFor(item)
+    local texts = {}
+    for position, line in ipairs(craft and addCraftLines({}, craft, names) or {}) do
+      texts[position] = line.text
+    end
+    rows[index] = {
+      itemId = item.id,
+      name = names.item(item.id),
+      level = L.PANEL_LEVEL:format(item.minLevel),
+      owned = L.PANEL_OWNED:format(inventory[item.id] or 0),
+      craft = table.concat(texts, " · "),
+    }
+  end
+  return rows
 end
 
 ns.Format = Format

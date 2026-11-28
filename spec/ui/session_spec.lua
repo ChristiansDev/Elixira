@@ -81,4 +81,18 @@ describe("Session", function()
     local expected = { "Elixira: new recommendations at level 20:", "  #1030", "  #3010" }
     assert.are.same(expected, newSession().upgradeLines(20))
   end)
+
+  it("las filas del panel usan las recetas y el inventario actuales", function()
+    recipes = { alchemy = { [1030] = true } }
+    inventory = { [1030] = 2, [765] = 2 }
+    local row
+    for _, candidate in ipairs(newSession().panelRows()) do
+      if candidate.itemId == 1030 then
+        row = candidate
+      end
+    end
+    assert.are.same({ itemId = 1030, name = "#1030", level = "Level 20", owned = "In bags: 2",
+      craft = "You can craft it" }, row)
+  end)
 end)
+

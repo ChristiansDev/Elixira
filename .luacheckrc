@@ -18,6 +18,7 @@ read_globals = {
   "GetCraftDisplaySkillLine",
   "GetCraftInfo",
   "GetCraftItemLink",
+  "GetItemIcon",
   "GetLocale",
   "GetNumCrafts",
   "GetNumSkillLines",
@@ -29,10 +30,17 @@ read_globals = {
   "GetTradeSkillInfo",
   "GetTradeSkillItemLink",
   "GetTradeSkillLine",
+  "InCombatLockdown",
+  "InterfaceOptions_AddCategory",
+  "InterfaceOptionsFrame_OpenToCategory",
   "Item",
   "ItemRefTooltip",
+  "LibStub",
   "NUM_BAG_SLOTS",
+  "Settings",
   "TooltipDataProcessor",
+  "UIParent",
+  "UISpecialFrames",
   "UnitClass",
   "UnitFactionGroup",
   "UnitLevel",
@@ -43,5 +51,9 @@ files["spec/"] = {
 }
 
 files["Data/Consumables.lua"] = {
+  max_line_length = false,
+}
+
+files["Locales/"] = {
   max_line_length = false,
 }

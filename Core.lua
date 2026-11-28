@@ -50,6 +50,17 @@ local function newSession()
   })
 end
 
+---Vacía la caché y vuelve a pintar el panel si está abierto.
+local function invalidate()
+  session.invalidate()
+  ns.Panel.refresh(session.panelRows)
+end
+
+---Abre o cierra el panel de recomendaciones.
+local function togglePanel()
+  ns.Panel.toggle(session.panelRows)
+end
+
 ---Prepara el addon cuando el cliente carga sus SavedVariables.
 local function onAddonLoaded()
   ElixiraDB = ns.Settings.sanitize(ElixiraDB)
@@ -59,6 +70,13 @@ local function onAddonLoaded()
   end, function()
     return ElixiraDB.tooltip
   end)
+  ns.Minimap.install(ElixiraDB.minimap, togglePanel)
+  ns.Options.install({
+    db = function()
+      return ElixiraDB
+    end,
+    onMinimapChanged = ns.Minimap.setHidden,
+  })
 end
 
 local handlers = {
@@ -71,15 +89,15 @@ local handlers = {
     if ElixiraDB.notifier then
       printLines(session.upgradeLines(newLevel))
     end
-    session.invalidate()
+    invalidate()
   end,
   TRADE_SKILL_SHOW = function()
     ns.Professions.scanTradeSkill(ElixiraDB.recipes)
-    session.invalidate()
+    invalidate()
   end,
   CRAFT_SHOW = function()
     ns.Professions.scanCraft(ElixiraDB.recipes)
-    session.invalidate()
+    invalidate()
   end,
 }
 
@@ -92,18 +110,48 @@ local function onEvent(_, event, ...)
   if handler then
     handler(...)
   elseif session then
-    session.invalidate()
+    invalidate()
   end
 end
 
----Atiende los comandos /elixira y /elx: muestra las recomendaciones actuales en el chat.
----@param _ string Texto escrito tras el comando; aún no se usa.
-function ns.onSlashCommand(_)
-  if session then
-    printLines(session.summaryLines())
-  else
-    print(ns.L.SLASH_HELP)
+---Fija la especialización a mano si es de la clase del jugador, o vuelve a detectarla con nil.
+---@param spec string|nil
+local function setSpec(spec)
+  local _, class = UnitClass("player")
+  if spec and not ns.Profile.isSpecOf(class, spec) then
+    print(ns.L.SPEC_UNKNOWN:format(spec))
+    return
   end
+  ElixiraDB.forcedSpec = spec
+  invalidate()
+  print(spec and ns.L.SPEC_SET:format(spec) or ns.L.SPEC_AUTO)
+end
+
+local commands = {
+  toggle = togglePanel,
+  list = function()
+    printLines(session.summaryLines())
+  end,
+  config = function()
+    ns.Options.open()
+  end,
+  spec = function(command)
+    setSpec(command.spec)
+  end,
+  help = function()
+    print(ns.L.HELP)
+  end,
+}
+
+---Atiende los comandos /elixira y /elx: panel, lista en el chat, ajustes y especialización.
+---@param message string Texto escrito tras el comando.
+function ns.onSlashCommand(message)
+  if not session then
+    print(ns.L.SLASH_HELP)
+    return
+  end
+  local command = ns.Commands.parse(message)
+  commands[command.action](command)
 end
 
 local frame = CreateFrame("Frame")

@@ -12,6 +12,7 @@ local _, ns = ...
 ---@field linesFor fun(itemId: number): ElixiraLine[]
 ---@field upgradeLines fun(newLevel: number): string[]
 ---@field summaryLines fun(): string[]
+---@field panelRows fun(): ElixiraPanelRow[]
 ---@field invalidate fun()
 
 local Session = {}
@@ -70,6 +71,14 @@ function Session.new(deps)
   function session.summaryLines()
     ensure()
     return Format.summaryLines(recommendations, deps.names)
+  end
+
+  function session.panelRows()
+    ensure()
+    local recipes, inventory = deps.recipes(), deps.inventory()
+    return Format.panelRows(recommendations, inventory, function(item)
+      return Crafting.status(item, profile, recipes, inventory)
+    end, deps.names)
   end
 
   return session

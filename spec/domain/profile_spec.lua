@@ -66,4 +66,12 @@ describe("Profile", function()
       assert.is_true(Profile.usesMana({ class = class }), class)
     end
   end)
+
+  it("isSpecOf solo acepta especializaciones de la clase", function()
+    assert.is_true(Profile.isSpecOf("MAGE", "frost"))
+    assert.is_false(Profile.isSpecOf("MAGE", "arms"))
+    assert.is_false(Profile.isSpecOf("MAGE", nil))
+    assert.is_false(Profile.isSpecOf("UNKNOWN", "frost"))
+  end)
 end)
+

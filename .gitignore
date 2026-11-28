@@ -1,0 +1,24 @@
+# Packaging / release
+.release/
+*.zip
+
+# Librerías embebidas descargadas por el packager (.pkgmeta externals)
+Libs/
+
+# Lua tooling
+luacov.*.out
+.luarocks/
+lua_modules/
+
+# Secretos
+.env
+.env.*
+*.pem
+*.key
+
+# Editores y SO
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

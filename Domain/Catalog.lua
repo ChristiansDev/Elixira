@@ -7,6 +7,7 @@ local _, ns = ...
 ---@field minLevel number Nivel requerido.
 ---@field classes table<string, boolean>|nil Clases que pueden usarlo; nil significa todas.
 ---@field faction string|nil Facción que puede usarlo; nil significa ambas.
+---@field requires { profession: string, skill: number }|nil Habilidad de profesión que pide para usarlo.
 ---@field effects table<string, number>|nil Estadísticas que sube y cuánto.
 ---@field restore table<string, number>|nil Vida o maná que recupera.
 ---@field crafts ElixiraCraft[]|nil Recetas que lo fabrican, una por profesión.
@@ -80,7 +81,7 @@ function Catalog.byId(catalog)
   return index
 end
 
----Indica si el personaje puede usar el consumible por clase, facción, maná y nivel (RF3).
+---Indica si el personaje puede usar el consumible por clase, facción, maná, nivel y habilidad de profesión (RF3).
 ---@param consumable ElixiraConsumable
 ---@param profile ElixiraProfile
 ---@return boolean
@@ -92,6 +93,10 @@ function Catalog.isUsable(consumable, profile)
     return false
   end
   if consumable.faction and consumable.faction ~= profile.faction then
+    return false
+  end
+  local requires = consumable.requires
+  if requires and (profile.professions[requires.profession] or 0) < requires.skill then
     return false
   end
   local onlyRestoresMana = consumable.restore and consumable.restore.mana and not consumable.restore.health

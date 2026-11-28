@@ -63,6 +63,10 @@ function consumableToLua(consumable: Consumable): string {
     fields.push(`classes = ${setTable(consumable.classes)}`);
   }
   if (consumable.faction) fields.push(`faction = ${literal(consumable.faction)}`);
+  if (consumable.requires) {
+    const { profession, skill } = consumable.requires;
+    fields.push(`requires = { profession = ${literal(profession)}, skill = ${skill} }`);
+  }
   if (consumable.effects) fields.push(`effects = ${sortedTable(consumable.effects)}`);
   if (consumable.restore) fields.push(`restore = ${sortedTable(consumable.restore)}`);
   if (consumable.crafts) fields.push(`crafts = ${list(consumable.crafts.map(craftTable))}`);

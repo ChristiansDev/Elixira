@@ -166,4 +166,30 @@ describe("Catalog", function()
     assert.are.equal("elixir/agility", Catalog.slotOf({ category = "elixir", group = "agility" }))
     assert.are.equal("bandage", Catalog.slotOf({ category = "bandage" }))
   end)
+
+  it("una venda que pide Primeros auxilios solo se recomienda con esa habilidad", function()
+    local loaded = loader.loadFiles(FILES)
+    local Profile, Recommender = loaded.Profile, loaded.Recommender
+    local function idFor(recommendations, slot)
+      local rec = recommendations[slot]
+      return rec and rec.item.id
+    end
+    local bandages = {
+      { id = 1251, category = "bandage", minLevel = 1, restore = { health = 66 } },
+      {
+        id = 14530, category = "bandage", minLevel = 1,
+        requires = { profession = "firstAid", skill = 290 }, restore = { health = 2000 },
+      },
+    }
+    local function warrior(professions)
+      return Profile.new({ class = "WARRIOR", level = 60, faction = "Horde", professions = professions })
+    end
+    local function best(professions)
+      return idFor(Recommender.recommend(warrior(professions), bandages, weights), "bandage")
+    end
+    assert.are.equal(1251, best({}))
+    assert.are.equal(1251, best({ firstAid = 289 }))
+    assert.are.equal(14530, best({ firstAid = 290 }))
+    assert.are.equal("unusable", Recommender.verdict(14530, warrior({}), bandages, weights).kind)
+  end)
 end)

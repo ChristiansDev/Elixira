@@ -6,7 +6,7 @@ export const TABLES = {
   item: { file: "Item", columns: ["ID", "ClassID", "SubclassID"] },
   itemSparse: {
     file: "ItemSparse",
-    columns: ["ID", "RequiredLevel", "AllowableClass", "AllowableRace_0", "RequiredSkillRank"],
+    columns: ["ID", "RequiredLevel", "AllowableClass", "AllowableRace_0", "RequiredSkill", "RequiredSkillRank"],
   },
   itemXItemEffect: { file: "ItemXItemEffect", columns: ["ItemID", "ItemEffectID"] },
   itemEffect: { file: "ItemEffect", columns: ["ID", "SpellID", "TriggerType"] },

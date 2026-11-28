@@ -23,5 +23,5 @@ export interface Consumable {
   faction?: Faction;
   effects?: Record<string, number>;
   restore?: Record<string, number>;
-  craft?: Craft;
+  crafts?: Craft[];
 }

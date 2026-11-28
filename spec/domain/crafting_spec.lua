@@ -6,9 +6,12 @@ local PEACEBLOOM, SILVERLEAF, EMPTY_VIAL = 2447, 765, 3371
 
 local ELIXIR = {
   id = 2454, category = "elixir", group = "strength", minLevel = 2, effects = { strength = 4 },
-  craft = {
-    profession = "alchemy", skill = 50,
-    reagents = { { id = SILVERLEAF, count = 2 }, { id = PEACEBLOOM, count = 1 }, { id = EMPTY_VIAL, count = 1 } },
+  crafts = {
+    {
+      profession = "alchemy", skill = 50,
+      reagents = { { id = SILVERLEAF, count = 2 }, { id = PEACEBLOOM, count = 1 }, { id = EMPTY_VIAL, count = 1 } },
+    },
+    { profession = "firstAid", skill = 1, reagents = { { id = PEACEBLOOM, count = 3 } } },
   },
 }
 
@@ -58,7 +61,17 @@ describe("Crafting", function()
 
   it("con otra profesión o un consumible que no se fabrica no dice nada", function()
     assert.is_nil(Crafting.status(ELIXIR, warrior({ cooking = 300 }), {}, {}))
+    assert.is_nil(Crafting.status(ELIXIR, warrior({ cooking = 300 }), { cooking = { [2454] = true } }, {}))
     local potion = { id = 118, category = "potion", group = "health", minLevel = 1, restore = { health = 80 } }
     assert.is_nil(Crafting.status(potion, warrior({ alchemy = 300 }), {}, {}))
+  end)
+
+  it("si dos profesiones lo fabrican usa la del jugador y prefiere la receta que conoce", function()
+    local firstAid = Crafting.status(ELIXIR, warrior({ firstAid = 10 }), {}, {})
+    assert.are.same({ kind = "availableForSkill", profession = "firstAid" }, firstAid)
+    local both = Crafting.status(ELIXIR, warrior({ alchemy = 10, firstAid = 10 }), { alchemy = { [2454] = true } },
+      { [PEACEBLOOM] = 3 })
+    assert.are.equal("canCraft", both.kind)
+    assert.are.same({ { id = SILVERLEAF, count = 2 }, { id = EMPTY_VIAL, count = 1 } }, both.missing)
   end)
 end)

@@ -113,9 +113,10 @@ describe("Core", function()
   end)
 
   it("RF8: cuando el cliente carga el nombre de un objeto, vuelve a pintar el panel abierto", function()
-    local pending = {}
+    local pending, timers = {}, {}
     local ns, _, api = loadWithCharacter({
       InCombatLockdown = function() return false end,
+      C_Timer = { After = function(_, callback) timers[#timers + 1] = callback end },
       C_Item = { GetItemIconByID = function() return 1 end },
       UIParent = {},
       UISpecialFrames = {},
@@ -141,6 +142,43 @@ describe("Core", function()
     api.SlashCmdList.ELIXIRA("")
     assert.is_true(#pending > 0)
     pending[1]()
+    assert.are.equal(0, refreshes)
+    timers[1]()
     assert.are.equal(1, refreshes)
+  end)
+
+  it("RF8: con objetos ya cargados en el cliente no repinta en bucle y junta los repintados en uno", function()
+    local timers = {}
+    local ns, _, api = loadWithCharacter({
+      InCombatLockdown = function() return false end,
+      C_Item = { GetItemIconByID = function() return 1 end },
+      C_Timer = { After = function(_, callback) timers[#timers + 1] = callback end },
+      UIParent = {},
+      UISpecialFrames = {},
+      Item = {
+        CreateFromItemID = function(_, id)
+          return {
+            IsItemEmpty = function() return false end,
+            ContinueOnItemLoad = function(_, callback) callback() end,
+            GetItemName = function() return id == 118 and nil or "Nombre" end,
+            GetItemIcon = function() return 1 end,
+            GetItemLink = function() return "link" end,
+          }
+        end,
+      },
+    })
+    api.__fire("ADDON_LOADED", "Elixira")
+    local refreshes = 0
+    local refresh = ns.Panel.refresh
+    ns.Panel.refresh = function(rows)
+      refreshes = refreshes + 1
+      refresh(rows)
+    end
+    api.SlashCmdList.ELIXIRA("")
+    assert.are.equal(0, refreshes)
+    assert.are.equal(1, #timers)
+    timers[1]()
+    assert.are.equal(1, refreshes)
+    assert.are.equal(1, #timers)
   end)
 end)

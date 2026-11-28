@@ -11,7 +11,7 @@ local Items = {}
 local cache = {}
 
 ---Pide el nombre y el icono de un objeto y llama al callback cuando el cliente los tiene (RF8).
----Si el objeto ya está cargado, responde al momento; si el id no existe en el cliente, no llama nunca.
+---Si el objeto ya está cargado, responde al momento; si el id no existe o llega sin nombre, no llama nunca.
 ---@param itemId number
 ---@param callback fun(info: ElixiraItemInfo)
 function Items.load(itemId, callback)
@@ -24,7 +24,11 @@ function Items.load(itemId, callback)
     return
   end
   item:ContinueOnItemLoad(function()
-    cache[itemId] = { id = itemId, name = item:GetItemName(), icon = item:GetItemIcon(), link = item:GetItemLink() }
+    local name = item:GetItemName()
+    if not name then
+      return
+    end
+    cache[itemId] = { id = itemId, name = name, icon = item:GetItemIcon(), link = item:GetItemLink() }
     callback(cache[itemId])
   end)
 end

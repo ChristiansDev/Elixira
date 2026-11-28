@@ -15,9 +15,25 @@ local OPTIONAL_EVENTS = {
 
 local session
 local invalidate
+local requestedNames = {}
+local refreshQueued = false
+
+---Programa un único repintado para el siguiente fotograma, aunque lleguen muchos nombres a la vez.
+---El cliente entrega al momento los objetos que ya tiene, en medio del cálculo de las filas;
+---repintar ahí mismo vaciaría la caché a mitad de cálculo y volvería a entrar en el panel sin fin.
+local function queueRefresh()
+  if refreshQueued then
+    return
+  end
+  refreshQueued = true
+  C_Timer.After(0, function()
+    refreshQueued = false
+    invalidate()
+  end)
+end
 
 ---Devuelve el nombre de un objeto, o un texto provisional mientras el cliente lo carga (RF8).
----Al llegar el nombre se vacía la caché y se repinta el panel abierto para que ya lo muestre.
+---Pide cada objeto una sola vez; al llegar el nombre se repinta el panel abierto en el siguiente fotograma.
 ---@param itemId number
 ---@return string
 local function itemName(itemId)
@@ -25,9 +41,10 @@ local function itemName(itemId)
   if name then
     return name
   end
-  ns.Items.load(itemId, function()
-    invalidate()
-  end)
+  if not requestedNames[itemId] then
+    requestedNames[itemId] = true
+    ns.Items.load(itemId, queueRefresh)
+  end
   return ns.L.ITEM_FALLBACK:format(itemId)
 end
 

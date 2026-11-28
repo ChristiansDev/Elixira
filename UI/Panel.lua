@@ -110,6 +110,7 @@ local function ensureFrame()
     return frame
   end
   frame = CreateFrame("Frame", FRAME_NAME, UIParent, "BasicFrameTemplateWithInset")
+  frame:Hide()
   frame:SetPoint("CENTER")
   frame:SetMovable(true)
   frame:EnableMouse(true)

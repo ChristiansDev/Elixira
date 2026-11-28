@@ -24,7 +24,7 @@ export const TABLES = {
   },
   spellMisc: { file: "SpellMisc", columns: ["SpellID", "DurationIndex"] },
   spellDuration: { file: "SpellDuration", columns: ["ID", "Duration"] },
-  skillLineAbility: { file: "SkillLineAbility", columns: ["SkillLine", "Spell", "MinSkillLineRank"] },
+  skillLineAbility: { file: "SkillLineAbility", columns: ["SkillLine", "Spell", "MinSkillLineRank", "TrivialSkillLineRankLow"] },
   spellReagents: { file: "SpellReagents", columns: ["SpellID", "Reagent_0", "ReagentCount_0"] },
 } as const;
 

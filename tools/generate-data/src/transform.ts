@@ -38,6 +38,11 @@ const PROFESSION_BY_SKILL_LINE: Record<number, Profession> = {
   171: "alchemy",
   185: "cooking",
   333: "enchanting",
+  2937: "alchemy",
+  2938: "blacksmithing",
+  2939: "cooking",
+  2940: "enchanting",
+  2942: "firstAid",
 };
 const MAX_REAGENTS = 8;
 
@@ -375,7 +380,8 @@ function isEasier(candidate: Candidate, current: Candidate | undefined): boolean
 
 /**
  * Relaciona cada objeto fabricable con una receta por profesión, la más fácil de aprender.
- * La habilidad es la mayor entre MinSkillLineRank y la que pide el objeto de receta, si existe.
+ * La habilidad es la mayor entre MinSkillLineRank, TrivialSkillLineRankLow y la que pide el objeto de receta, si existe.
+ * En Forever MinSkillLineRank vale 1 en todas las recetas; el rango naranja real es TrivialSkillLineRankLow.
  * @param tables Filas de cada tabla DB2.
  * @param recipeItems Objeto de receta y habilidad requerida por id de hechizo de receta.
  * @returns Recetas por id de objeto, ordenadas por profesión.
@@ -396,7 +402,7 @@ function craftsByItem(tables: Tables, recipeItems: Map<number, RecipeItem>): Map
         continue;
       }
       const recipeItem = recipeItems.get(spell);
-      const skill = Math.max(num(ability.MinSkillLineRank), recipeItem?.rank ?? 0);
+      const skill = Math.max(num(ability.MinSkillLineRank), num(ability.TrivialSkillLineRankLow), recipeItem?.rank ?? 0);
       const reagents = reagentsFrom(reagentsBySpell.get(spell)?.[0]);
       const craft: Craft = recipeItem
         ? { profession, skill, recipe: recipeItem.item, reagents }

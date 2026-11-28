@@ -1,6 +1,6 @@
-ID,Display_lang,RequiredLevel,AllowableClass,AllowableRace_0,AllowableRace_1,RequiredSkillRank
-118,"Minor Healing Potion",1,-1,-1,-1,0
-2454,"Elixir of Lion's Strength",2,-1,-1,-1,0
-2862,"Rough Sharpening Stone",0,-1,-1,-1,0
-4540,"Tough Hunk of Bread",1,-1,-1,-1,0
-6948,"Hearthstone",0,-1,-1,-1,0
+ID,Display_lang,RequiredLevel,AllowableClass,AllowableRace_0,AllowableRace_1,RequiredSkill,RequiredSkillRank
+118,"Minor Healing Potion",1,-1,-1,-1,0,0
+2454,"Elixir of Lion's Strength",2,-1,-1,-1,0,0
+2862,"Rough Sharpening Stone",0,-1,-1,-1,0,0
+4540,"Tough Hunk of Bread",1,-1,-1,-1,0,0
+6948,"Hearthstone",0,-1,-1,-1,0,0

@@ -41,6 +41,8 @@ function consumable(id: number, subclass: number, level: number, spell: number, 
         RequiredLevel: String(level),
         AllowableClass: extra.AllowableClass ?? "-1",
         AllowableRace_0: extra.AllowableRace ?? "-1",
+        RequiredSkill: extra.RequiredSkill ?? "0",
+        RequiredSkillRank: extra.RequiredSkillRank ?? "0",
       },
     ],
     itemXItemEffect: [{ ItemID: String(id), ItemEffectID: String(id * 10) }],
@@ -295,5 +297,30 @@ describe("buildCatalog", () => {
     expect(buildCatalog(data, NO_OVERRIDES)[0]?.crafts).toEqual([
       { profession: "alchemy", skill: 280, recipe: 13491, reagents: [{ id: 13465, count: 2 }] },
     ]);
+  });
+
+  it("guarda la habilidad de profesión que pide el objeto para usarlo, como las vendas de Primeros auxilios", () => {
+    const data = merge(
+      consumable(23684, 7, 0, 30021, { RequiredSkill: "129", RequiredSkillRank: "225" }),
+      consumable(2581, 7, 0, 30022),
+      { spellEffect: [effect(30021, HEAL, 0, 2500), effect(30022, HEAL, 0, 114)] },
+    );
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 2581, category: "bandage", minLevel: 1, restore: { health: 114 } },
+      {
+        id: 23684,
+        category: "bandage",
+        minLevel: 1,
+        requires: { profession: "firstAid", skill: 225 },
+        restore: { health: 2500 },
+      },
+    ]);
+  });
+
+  it("ignora la habilidad requerida de profesiones que Elixira no conoce", () => {
+    const data = merge(consumable(9000, 1, 10, 30023, { RequiredSkill: "999", RequiredSkillRank: "50" }), {
+      spellEffect: [effect(30023, HEAL, 0, 100)],
+    });
+    expect(buildCatalog(data, NO_OVERRIDES)[0]?.requires).toBeUndefined();
   });
 });

@@ -45,6 +45,9 @@ describe("Data/Consumables.lua", function()
       ok, unknown = keysIn(item.classes, Catalog.CLASSES)
       assert.is_true(ok, label .. ": clase desconocida " .. tostring(unknown))
       assert.is_true(item.faction == nil or Catalog.FACTIONS[item.faction] == true, label .. ": facción")
+      local requires = item.requires
+      assert.is_true(requires == nil or (type(requires.profession) == "string" and requires.skill >= 1
+        and requires.skill <= MAX_SKILL), label .. ": habilidad requerida")
     end
   end)
 

@@ -16,6 +16,11 @@ export interface Craft {
   reagents: Reagent[];
 }
 
+export interface SkillRequirement {
+  profession: Profession;
+  skill: number;
+}
+
 export interface Consumable {
   id: number;
   category: Category;
@@ -23,6 +28,8 @@ export interface Consumable {
   minLevel: number;
   classes?: string[];
   faction?: Faction;
+  /** Habilidad de profesión que pide el objeto para usarlo, como las vendas de Primeros auxilios. */
+  requires?: SkillRequirement;
   effects?: Record<string, number>;
   restore?: Record<string, number>;
   crafts?: Craft[];

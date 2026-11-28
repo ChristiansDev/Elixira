@@ -65,4 +65,13 @@ describe("toLuaModule", () => {
       'crafts = { { profession = "alchemy", skill = 280, recipe = 13491, reagents = { { id = 13465, count = 2 } } } }',
     );
   });
+
+  it("escribe la habilidad requerida para usar el objeto", () => {
+    const lua = toLuaModule([
+      { id: 23684, category: "bandage", minLevel: 1, requires: { profession: "firstAid", skill: 225 }, restore: { health: 2500 } },
+    ]);
+    expect(lua).toContain(
+      '{ id = 23684, category = "bandage", minLevel = 1, requires = { profession = "firstAid", skill = 225 }, restore = { health = 2500 } }',
+    );
+  });
 });

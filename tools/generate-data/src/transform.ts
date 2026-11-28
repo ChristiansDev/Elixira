@@ -1,5 +1,5 @@
 import type { Row } from "./csv.ts";
-import type { Category, Consumable, Craft, Faction, Profession, Reagent } from "./consumable.ts";
+import type { Category, Consumable, Craft, Faction, Profession, Reagent, SkillRequirement } from "./consumable.ts";
 import type { OverrideItem, Overrides } from "./overrides.ts";
 import type { Tables } from "./db2.ts";
 
@@ -224,6 +224,17 @@ function groupFor(category: Category, gains: Gains): string | undefined {
 }
 
 /**
+ * Lee la habilidad de profesión que pide un objeto para usarse, si es de una profesión que Elixira conoce.
+ * @param sparse Fila de ItemSparse.
+ * @returns La profesión y la habilidad, o undefined si no pide ninguna conocida.
+ */
+function skillRequirement(sparse: Row): SkillRequirement | undefined {
+  const profession = PROFESSION_BY_SKILL_LINE[num(sparse.RequiredSkill)];
+  const skill = num(sparse.RequiredSkillRank);
+  return profession && skill > 0 ? { profession, skill } : undefined;
+}
+
+/**
  * Convierte un objeto consumible del DB2 en un registro de Elixira.
  * @param id Id del objeto.
  * @param category Categoría ya deducida.
@@ -239,6 +250,8 @@ function toConsumable(id: number, category: Category, sparse: Row, gains: Gains)
   if (group) consumable.group = group;
   if (classes) consumable.classes = classes;
   if (faction) consumable.faction = faction;
+  const requires = skillRequirement(sparse);
+  if (requires) consumable.requires = requires;
   if (Object.keys(gains.effects).length > 0) consumable.effects = gains.effects;
   if (Object.keys(gains.restore).length > 0) consumable.restore = gains.restore;
   return consumable;

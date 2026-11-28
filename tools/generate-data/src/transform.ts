@@ -24,6 +24,7 @@ const AURA = {
   modHealingDone: 135,
 } as const;
 const MANA_POWER_TYPE = 0;
+const REGEN_INTERVAL_MS = 5000;
 const ALL_MAGIC_SCHOOLS = 126;
 const ARMOR_SCHOOL = 1;
 const STAT_BY_INDEX = ["strength", "agility", "stamina", "intellect", "spirit"] as const;
@@ -105,10 +106,11 @@ function ticks(period: number, duration: number): number {
 /**
  * Traduce un efecto de hechizo DB2 a estadísticas o recuperación.
  * @param row Fila de SpellEffect.
+ * @param category Categoría del objeto; en comida y bebida la regeneración de maná es recuperación, no mp5.
  * @param duration Duración del hechizo en milisegundos.
  * @param gains Acumulador de estadísticas y recuperación.
  */
-function applyEffect(row: Row, duration: number, gains: Gains): void {
+function applyEffect(row: Row, category: Category, duration: number, gains: Gains): void {
   const effect = num(row.Effect);
   const aura = num(row.EffectAura);
   const amount = num(row.EffectBasePointsF);
@@ -137,6 +139,8 @@ function applyEffect(row: Row, duration: number, gains: Gains): void {
     add(gains.effects, "spellPower", amount);
   } else if (aura === AURA.modHealingDone) {
     add(gains.effects, "healingPower", amount);
+  } else if (aura === AURA.modPowerRegen && misc === MANA_POWER_TYPE && category === "food") {
+    add(gains.restore, "mana", Math.floor((amount * duration) / REGEN_INTERVAL_MS));
   } else if (aura === AURA.modPowerRegen && misc === MANA_POWER_TYPE) {
     add(gains.effects, "mp5", amount);
   } else if (aura === AURA.modIncreaseHealth) {
@@ -359,7 +363,7 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
       const durationIndex = num(miscBySpell.get(spell)?.[0]?.DurationIndex);
       const duration = num(durationById.get(durationIndex)?.[0]?.Duration);
       for (const row of spellEffects.get(spell) ?? []) {
-        applyEffect(row, duration, gains);
+        applyEffect(row, category, duration, gains);
       }
     }
     if (Object.keys(gains.effects).length > 0 || Object.keys(gains.restore).length > 0) {

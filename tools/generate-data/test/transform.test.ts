@@ -9,6 +9,7 @@ const MOD_STAT = 29;
 const OBS_MOD_HEALTH = 20;
 const OBS_MOD_POWER = 21;
 const CREATE_ITEM = 24;
+const MOD_POWER_REGEN = 85;
 const ALCHEMY = 171;
 
 const NO_OVERRIDES: Overrides = { exclude: [], groupClasses: {}, items: [] };
@@ -116,6 +117,22 @@ describe("buildCatalog", () => {
     expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
       { id: 300, category: "food", group: "health", minLevel: 5, restore: { health: 100 } },
       { id: 301, category: "food", group: "mana", minLevel: 5, restore: { mana: 200 } },
+    ]);
+  });
+
+  it("una bebida con regeneración de maná recupera maná durante su duración; un elixir la mantiene como mp5", () => {
+    const data = merge(
+      consumable(159, 5, 1, 430),
+      consumable(3825, 2, 40, 431),
+      {
+        spellEffect: [effect(430, APPLY_AURA, MOD_POWER_REGEN, 42, 0), effect(431, APPLY_AURA, MOD_POWER_REGEN, 12, 0)],
+        spellMisc: [{ SpellID: "430", DurationIndex: "4" }, { SpellID: "431", DurationIndex: "5" }],
+        spellDuration: [{ ID: "4", Duration: "18000" }, { ID: "5", Duration: "3600000" }],
+      },
+    );
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 159, category: "food", group: "mana", minLevel: 1, restore: { mana: 151 } },
+      { id: 3825, category: "elixir", group: "mp5", minLevel: 40, effects: { mp5: 12 } },
     ]);
   });
 

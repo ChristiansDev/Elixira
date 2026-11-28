@@ -125,4 +125,98 @@ describe("Professions", function()
     Professions.scanCraft(store)
     assert.are.same({}, store)
   end)
+
+  describe("con la API moderna de WoW Forever", function()
+    ---Crea una API simulada sin las funciones de Classic y con GetProfessions y C_TradeSkillUI.
+    ---@param professions table[] Filas { skillLine, rank } en el orden de GetProfessions, con huecos nil.
+    ---@param window table|nil { professionID, ready, linked, recipes = { { id, learned, itemId } } }
+    ---@return table api
+    local function modernApi(professions, window)
+      window = window or { recipes = {} }
+      local api = {
+        C_Spell = {
+          GetSpellName = function(id)
+            return SPELL_NAMES[id]
+          end,
+        },
+        GetProfessions = function()
+          return 1, nil, nil, 2, 3
+        end,
+        GetProfessionInfo = function(index)
+          local row = professions[index]
+          return "Nombre", "icono", row.rank, 300, 10, 0, row.skillLine
+        end,
+        C_TradeSkillUI = {
+          IsTradeSkillReady = function()
+            return window.ready ~= false
+          end,
+          IsTradeSkillLinked = function()
+            return window.linked == true
+          end,
+          GetBaseProfessionInfo = function()
+            return { professionID = window.professionID }
+          end,
+          GetAllRecipeIDs = function()
+            local ids = {}
+            for _, recipe in ipairs(window.recipes) do
+              ids[#ids + 1] = recipe.id
+            end
+            return ids
+          end,
+          GetRecipeInfo = function(id)
+            for _, recipe in ipairs(window.recipes) do
+              if recipe.id == id then
+                return { recipeID = id, learned = recipe.learned }
+              end
+            end
+          end,
+          GetRecipeSchematic = function(id)
+            for _, recipe in ipairs(window.recipes) do
+              if recipe.id == id then
+                return { recipeID = id, outputItemID = recipe.itemId }
+              end
+            end
+          end,
+        },
+      }
+      return api
+    end
+
+    it("lee el nivel de las profesiones por su línea de habilidad, sin depender del idioma", function()
+      local api = modernApi({
+        { skillLine = 171, rank = 150 },
+        { skillLine = 186, rank = 90 },
+        { skillLine = 185, rank = 75 },
+      })
+      local skills = loader.loadFiles(FILES, api).Professions.skills()
+      assert.are.same({ alchemy = 150, cooking = 75 }, skills)
+    end)
+
+    it("guarda solo las recetas aprendidas de la ventana de profesión abierta", function()
+      local api = modernApi({}, {
+        professionID = 171,
+        recipes = {
+          { id = 2330, learned = true, itemId = 118 },
+          { id = 3170, learned = false, itemId = 3382 },
+          { id = 2331, learned = true, itemId = nil },
+        },
+      })
+      local store = {}
+      loader.loadFiles(FILES, api).Professions.scanTradeSkill(store)
+      assert.are.same({ alchemy = { [118] = true } }, store)
+    end)
+
+    it("no guarda nada si la ventana no está lista o es de otro jugador", function()
+      local recipes = { { id = 2330, learned = true, itemId = 118 } }
+      for _, window in ipairs({
+        { professionID = 171, ready = false, recipes = recipes },
+        { professionID = 171, linked = true, recipes = recipes },
+        { professionID = 186, recipes = recipes },
+      }) do
+        local store = {}
+        loader.loadFiles(FILES, modernApi({}, window)).Professions.scanTradeSkill(store)
+        assert.are.same({}, store)
+      end
+    end)
+  end)
 end)

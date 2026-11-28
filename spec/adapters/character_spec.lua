@@ -89,4 +89,46 @@ describe("Character", function()
     assert.are.equal("MAGE", profile.class)
     assert.is_nil(profile.spec)
   end)
+
+  describe("con la API moderna de especializaciones de WoW Forever", function()
+    ---Crea una API simulada sin árboles de Classic y con C_SpecializationInfo.
+    ---@param class string
+    ---@param index number|nil Especialización activa que devuelve el cliente.
+    ---@param count number|nil Especializaciones de la clase.
+    ---@return table api
+    local function modernApi(class, index, count)
+      local api = characterApi({ class = class, level = 20, faction = "Horde", groups = { { 0, 0, 0 } } })
+      api.GetNumTalentTabs = nil
+      api.GetTalentTabInfo = nil
+      api.GetNumSpecializations = function()
+        return count or 3
+      end
+      api.C_SpecializationInfo = {
+        GetSpecialization = function()
+          return index
+        end,
+      }
+      return api
+    end
+
+    it("usa la especialización activa del cliente", function()
+      local profile = loader.loadFiles(FILES, modernApi("MAGE", 3)).Character.profile()
+      assert.are.equal("frost", profile.spec)
+    end)
+
+    it("sin especialización elegida queda sin detectar", function()
+      assert.is_nil(loader.loadFiles(FILES, modernApi("MAGE", nil)).Character.profile().spec)
+      assert.is_nil(loader.loadFiles(FILES, modernApi("MAGE", 5)).Character.profile().spec)
+    end)
+
+    it("con cuatro especializaciones de druida, guardián cuenta como feral", function()
+      assert.are.equal("feral", loader.loadFiles(FILES, modernApi("DRUID", 3, 4)).Character.profile().spec)
+      assert.are.equal("restoration", loader.loadFiles(FILES, modernApi("DRUID", 4, 4)).Character.profile().spec)
+    end)
+
+    it("la especialización elegida a mano manda sobre la del cliente", function()
+      local profile = loader.loadFiles(FILES, modernApi("MAGE", 3)).Character.profile({ forcedSpec = "fire" })
+      assert.are.equal("fire", profile.spec)
+    end)
+  end)
 end)

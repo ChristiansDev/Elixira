@@ -37,6 +37,25 @@ function Character.talentTabs(class)
   return tabs
 end
 
+local DRUID_WITH_GUARDIAN = { "balance", "feral", "feral", "restoration" }
+
+---Lee la especialización elegida en el cliente moderno de WoW Forever (C_SpecializationInfo).
+---Si el druida tiene cuatro especializaciones, guardián cuenta como feral.
+---@param class string Clase del personaje.
+---@return string|nil spec La especialización, o nil si el cliente no la informa o no hay ninguna elegida.
+function Character.activeSpec(class)
+  local api = C_SpecializationInfo
+  if not (api and api.GetSpecialization) then
+    return nil
+  end
+  local index = api.GetSpecialization()
+  local keys = ns.Profile.SPECS[class] or {}
+  if class == "DRUID" and GetNumSpecializations and GetNumSpecializations() == 4 then
+    keys = DRUID_WITH_GUARDIAN
+  end
+  return index and keys[index]
+end
+
 ---Construye el perfil del jugador con los datos actuales del cliente (RF1).
 ---Una especialización elegida que no es de su clase se ignora.
 ---@param options { forcedSpec: string|nil }|nil Ajustes del jugador.
@@ -50,6 +69,7 @@ function Character.profile(options)
     level = UnitLevel("player"),
     faction = FACTIONS[faction] and faction or nil,
     tabs = Character.talentTabs(class),
+    activeSpec = Character.activeSpec(class),
     forcedSpec = ns.Profile.isSpecOf(class, forcedSpec) and forcedSpec or nil,
     professions = ns.Professions.skills(),
   })

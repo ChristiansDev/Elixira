@@ -10,6 +10,14 @@ Professions.SPELLS = {
   firstAid = 3273,
 }
 
+Professions.SKILL_LINES = {
+  [129] = "firstAid",
+  [164] = "blacksmithing",
+  [171] = "alchemy",
+  [185] = "cooking",
+  [333] = "enchanting",
+}
+
 ---Devuelve el nombre traducido de un hechizo con la API que tenga el cliente.
 ---@param spellId number
 ---@return string|nil name
@@ -41,14 +49,35 @@ function Professions.localizedName(key)
   return (spellId and spellName(spellId)) or key
 end
 
----Lee el nivel de habilidad de las profesiones que fabrican consumibles.
----Si el cliente no tiene la API de líneas de habilidad, devuelve una tabla vacía.
+---Agrupa valores de retorno en una tabla que conserva los nil intermedios en su campo n.
+---@param ... any
+---@return table values
+local function pack(...)
+  return { n = select("#", ...), ... }
+end
+
+---Lee el nivel de las profesiones con la API moderna (GetProfessions), por id de línea de habilidad.
 ---@return table<string, number> skills Nivel por clave de profesión.
-function Professions.skills()
+local function modernSkills()
   local skills = {}
-  if not (GetNumSkillLines and GetSkillLineInfo) then
-    return skills
+  local indexes = pack(GetProfessions())
+  for slot = 1, indexes.n do
+    local index = indexes[slot]
+    if index then
+      local _, _, rank, _, _, _, skillLine = GetProfessionInfo(index)
+      local key = Professions.SKILL_LINES[skillLine]
+      if key then
+        skills[key] = rank
+      end
+    end
   end
+  return skills
+end
+
+---Lee el nivel de las profesiones con la API de Classic (líneas de habilidad), por nombre traducido.
+---@return table<string, number> skills Nivel por clave de profesión.
+local function classicSkills()
+  local skills = {}
   local keys = keysByLocalizedName()
   for index = 1, GetNumSkillLines() do
     local name, isHeader, _, rank = GetSkillLineInfo(index)
@@ -60,6 +89,18 @@ function Professions.skills()
   return skills
 end
 
+---Lee el nivel de habilidad de las profesiones que fabrican consumibles con la API que tenga el cliente.
+---@return table<string, number> skills Nivel por clave de profesión; vacía si el cliente no tiene ninguna API conocida.
+function Professions.skills()
+  if GetProfessions and GetProfessionInfo then
+    return modernSkills()
+  end
+  if GetNumSkillLines and GetSkillLineInfo then
+    return classicSkills()
+  end
+  return {}
+end
+
 ---Extrae el id de objeto de un enlace de objeto.
 ---@param link string|nil
 ---@return number|nil
@@ -69,11 +110,10 @@ end
 
 ---Guarda los objetos que fabrican las recetas de una ventana de profesión abierta.
 ---@param store table<string, table<number, boolean>> Recetas guardadas por profesión; se modifica.
----@param lineName string|nil Nombre traducido de la profesión de la ventana.
+---@param key string|nil Clave de la profesión de la ventana; si es nil no se guarda nada.
 ---@param count number Número de filas de la ventana.
 ---@param rowAt fun(index: number): string|nil, string|nil Devuelve el tipo de fila y el enlace del objeto.
-local function scan(store, lineName, count, rowAt)
-  local key = keysByLocalizedName()[lineName]
+local function scan(store, key, count, rowAt)
   if not key then
     return
   end
@@ -88,14 +128,46 @@ local function scan(store, lineName, count, rowAt)
   store[key] = known
 end
 
----Guarda las recetas conocidas de la ventana de profesión (TRADE_SKILL_SHOW).
+---Guarda las recetas aprendidas con la API moderna (C_TradeSkillUI).
+---Ignora la ventana si aún no cargó o si es la profesión enlazada de otro jugador.
+---@param store table<string, table<number, boolean>> Recetas guardadas por profesión; se modifica.
+---@param api table C_TradeSkillUI del cliente.
+local function scanModernTradeSkill(store, api)
+  if api.IsTradeSkillReady and not api.IsTradeSkillReady() then
+    return
+  end
+  if api.IsTradeSkillLinked and api.IsTradeSkillLinked() then
+    return
+  end
+  local info = api.GetBaseProfessionInfo()
+  local key = info and Professions.SKILL_LINES[info.professionID]
+  if not key then
+    return
+  end
+  local known = {}
+  for _, recipeId in ipairs(api.GetAllRecipeIDs() or {}) do
+    local recipe = api.GetRecipeInfo(recipeId)
+    local schematic = recipe and recipe.learned and api.GetRecipeSchematic(recipeId, false)
+    if schematic and schematic.outputItemID then
+      known[schematic.outputItemID] = true
+    end
+  end
+  store[key] = known
+end
+
+---Guarda las recetas conocidas de la ventana de profesión (TRADE_SKILL_SHOW) con la API que tenga el cliente.
 ---En Classic las recetas solo se pueden leer con la ventana abierta, por eso se guardan por personaje.
 ---@param store table<string, table<number, boolean>> Recetas guardadas por profesión; se modifica.
 function Professions.scanTradeSkill(store)
+  local api = C_TradeSkillUI
+  if api and api.GetAllRecipeIDs and api.GetRecipeInfo and api.GetRecipeSchematic and api.GetBaseProfessionInfo then
+    scanModernTradeSkill(store, api)
+    return
+  end
   if not (GetTradeSkillLine and GetNumTradeSkills and GetTradeSkillInfo and GetTradeSkillItemLink) then
     return
   end
-  scan(store, GetTradeSkillLine(), GetNumTradeSkills(), function(index)
+  scan(store, keysByLocalizedName()[GetTradeSkillLine()], GetNumTradeSkills(), function(index)
     local _, kind = GetTradeSkillInfo(index)
     return kind, GetTradeSkillItemLink(index)
   end)
@@ -107,7 +179,7 @@ function Professions.scanCraft(store)
   if not (GetCraftDisplaySkillLine and GetNumCrafts and GetCraftInfo and GetCraftItemLink) then
     return
   end
-  scan(store, GetCraftDisplaySkillLine(), GetNumCrafts(), function(index)
+  scan(store, keysByLocalizedName()[GetCraftDisplaySkillLine()], GetNumCrafts(), function(index)
     local _, _, kind = GetCraftInfo(index)
     return kind, GetCraftItemLink(index)
   end)

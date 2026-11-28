@@ -18,6 +18,7 @@ const AURA = {
   obsModHealth: 20,
   obsModPower: 21,
   modResistance: 22,
+  modResistanceForever: 674,
   periodicEnergize: 24,
   modStat: 29,
   modIncreaseHealth: 34,
@@ -147,7 +148,7 @@ function applyEffect(row: Row, category: Category, duration: number, gains: Gain
     add(gains.effects, "mp5", amount);
   } else if (aura === AURA.modIncreaseHealth) {
     add(gains.effects, "health", amount);
-  } else if (aura === AURA.modResistance && misc === ARMOR_SCHOOL) {
+  } else if ((aura === AURA.modResistance || aura === AURA.modResistanceForever) && misc === ARMOR_SCHOOL) {
     add(gains.effects, "armor", amount);
   }
 }

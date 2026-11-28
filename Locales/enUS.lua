@@ -23,6 +23,7 @@ ns.L = setmetatable({
   DETAIL_REAGENT = "%d/%d %s",
   DETAIL_NOT_CRAFTED = "Not crafted: buy it or find it.",
   PANEL_HINT = "Click a row for reagents and recipe. Shift+click links the item.",
+  PANEL_REFRESH = "Refresh",
   PANEL_TITLE = "Elixira",
   PANEL_EMPTY = "Nothing to recommend yet.",
   COMBAT_BLOCKED = "Elixira: the panel can't open in combat.",

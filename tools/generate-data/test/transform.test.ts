@@ -151,6 +151,17 @@ describe("buildCatalog", () => {
     });
   });
 
+  it("un elixir de defensa sube la armadura con el aura de resistencia física del cliente de Forever", () => {
+    const data = merge(consumable(3389, 2, 16, 673), { spellEffect: [effect(673, APPLY_AURA, 674, 150, 1)] });
+    const [elixir] = buildCatalog(data, NO_OVERRIDES);
+    expect(elixir).toEqual({ id: 3389, category: "elixir", group: "armor", minLevel: 16, effects: { armor: 150 } });
+  });
+
+  it("la resistencia a la magia no cuenta como armadura", () => {
+    const data = merge(consumable(3390, 2, 20, 674), { spellEffect: [effect(674, APPLY_AURA, 674, 10, 126)] });
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([]);
+  });
+
   it("lee clase y facción de las máscaras del objeto", () => {
     const data = merge(
       consumable(500, 2, 10, 900, { AllowableClass: String(128 + 256), AllowableRace: String(2 + 16 + 32 + 128) }),

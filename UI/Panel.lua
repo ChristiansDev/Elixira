@@ -4,7 +4,7 @@ local Panel = {}
 
 local WIDTH = 460
 local ROW_HEIGHT = 36
-local HEADER_HEIGHT = 34
+local HEADER_HEIGHT = 58
 local PADDING = 12
 local ICON_SIZE = 28
 local QUESTION_ICON = 134400
@@ -14,12 +14,15 @@ local FRAME_NAME = addonName .. "Panel"
 local DETAIL_HEIGHT = 16
 local DETAIL_INDENT = ICON_SIZE + 8
 local FOOTER_HEIGHT = 22
+local REFRESH_WIDTH = 96
+local REFRESH_HEIGHT = 22
 
 local frame
 local rowFrames = {}
 local detailFrames = {}
 local expanded = {}
 local currentRows
+local onRefresh
 
 local render
 
@@ -121,6 +124,16 @@ local function ensureFrame()
   frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   frame.title:SetPoint("TOP", frame, "TOP", 0, -5)
   frame.title:SetText(ns.L.PANEL_TITLE)
+  frame.refresh = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+  frame.refresh.isRefresh = true
+  frame.refresh:SetSize(REFRESH_WIDTH, REFRESH_HEIGHT)
+  frame.refresh:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING - 4, -26)
+  frame.refresh:SetText(ns.L.PANEL_REFRESH)
+  frame.refresh:SetScript("OnClick", function()
+    if onRefresh then
+      onRefresh()
+    end
+  end)
   frame.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
   frame.empty:SetPoint("TOP", frame, "TOP", 0, -HEADER_HEIGHT - 8)
   frame.empty:SetText(ns.L.PANEL_EMPTY)
@@ -204,7 +217,8 @@ end
 
 ---Abre el panel con las filas actuales, o lo cierra si ya está abierto (RF5). No se abre en combate.
 ---@param rows fun(): ElixiraPanelRow[] Calcula las filas solo si el panel se va a mostrar.
-function Panel.toggle(rows)
+---@param refresh fun()|nil Lo llama el botón de refrescar para volver a leer el personaje y repintar.
+function Panel.toggle(rows, refresh)
   if frame and frame:IsShown() then
     frame:Hide()
     return
@@ -214,6 +228,7 @@ function Panel.toggle(rows)
     return
   end
   currentRows = rows
+  onRefresh = refresh
   render(rows())
   frame:Show()
 end

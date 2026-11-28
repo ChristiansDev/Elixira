@@ -147,6 +147,27 @@ describe("Core", function()
     assert.are.equal(1, refreshes)
   end)
 
+  it("al cambiar de especialización repinta al momento y otra vez cuando el cliente aplica los talentos", function()
+    local timers = {}
+    local ns, _, api = loadWithCharacter({
+      C_Timer = { After = function(delay, callback) timers[#timers + 1] = { delay = delay, run = callback } end },
+    })
+    api.__fire("ADDON_LOADED", "Elixira")
+    local refreshes = 0
+    ns.Panel.refresh = function()
+      refreshes = refreshes + 1
+    end
+    for _, event in ipairs({ "ACTIVE_COMBAT_CONFIG_CHANGED", "ACTIVE_PLAYER_SPECIALIZATION_CHANGED" }) do
+      assert.is_true(api.__events[event], "falta " .. event)
+    end
+    api.__fire("ACTIVE_COMBAT_CONFIG_CHANGED")
+    assert.are.equal(1, refreshes)
+    assert.are.equal(1, #timers)
+    assert.is_true(timers[1].delay > 0)
+    timers[1].run()
+    assert.are.equal(2, refreshes)
+  end)
+
   it("RF8: con objetos ya cargados en el cliente no repinta en bucle y junta los repintados en uno", function()
     local timers = {}
     local ns, _, api = loadWithCharacter({

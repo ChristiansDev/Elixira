@@ -101,7 +101,7 @@ describe("Core", function()
   it("el panel se pinta fuera de combate sin errores", function()
     local _, _, api = loadWithCharacter({
       InCombatLockdown = function() return false end,
-      GetItemIcon = function() return 1 end,
+      C_Item = { GetItemIconByID = function() return 1 end },
       UIParent = {},
       UISpecialFrames = {},
     })

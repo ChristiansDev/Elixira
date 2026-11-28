@@ -81,4 +81,19 @@ describe("Items", function()
     deliver()
     assert.are.equal("Poción", Items.cachedName(118))
   end)
+
+  it("lee el icono con C_Item en el cliente moderno y con GetItemIcon en Classic", function()
+    local modern = loader.loadFiles({ "Adapters/Items.lua" }, {
+      C_Item = { GetItemIconByID = function(id) return 2000 + id end },
+    }).Items
+    local classic = loader.loadFiles({ "Adapters/Items.lua" }, {
+      GetItemIcon = function(id) return 3000 + id end,
+    }).Items
+    assert.are.equal(2118, modern.icon(118))
+    assert.are.equal(3118, classic.icon(118))
+  end)
+
+  it("sin API de iconos devuelve nil", function()
+    assert.is_nil(loader.loadFiles({ "Adapters/Items.lua" }, {}).Items.icon(118))
+  end)
 end)

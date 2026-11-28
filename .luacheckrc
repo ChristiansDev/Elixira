@@ -14,6 +14,7 @@ read_globals = {
   "C_Container",
   "C_Item",
   "C_Spell",
+  "C_Timer",
   "C_TradeSkillUI",
   "C_Traits",
   "GetProfessions",

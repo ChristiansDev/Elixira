@@ -82,6 +82,26 @@ describe("Items", function()
     assert.is_false(called)
   end)
 
+  it("no guarda ni avisa de un objeto que el cliente entrega sin nombre", function()
+    local api, deliver = itemApi({ [118] = false })
+    api.Item.CreateFromItemID = (function(create)
+      return function(self, id)
+        local item = create(self, id)
+        item.IsItemEmpty = function() return false end
+        item.GetItemName = function() return nil end
+        return item
+      end
+    end)(api.Item.CreateFromItemID)
+    local Items = loader.loadFiles({ "Adapters/Items.lua" }, api).Items
+    local called = false
+    Items.load(118, function()
+      called = true
+    end)
+    deliver()
+    assert.is_false(called)
+    assert.is_nil(Items.cachedName(118))
+  end)
+
   it("cachedName solo devuelve el nombre de objetos ya cargados", function()
     local api, deliver = itemApi({ [118] = "Poción" })
     local Items = loader.loadFiles({ "Adapters/Items.lua" }, api).Items

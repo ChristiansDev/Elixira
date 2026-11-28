@@ -169,6 +169,25 @@ describe("buildCatalog", () => {
     expect(buildCatalog(data, NO_OVERRIDES)).toEqual([]);
   });
 
+  it("un elixir de una sola escuela de magia sube el poder de esa escuela, como el de poder sagrado", () => {
+    const schools: [number, string][] = [
+      [2, "holyPower"],
+      [4, "firePower"],
+      [8, "naturePower"],
+      [16, "frostPower"],
+      [32, "shadowPower"],
+      [64, "arcanePower"],
+    ];
+    const data = merge(
+      ...schools.map(([mask], index) => consumable(21540 + index, 2, 40, 7840 + index)),
+      { spellEffect: schools.map(([mask], index) => effect(7840 + index, APPLY_AURA, 13, 40, mask)) },
+    );
+    const catalog = buildCatalog(data, NO_OVERRIDES);
+    expect(catalog.map((item) => [item.group, item.effects])).toEqual(
+      schools.map(([, stat]) => [stat, { [stat]: 40 }]),
+    );
+  });
+
   it("lee clase y facción de las máscaras del objeto", () => {
     const data = merge(
       consumable(500, 2, 10, 900, { AllowableClass: String(128 + 256), AllowableRace: String(2 + 16 + 32 + 128) }),

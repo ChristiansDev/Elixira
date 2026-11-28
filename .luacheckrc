@@ -11,6 +11,12 @@ globals = {
 
 read_globals = {
   "C_Container",
+  "C_Spell",
+  "C_SpecializationInfo",
+  "C_TradeSkillUI",
+  "GetNumSpecializations",
+  "GetProfessions",
+  "GetProfessionInfo",
   "CreateFrame",
   "Enum",
   "GameTooltip",

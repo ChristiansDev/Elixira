@@ -6,7 +6,11 @@ local INVALIDATING_EVENTS = {
   "SKILL_LINES_CHANGED",
   "BAG_UPDATE_DELAYED",
 }
-local OPTIONAL_EVENTS = { "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_TALENT_UPDATE" }
+local OPTIONAL_EVENTS = {
+  "ACTIVE_TALENT_GROUP_CHANGED",
+  "PLAYER_TALENT_UPDATE",
+  "PLAYER_SPECIALIZATION_CHANGED",
+}
 
 local session
 
@@ -79,6 +83,12 @@ local function onAddonLoaded()
   })
 end
 
+---Guarda las recetas de la ventana de profesión abierta y vacía la caché.
+local function scanTradeSkill()
+  ns.Professions.scanTradeSkill(ElixiraDB.recipes)
+  invalidate()
+end
+
 local handlers = {
   ADDON_LOADED = function(name)
     if name == addonName then
@@ -91,10 +101,8 @@ local handlers = {
     end
     invalidate()
   end,
-  TRADE_SKILL_SHOW = function()
-    ns.Professions.scanTradeSkill(ElixiraDB.recipes)
-    invalidate()
-  end,
+  TRADE_SKILL_SHOW = scanTradeSkill,
+  TRADE_SKILL_LIST_UPDATE = scanTradeSkill,
   CRAFT_SHOW = function()
     ns.Professions.scanCraft(ElixiraDB.recipes)
     invalidate()

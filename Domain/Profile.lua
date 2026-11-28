@@ -16,6 +16,7 @@ local _, ns = ...
 ---@field level number
 ---@field faction string
 ---@field tabs ElixiraTalentTab[]|nil Árboles de talentos del grupo activo.
+---@field activeSpec string|nil Especialización activa que informa el cliente, si la tiene.
 ---@field forcedSpec string|nil Especialización elegida a mano en los ajustes.
 ---@field professions table<string, number>|nil
 
@@ -57,7 +58,7 @@ end
 function Profile.new(input)
   return {
     class = input.class,
-    spec = input.forcedSpec or Profile.specFromTabs(input.tabs),
+    spec = input.forcedSpec or input.activeSpec or Profile.specFromTabs(input.tabs),
     level = input.level,
     faction = input.faction,
     professions = input.professions or {},

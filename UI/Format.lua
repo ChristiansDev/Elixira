@@ -180,33 +180,42 @@ end
 ---@class ElixiraPanelRow
 ---@field itemId number
 ---@field name string
+---@field category string Categoría del consumible, para las pestañas del panel.
+---@field best boolean true si es el mejor de su slot para el jugador.
 ---@field level string Nivel requerido ya formateado.
 ---@field owned string Cantidad en bolsas ya formateada.
+---@field ownedCount number Cantidad en bolsas, para el filtro.
+---@field craftable boolean true si el jugador ya sabe fabricarlo.
 ---@field craft string Estado de fabricación (RF9), o texto vacío.
 ---@field details ElixiraDetailLine[] Líneas que se despliegan al hacer clic en la fila.
 
----Construye las filas del panel, una por slot y ordenadas por slot (RF5).
----@param recommendations table<string, ElixiraRecommendation>
+---Construye las filas del panel en el orden recibido: todo lo útil, por slot y de mejor a peor (RF5).
+---@param ranked ElixiraRecommendation[]
 ---@param inventory table<number, number> Cantidad por id de objeto en las bolsas.
 ---@param craftFor fun(item: ElixiraConsumable): ElixiraCraftStatus|nil
 ---@param names ElixiraNames
 ---@param detailsFor fun(item: ElixiraConsumable): ElixiraCraftDetail[]
 ---@return ElixiraPanelRow[]
-function Format.panelRows(recommendations, inventory, craftFor, names, detailsFor)
+function Format.panelRows(ranked, inventory, craftFor, names, detailsFor)
   local L = ns.L
   local rows = {}
-  for index, slot in ipairs(sortedSlots(recommendations)) do
-    local item = recommendations[slot].item
+  for index, entry in ipairs(ranked) do
+    local item = entry.item
     local craft = craftFor(item)
     local texts = {}
     for position, line in ipairs(craft and addCraftLines({}, craft, names) or {}) do
       texts[position] = line.text
     end
+    local owned = inventory[item.id] or 0
     rows[index] = {
       itemId = item.id,
       name = names.item(item.id),
+      category = item.category,
+      best = entry.best == true,
       level = L.PANEL_LEVEL:format(item.minLevel),
-      owned = L.PANEL_OWNED:format(inventory[item.id] or 0),
+      owned = L.PANEL_OWNED:format(owned),
+      ownedCount = owned,
+      craftable = craft ~= nil and craft.kind == "canCraft",
       craft = table.concat(texts, " · "),
       details = Format.detailLines(detailsFor(item), names),
     }

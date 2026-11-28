@@ -108,6 +108,39 @@ describe("Recommender", function()
     end)
   end)
 
+  describe("ranked", function()
+    it("lista todo lo útil y usable por slot, de mejor a peor, y marca el mejor de cada slot", function()
+      local ranked = Recommender.ranked(armsWarrior(24), catalog, weights)
+      local ids, best = {}, {}
+      for index, entry in ipairs(ranked) do
+        ids[index] = entry.item.id
+        best[entry.item.id] = entry.best
+      end
+      assert.are.same({ 4001, 4002, 1002, 1001, 1010, 1011, 2003, 2002, 2001, 3001 }, ids)
+      assert.is_true(best[1002])
+      assert.is_false(best[1001])
+      assert.is_true(best[4001])
+      assert.is_false(best[4002])
+    end)
+
+    it("los mejores coinciden con recommend", function()
+      local profile = frostMage(60, "Alliance")
+      local recs = Recommender.recommend(profile, catalog, weights)
+      local count = 0
+      for _, entry in ipairs(Recommender.ranked(profile, catalog, weights)) do
+        if entry.best then
+          count = count + 1
+          assert.are.equal(recs[entry.slot].item.id, entry.item.id)
+        end
+      end
+      local slots = 0
+      for _ in pairs(recs) do
+        slots = slots + 1
+      end
+      assert.are.equal(slots, count)
+    end)
+  end)
+
   describe("verdict", function()
     it("marca como recomendado el mejor de su slot", function()
       local verdict = Recommender.verdict(1002, armsWarrior(24), catalog, weights)

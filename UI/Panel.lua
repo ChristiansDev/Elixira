@@ -2,27 +2,38 @@ local addonName, ns = ...
 
 local Panel = {}
 
-local WIDTH = 460
-local ROW_HEIGHT = 36
-local HEADER_HEIGHT = 58
+local WIDTH = 520
+local ROW_HEIGHT = 28
+local HEADER_HEIGHT = 86
 local PADDING = 12
-local ICON_SIZE = 28
+local ICON_SIZE = 24
 local QUESTION_ICON = 134400
+local BEST_MARK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t "
 
 local FRAME_NAME = addonName .. "Panel"
 
 local DETAIL_HEIGHT = 16
 local DETAIL_INDENT = ICON_SIZE + 8
-local FOOTER_HEIGHT = 22
+local FOOTER_HEIGHT = 48
+local BUTTON_HEIGHT = 22
 local REFRESH_WIDTH = 96
-local REFRESH_HEIGHT = 22
+local SEARCH_WIDTH = 200
+local FILTER_SPACING = 160
+local PAGE_BUTTON_WIDTH = 32
+local TAB_WIDTH = 72
+local FILTERS = {
+  { key = "onlyBest", label = "FILTER_BEST" },
+  { key = "craftable", label = "FILTER_CRAFTABLE" },
+  { key = "inBags", label = "FILTER_BAGS" },
+}
 
 local frame
 local rowFrames = {}
 local detailFrames = {}
 local expanded = {}
-local currentRows
+local allRows = {}
 local onRefresh
+local state = ns.PanelView.defaultState()
 
 local render
 
@@ -64,7 +75,16 @@ local function onRowClick(row, button)
     return
   end
   expanded[row.itemId] = not expanded[row.itemId] or nil
-  render(currentRows())
+  render()
+end
+
+---Cambia el estado de la vista, vuelve a la primera página y repinta.
+---@param key string Campo del estado.
+---@param value any
+local function setState(key, value)
+  state[key] = value
+  state.page = 1
+  render()
 end
 
 ---Crea una fila del panel: icono, nombre, nivel, cantidad en bolsas y fabricación.
@@ -77,9 +97,9 @@ local function createRow(parent)
   row.icon:SetSize(ICON_SIZE, ICON_SIZE)
   row.icon:SetPoint("LEFT")
   row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 8, 0)
+  row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 8, 1)
   row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  row.detail:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 8, 0)
+  row.detail:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 8, -1)
   row.craft = row:CreateFontString(nil, "OVERLAY", "GameFontGreenSmall")
   row.craft:SetPoint("RIGHT", row, "RIGHT", 0, 0)
   row.craft:SetJustifyH("RIGHT")
@@ -106,6 +126,94 @@ local function createDetailLine(parent)
   return line
 end
 
+---Crea un botón estándar del juego con su rol, texto y acción.
+---@param parent table
+---@param role string Nombre con el que se reconoce el botón.
+---@param text string
+---@param width number
+---@param onClick fun()
+---@return table button
+local function createButton(parent, role, text, width, onClick)
+  local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+  button.role = role
+  button:SetSize(width, BUTTON_HEIGHT)
+  button:SetText(text)
+  button:SetScript("OnClick", onClick)
+  return button
+end
+
+---Crea el buscador: filtra por nombre mientras se escribe.
+---@param panel table
+local function createSearch(panel)
+  local label = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  label:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -34)
+  label:SetText(ns.L.PANEL_SEARCH)
+  local box = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+  box.role = "search"
+  box:SetSize(SEARCH_WIDTH, BUTTON_HEIGHT - 2)
+  box:SetPoint("LEFT", label, "RIGHT", 10, 0)
+  box:SetAutoFocus(false)
+  box:SetScript("OnTextChanged", function(self)
+    setState("query", self:GetText() or "")
+  end)
+  box:SetScript("OnEscapePressed", function(self)
+    self:ClearFocus()
+  end)
+  box:SetScript("OnEnterPressed", function(self)
+    self:ClearFocus()
+  end)
+  panel.search = box
+end
+
+---Crea las casillas de filtro: solo lo mejor, lo que sé fabricar y lo que tengo en bolsas.
+---@param panel table
+local function createFilters(panel)
+  panel.filters = {}
+  for index, filter in ipairs(FILTERS) do
+    local check = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+    check.role = "filter:" .. filter.key
+    check:SetSize(BUTTON_HEIGHT + 2, BUTTON_HEIGHT + 2)
+    check:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING + (index - 1) * FILTER_SPACING, -56)
+    check:SetScript("OnClick", function(self)
+      setState(filter.key, self:GetChecked() == true)
+    end)
+    local label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    label:SetPoint("LEFT", check, "RIGHT", 2, 0)
+    label:SetText(ns.L[filter.label])
+    panel.filters[filter.key] = check
+  end
+end
+
+---Crea las pestañas de categoría debajo del panel, como las de la ventana de personaje.
+---@param panel table
+local function createTabs(panel)
+  panel.tabs = {}
+  for index, category in ipairs(ns.PanelView.CATEGORIES) do
+    local tab = createButton(panel, "tab:" .. category, ns.L["TAB_" .. category], TAB_WIDTH, function()
+      setState("category", category)
+    end)
+    tab:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 4 + (index - 1) * TAB_WIDTH, 2)
+    panel.tabs[category] = tab
+  end
+end
+
+---Crea los botones de página y el texto de página actual.
+---@param panel table
+local function createPager(panel)
+  panel.prev = createButton(panel, "prev", "<", PAGE_BUTTON_WIDTH, function()
+    state.page = state.page - 1
+    render()
+  end)
+  panel.prev:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", PADDING, PADDING + 16)
+  panel.next = createButton(panel, "next", ">", PAGE_BUTTON_WIDTH, function()
+    state.page = state.page + 1
+    render()
+  end)
+  panel.next:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -PADDING, PADDING + 16)
+  panel.pageText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  panel.pageText:SetPoint("BOTTOM", panel, "BOTTOM", 0, PADDING + 21)
+end
+
 ---Crea el marco del panel la primera vez que se abre, con la plantilla estándar del juego.
 ---@return table
 local function ensureFrame()
@@ -116,6 +224,7 @@ local function ensureFrame()
   frame:Hide()
   frame:SetPoint("CENTER")
   frame:SetMovable(true)
+  frame:SetClampedToScreen(true)
   frame:EnableMouse(true)
   frame:RegisterForDrag("LeftButton")
   frame:SetScript("OnDragStart", frame.StartMoving)
@@ -124,19 +233,18 @@ local function ensureFrame()
   frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   frame.title:SetPoint("TOP", frame, "TOP", 0, -5)
   frame.title:SetText(ns.L.PANEL_TITLE)
-  frame.refresh = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-  frame.refresh.isRefresh = true
-  frame.refresh:SetSize(REFRESH_WIDTH, REFRESH_HEIGHT)
-  frame.refresh:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING - 4, -26)
-  frame.refresh:SetText(ns.L.PANEL_REFRESH)
-  frame.refresh:SetScript("OnClick", function()
+  frame.refresh = createButton(frame, "refresh", ns.L.PANEL_REFRESH, REFRESH_WIDTH, function()
     if onRefresh then
       onRefresh()
     end
   end)
+  frame.refresh:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -30)
+  createSearch(frame)
+  createFilters(frame)
+  createTabs(frame)
+  createPager(frame)
   frame.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
   frame.empty:SetPoint("TOP", frame, "TOP", 0, -HEADER_HEIGHT - 8)
-  frame.empty:SetText(ns.L.PANEL_EMPTY)
   frame.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   frame.hint:SetPoint("BOTTOM", frame, "BOTTOM", 0, PADDING)
   frame.hint:SetText(ns.L.PANEL_HINT)
@@ -144,7 +252,7 @@ local function ensureFrame()
   return frame
 end
 
----Pinta una fila en la posición vertical dada.
+---Pinta una fila en la posición vertical dada; el mejor de cada slot lleva una marca.
 ---@param panel table
 ---@param index number
 ---@param data ElixiraPanelRow
@@ -156,7 +264,7 @@ local function paintRow(panel, index, data, offset)
   row:ClearAllPoints()
   row:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -offset)
   row.icon:SetTexture(ns.Items.icon(data.itemId) or QUESTION_ICON)
-  row.name:SetText(data.name)
+  row.name:SetText((data.best and BEST_MARK or "") .. data.name)
   row.detail:SetText(data.level .. "  ·  " .. data.owned)
   row.craft:SetText(data.craft)
   row:Show()
@@ -189,12 +297,32 @@ local function hideUnused(pool, used)
   end
 end
 
----Pinta las filas y el detalle de las desplegadas, y ajusta la altura del panel.
----@param rows ElixiraPanelRow[]
-function render(rows)
+---Refleja el estado en los controles: pestaña elegida, casillas y botones de página.
+---@param panel table
+---@param view ElixiraPanelPage
+local function paintControls(panel, view)
+  for category, tab in pairs(panel.tabs) do
+    if category == state.category then
+      tab:LockHighlight()
+    else
+      tab:UnlockHighlight()
+    end
+  end
+  for key, check in pairs(panel.filters) do
+    check:SetChecked(state[key])
+  end
+  panel.pageText:SetText(ns.L.PANEL_PAGE:format(view.page, view.pages))
+  panel.prev:SetEnabled(view.page > 1)
+  panel.next:SetEnabled(view.page < view.pages)
+end
+
+---Pinta la página visible según la pestaña, el buscador y los filtros, y ajusta la altura del panel.
+function render()
   local panel = ensureFrame()
+  local view = ns.PanelView.view(allRows, state)
+  state.page = view.page
   local offset, lines = HEADER_HEIGHT, 0
-  for index, data in ipairs(rows) do
+  for index, data in ipairs(view.rows) do
     paintRow(panel, index, data, offset)
     offset = offset + ROW_HEIGHT
     if expanded[data.itemId] then
@@ -206,12 +334,14 @@ function render(rows)
       offset = offset + DETAIL_HEIGHT / 2
     end
   end
-  hideUnused(rowFrames, #rows)
+  hideUnused(rowFrames, #view.rows)
   hideUnused(detailFrames, lines)
-  panel.empty:SetShown(#rows == 0)
-  if #rows == 0 then
+  panel.empty:SetText(#allRows == 0 and ns.L.PANEL_EMPTY or ns.L.PANEL_NO_MATCH)
+  panel.empty:SetShown(#view.rows == 0)
+  if #view.rows == 0 then
     offset = offset + ROW_HEIGHT
   end
+  paintControls(panel, view)
   panel:SetSize(WIDTH, offset + FOOTER_HEIGHT + PADDING)
 end
 
@@ -227,9 +357,9 @@ function Panel.toggle(rows, refresh)
     print(ns.L.COMBAT_BLOCKED)
     return
   end
-  currentRows = rows
   onRefresh = refresh
-  render(rows())
+  allRows = rows()
+  render()
   frame:Show()
 end
 
@@ -237,8 +367,8 @@ end
 ---@param rows fun(): ElixiraPanelRow[]
 function Panel.refresh(rows)
   if frame and frame:IsShown() then
-    currentRows = rows
-    render(rows())
+    allRows = rows()
+    render()
   end
 end
 

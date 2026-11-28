@@ -1,6 +1,6 @@
 local loader = require("spec.support.loader")
 
-local FILES = { "Locales/enUS.lua", "Adapters/Items.lua", "UI/Format.lua", "UI/Panel.lua" }
+local FILES = { "Locales/enUS.lua", "Adapters/Items.lua", "UI/Format.lua", "UI/PanelView.lua", "UI/Panel.lua" }
 local LINK = "|cffffffff|Hitem:118::::::::1:::::::|h[Minor Healing Potion]|h|r"
 
 ---Carga el panel con una API simulada que registra el tooltip del juego y los clics modificados.
@@ -57,13 +57,43 @@ end
 
 local ROWS = {
   {
-    itemId = 118, name = "Minor Healing Potion", level = "Level 1", owned = "In bags: 0", craft = "",
+    itemId = 118, name = "Minor Healing Potion", category = "potion", best = true,
+    level = "Level 1", owned = "In bags: 0", ownedCount = 0, craftable = false, craft = "",
     details = {
       { text = "Alchemy (skill 1)", color = "info" },
       { text = "1/1 Peacebloom", color = "good", itemId = 2447 },
     },
   },
 }
+
+---Busca un control del panel por su rol, por ejemplo "search", "next" o "tab:potion".
+---@param api table
+---@param role string
+---@return table|nil frame
+local function byRole(api, role)
+  for _, frame in ipairs(api.__frames) do
+    if frame.role == role then
+      return frame
+    end
+  end
+end
+
+---Crea filas de prueba de una categoría.
+---@param first number Primer id.
+---@param count number
+---@param category string
+---@param best boolean
+---@return table[]
+local function manyRows(first, count, category, best)
+  local rows = {}
+  for index = 1, count do
+    rows[index] = {
+      itemId = first + index - 1, name = "Item " .. (first + index - 1), category = category, best = best,
+      level = "", owned = "", ownedCount = 0, craftable = false, craft = "",
+    }
+  end
+  return rows
+end
 
 describe("Panel", function()
   it("al pasar el mouse por una fila muestra el tooltip del objeto y lo oculta al salir", function()
@@ -127,25 +157,63 @@ describe("Panel", function()
     ns.Panel.toggle(function() return ROWS end, function()
       refreshed = refreshed + 1
     end)
-    local button
-    for _, frame in ipairs(api.__frames) do
-      if frame.isRefresh == true then
-        button = frame
-      end
-    end
-    assert(button, "falta el botón de refrescar")
+    local button = assert(byRole(api, "refresh"))
     button.scripts.OnClick(button)
     assert.are.equal(1, refreshed)
   end)
 
   it("sin el enlace cargado el clic no hace nada", function()
     local ns, api, calls = loadPanel()
-    ns.Panel.toggle(function() return { { itemId = 999, name = "x", level = "", owned = "", craft = "" } } end)
+    local rows = { { itemId = 999, name = "x", best = true, level = "", owned = "", craft = "" } }
+    ns.Panel.toggle(function() return rows end)
     local row = assert(rowFor(api, 999))
     calls.modified = true
     assert.has_no.errors(function()
       row.scripts.OnMouseUp(row, "LeftButton")
     end)
     assert.is_nil(calls.linked)
+  end)
+
+  it("el buscador filtra las filas por nombre mientras se escribe", function()
+    local ns, api = loadPanel()
+    local rows = manyRows(1, 3, "food", true)
+    rows[2].name = "Roasted Boar Meat"
+    ns.Panel.toggle(function() return rows end)
+    local search = assert(byRole(api, "search"))
+    search.scripts.OnTextChanged({ GetText = function() return "boar" end })
+    assert.truthy(rowFor(api, 2))
+    assert.is_nil(rowFor(api, 1))
+    assert.is_nil(rowFor(api, 3))
+  end)
+
+  it("las pestañas filtran por categoría y la casilla 'solo lo mejor' muestra todas las opciones", function()
+    local ns, api = loadPanel()
+    local rows = manyRows(1, 2, "food", true)
+    rows[3] = manyRows(10, 1, "potion", true)[1]
+    rows[4] = manyRows(20, 1, "potion", false)[1]
+    ns.Panel.toggle(function() return rows end)
+    local tab = assert(byRole(api, "tab:potion"))
+    tab.scripts.OnClick(tab)
+    assert.truthy(rowFor(api, 10))
+    assert.is_nil(rowFor(api, 1))
+    assert.is_nil(rowFor(api, 20))
+    local onlyBest = assert(byRole(api, "filter:onlyBest"))
+    onlyBest.scripts.OnClick({ GetChecked = function() return false end })
+    assert.truthy(rowFor(api, 20))
+  end)
+
+  it("muestra 20 filas por página y los botones pasan de página", function()
+    local ns, api = loadPanel()
+    local rows = manyRows(1, 25, "food", true)
+    ns.Panel.toggle(function() return rows end)
+    assert.truthy(rowFor(api, 20))
+    assert.is_nil(rowFor(api, 21))
+    local nextButton = assert(byRole(api, "next"))
+    nextButton.scripts.OnClick(nextButton)
+    assert.truthy(rowFor(api, 25))
+    assert.is_nil(rowFor(api, 1))
+    local prev = assert(byRole(api, "prev"))
+    prev.scripts.OnClick(prev)
+    assert.truthy(rowFor(api, 1))
   end)
 end)

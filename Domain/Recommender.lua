@@ -4,6 +4,7 @@ local _, ns = ...
 ---@field slot string
 ---@field item ElixiraConsumable
 ---@field score number
+---@field best boolean|nil true si es el mejor de su slot; solo lo rellena Recommender.ranked.
 
 ---@class ElixiraVerdict
 ---@field kind "recommended"|"outclassed"|"notUseful"|"unusable"
@@ -82,6 +83,32 @@ function Recommender.recommend(profile, catalog, statWeights)
     end
   end
   return best
+end
+
+---Lista todos los consumibles útiles y usables del perfil, por slot y de mejor a peor, marcando el mejor de cada slot.
+---@param profile ElixiraProfile
+---@param catalog ElixiraConsumable[]
+---@param statWeights table
+---@return ElixiraRecommendation[] ranked Ordenados por slot y, dentro del slot, del mejor al peor.
+function Recommender.ranked(profile, catalog, statWeights)
+  local weights = Recommender.weightsFor(statWeights, profile)
+  local ranked = {}
+  for _, consumable in ipairs(ns.Catalog.eligible(catalog, profile)) do
+    local score = Recommender.score(consumable, weights, profile)
+    if score > 0 then
+      ranked[#ranked + 1] = { slot = ns.Catalog.slotOf(consumable), item = consumable, score = score }
+    end
+  end
+  table.sort(ranked, function(a, b)
+    if a.slot ~= b.slot then
+      return a.slot < b.slot
+    end
+    return isBetter(a, b)
+  end)
+  for index, entry in ipairs(ranked) do
+    entry.best = index == 1 or ranked[index - 1].slot ~= entry.slot
+  end
+  return ranked
 end
 
 ---Dice qué opina Elixira de un objeto para el tooltip (RF4).

@@ -87,23 +87,28 @@ describe("Format", function()
     assert.are.same({ "Elixira: nothing to recommend yet." }, Format.summaryLines({}, names))
   end)
 
-  it("las filas del panel van ordenadas por slot con nivel, cantidad en bolsas y fabricación", function()
+  it("las filas del panel siguen el orden recibido con categoría, mejor, bolsas y fabricación", function()
     local rows = Format.panelRows({
-      ["potion/x"] = { slot = "potion/x", item = { id = 2459, minLevel = 15 } },
-      ["elixir/spirit"] = { slot = "elixir/spirit", item = { id = 3383, minLevel = 30 } },
+      { slot = "elixir/spirit", best = true, item = { id = 3383, category = "elixir", minLevel = 30 } },
+      { slot = "potion/x", best = false, item = { id = 2459, category = "potion", minLevel = 15 } },
     }, { [2459] = 4 }, function(item)
-      return item.id == 3383 and { kind = "availableForSkill", profession = "alchemy" } or nil
+      if item.id == 3383 then
+        return { kind = "availableForSkill", profession = "alchemy" }
+      end
+      return { kind = "canCraft", missing = {} }
     end, names, function(item)
       return item.id == 3383 and { { profession = "alchemy", skill = 1, reagents = {} } } or {}
     end)
     assert.are.same({
-      { itemId = 3383, name = "Elixir of Wisdom", level = "Level 30", owned = "In bags: 0",
+      { itemId = 3383, name = "Elixir of Wisdom", category = "elixir", best = true, level = "Level 30",
+        owned = "In bags: 0", ownedCount = 0, craftable = false,
         craft = "Available for your Alchemy skill",
         details = {
           { text = "Alchemy (skill 1)", color = "info" },
           { text = "Learned from a trainer", color = "muted" },
         } },
-      { itemId = 2459, name = "Swiftness Potion", level = "Level 15", owned = "In bags: 4", craft = "",
+      { itemId = 2459, name = "Swiftness Potion", category = "potion", best = false, level = "Level 15",
+        owned = "In bags: 4", ownedCount = 4, craftable = true, craft = "You can craft it",
         details = { { text = "Not crafted: buy it or find it.", color = "muted" } } },
     }, rows)
   end)

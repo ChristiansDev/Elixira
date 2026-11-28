@@ -45,6 +45,7 @@ const PROFESSION_BY_SKILL_LINE: Record<number, Profession> = {
   2942: "firstAid",
 };
 const MAX_REAGENTS = 8;
+const MAX_SKILL = 300;
 
 const CLASS_BITS: [string, number][] = [
   ["WARRIOR", 1],
@@ -380,8 +381,9 @@ function isEasier(candidate: Candidate, current: Candidate | undefined): boolean
 
 /**
  * Relaciona cada objeto fabricable con una receta por profesión, la más fácil de aprender.
- * La habilidad es la mayor entre MinSkillLineRank, TrivialSkillLineRankLow y la que pide el objeto de receta, si existe.
- * En Forever MinSkillLineRank vale 1 en todas las recetas; el rango naranja real es TrivialSkillLineRankLow.
+ * La habilidad es la que pide el objeto de receta, si existe; si no, la mayor entre MinSkillLineRank y
+ * TrivialSkillLineRankLow, sin pasar de 300. En Forever MinSkillLineRank vale 1 en todas las recetas y
+ * TrivialSkillLineRankLow es el rango en que la receta deja de ser naranja, que a veces supera el máximo.
  * @param tables Filas de cada tabla DB2.
  * @param recipeItems Objeto de receta y habilidad requerida por id de hechizo de receta.
  * @returns Recetas por id de objeto, ordenadas por profesión.
@@ -402,7 +404,7 @@ function craftsByItem(tables: Tables, recipeItems: Map<number, RecipeItem>): Map
         continue;
       }
       const recipeItem = recipeItems.get(spell);
-      const skill = Math.max(num(ability.MinSkillLineRank), num(ability.TrivialSkillLineRankLow), recipeItem?.rank ?? 0);
+      const skill = recipeItem?.rank || Math.min(MAX_SKILL, Math.max(num(ability.MinSkillLineRank), num(ability.TrivialSkillLineRankLow)));
       const reagents = reagentsFrom(reagentsBySpell.get(spell)?.[0]);
       const craft: Craft = recipeItem
         ? { profession, skill, recipe: recipeItem.item, reagents }

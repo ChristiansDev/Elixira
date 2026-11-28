@@ -353,6 +353,27 @@ describe("buildCatalog", () => {
     ]);
   });
 
+  it("con objeto de receta manda su habilidad, y nunca pasa de 300", () => {
+    const data = merge(
+      consumable(13444, 1, 41, 17531),
+      consumable(13445, 2, 43, 17549),
+      { spellEffect: [effect(17531, ENERGIZE, 0, 1800), effect(17549, HEAL, 0, 10)] },
+      recipe(17580, 13444, ALCHEMY, 1, [[13463, 3]], 310),
+      recipe(17581, 13445, ALCHEMY, 1, [[13423, 2]], 315),
+      {
+        item: [{ ID: "13501", ClassID: "9", SubclassID: "6" }],
+        itemSparse: [
+          { ID: "13501", RequiredLevel: "0", AllowableClass: "-1", AllowableRace_0: "-1", RequiredSkillRank: "295" },
+        ],
+        itemXItemEffect: [{ ItemID: "13501", ItemEffectID: "3" }],
+        itemEffect: [{ ID: "3", SpellID: "17580", TriggerType: "6" }],
+      },
+    );
+    const [mana, other] = buildCatalog(data, NO_OVERRIDES);
+    expect(mana?.crafts?.[0]?.skill).toBe(295);
+    expect(other?.crafts?.[0]?.skill).toBe(300);
+  });
+
   it("ignora la habilidad requerida de profesiones que Elixira no conoce", () => {
     const data = merge(consumable(9000, 1, 10, 30023, { RequiredSkill: "999", RequiredSkillRank: "50" }), {
       spellEffect: [effect(30023, HEAL, 0, 100)],

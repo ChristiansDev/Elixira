@@ -11,7 +11,7 @@ Lenguaje del dominio y convenciones. El plan del MVP está en [docs/plan-mvp.md]
 | Slot | Unidad de recomendación: categoría + grupo (por ejemplo `potion/health`). Se recomienda uno por slot. |
 | Recommendation | La mejor opción de un slot para un perfil. |
 | Verdict | Lo que dice el tooltip de un objeto: `recommended`, `outclassed`, `notUseful` o `unusable`. |
-| CraftStatus | Si el jugador puede fabricar el consumible recomendado y qué materiales le faltan. |
+| CraftStatus | `canCraft` (conoce la receta, con los materiales que faltan en las bolsas) o `availableForSkill` (su habilidad la alcanza pero no la conoce). |
 
 ## Convenciones
 

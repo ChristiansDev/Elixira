@@ -1,4 +1,4 @@
-import type { Consumable } from "./consumable.ts";
+import type { Consumable, Craft } from "./consumable.ts";
 
 /**
  * Escribe un valor simple de Lua.
@@ -31,6 +31,16 @@ function setTable(names: string[]): string {
 }
 
 /**
+ * Escribe la receta de un consumible con sus materiales en el orden recibido.
+ * @param craft Receta del consumible.
+ * @returns La tabla Lua en una línea.
+ */
+function craftTable(craft: Craft): string {
+  const reagents = craft.reagents.map(({ id, count }) => `{ id = ${id}, count = ${count} }`).join(", ");
+  return `{ profession = ${literal(craft.profession)}, skill = ${craft.skill}, reagents = { ${reagents} } }`;
+}
+
+/**
  * Escribe un consumible como tabla Lua con sus campos en orden fijo.
  * @param consumable Consumible a escribir.
  * @returns La tabla Lua en una línea.
@@ -45,6 +55,7 @@ function consumableToLua(consumable: Consumable): string {
   if (consumable.faction) fields.push(`faction = ${literal(consumable.faction)}`);
   if (consumable.effects) fields.push(`effects = ${sortedTable(consumable.effects)}`);
   if (consumable.restore) fields.push(`restore = ${sortedTable(consumable.restore)}`);
+  if (consumable.craft) fields.push(`craft = ${craftTable(consumable.craft)}`);
   return `{ ${fields.join(", ")} }`;
 }
 

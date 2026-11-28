@@ -1,0 +1,169 @@
+import { describe, expect, it } from "vitest";
+import { buildCatalog, type Tables } from "../src/transform.ts";
+import type { Overrides } from "../src/overrides.ts";
+
+const APPLY_AURA = 6;
+const HEAL = 10;
+const ENERGIZE = 30;
+const MOD_STAT = 29;
+const OBS_MOD_HEALTH = 20;
+const OBS_MOD_POWER = 21;
+
+const NO_OVERRIDES: Overrides = { exclude: [], groupClasses: {}, items: [] };
+
+/** Crea un conjunto de tablas vacío con las filas indicadas. */
+function tables(partial: Partial<Tables>): Tables {
+  return {
+    item: [],
+    itemSparse: [],
+    itemEffect: [],
+    spellEffect: [],
+    spellMisc: [],
+    spellDuration: [],
+    ...partial,
+  };
+}
+
+/** Crea las filas de un objeto consumible que lanza un hechizo al usarse. */
+function consumable(id: number, subclass: number, level: number, spell: number, extra: Partial<Record<string, string>> = {}) {
+  return {
+    item: [{ ID: String(id), ClassID: "0", SubclassID: String(subclass) }],
+    itemSparse: [
+      {
+        ID: String(id),
+        RequiredLevel: String(level),
+        AllowableClass: extra.AllowableClass ?? "-1",
+        AllowableRace: extra.AllowableRace ?? "-1",
+      },
+    ],
+    itemEffect: [{ ParentItemID: String(id), SpellID: String(spell), TriggerType: "0" }],
+  };
+}
+
+/** Crea una fila de efecto de hechizo. */
+function effect(spell: number, kind: number, aura: number, amount: number, misc = 0, period = 0) {
+  return {
+    SpellID: String(spell),
+    Effect: String(kind),
+    EffectAura: String(aura),
+    EffectBasePoints: String(amount),
+    EffectMiscValue_0: String(misc),
+    EffectAuraPeriod: String(period),
+  };
+}
+
+/** Une varias definiciones parciales de tablas. */
+function merge(...parts: Partial<Tables>[]): Tables {
+  const result = tables({});
+  for (const part of parts) {
+    for (const key of Object.keys(part) as (keyof Tables)[]) {
+      result[key] = [...result[key], ...(part[key] ?? [])];
+    }
+  }
+  return result;
+}
+
+describe("buildCatalog", () => {
+  it("convierte un elixir de agilidad en un consumible con su grupo y nivel", () => {
+    const data = merge(consumable(100, 2, 18, 500), { spellEffect: [effect(500, APPLY_AURA, MOD_STAT, 8, 1)] });
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 100, category: "elixir", group: "agility", minLevel: 18, effects: { agility: 8 } },
+    ]);
+  });
+
+  it("convierte pociones de vida y de maná en restauración", () => {
+    const data = merge(
+      consumable(200, 1, 12, 600),
+      consumable(201, 1, 14, 601),
+      { spellEffect: [effect(600, HEAL, 0, 280), effect(601, ENERGIZE, 0, 455, 0)] },
+    );
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 200, category: "potion", group: "health", minLevel: 12, restore: { health: 280 } },
+      { id: 201, category: "potion", group: "mana", minLevel: 14, restore: { mana: 455 } },
+    ]);
+  });
+
+  it("suma la curación periódica de comida y bebida según duración y periodo", () => {
+    const data = merge(
+      consumable(300, 5, 5, 700),
+      consumable(301, 5, 5, 701),
+      {
+        spellEffect: [effect(700, APPLY_AURA, OBS_MOD_HEALTH, 10, 0, 3000), effect(701, APPLY_AURA, OBS_MOD_POWER, 20, 0, 3000)],
+        spellMisc: [{ SpellID: "700", DurationIndex: "9" }, { SpellID: "701", DurationIndex: "9" }],
+        spellDuration: [{ ID: "9", Duration: "30000" }],
+      },
+    );
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 300, category: "food", group: "health", minLevel: 5, restore: { health: 100 } },
+      { id: 301, category: "food", group: "mana", minLevel: 5, restore: { mana: 200 } },
+    ]);
+  });
+
+  it("un efecto a todas las estadísticas reparte el valor en las cinco", () => {
+    const data = merge(consumable(400, 3, 50, 800), { spellEffect: [effect(800, APPLY_AURA, MOD_STAT, 25, -1)] });
+    const [flask] = buildCatalog(data, NO_OVERRIDES);
+    expect(flask).toEqual({
+      id: 400,
+      category: "flask",
+      group: "flask",
+      minLevel: 50,
+      effects: { agility: 25, intellect: 25, spirit: 25, stamina: 25, strength: 25 },
+    });
+  });
+
+  it("lee clase y facción de las máscaras del objeto", () => {
+    const data = merge(
+      consumable(500, 2, 10, 900, { AllowableClass: String(128 + 256), AllowableRace: String(2 + 16 + 32 + 128) }),
+      consumable(501, 2, 10, 900, { AllowableClass: "0", AllowableRace: String(1 + 4 + 8 + 64) }),
+      { spellEffect: [effect(900, APPLY_AURA, MOD_STAT, 6, 3)] },
+    );
+    const [horde, alliance] = buildCatalog(data, NO_OVERRIDES);
+    expect(horde).toMatchObject({ classes: ["MAGE", "WARLOCK"], faction: "Horde" });
+    expect(alliance).toMatchObject({ faction: "Alliance" });
+    expect(alliance?.classes).toBeUndefined();
+  });
+
+  it("ignora objetos que no son consumibles, sin efectos útiles o con nivel 0 lo trata como 1", () => {
+    const data = merge(
+      { item: [{ ID: "600", ClassID: "2", SubclassID: "1" }] },
+      consumable(601, 1, 0, 1000),
+      consumable(602, 2, 0, 1001),
+      { spellEffect: [effect(1000, HEAL, 0, 70), effect(1001, APPLY_AURA, 999, 5)] },
+    );
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 601, category: "potion", group: "health", minLevel: 1, restore: { health: 70 } },
+    ]);
+  });
+
+  it("aplica overrides: excluye, añade objetos curados con nivel del DB2 y clases por grupo", () => {
+    const data = merge(
+      consumable(700, 1, 10, 1100),
+      { spellEffect: [effect(1100, HEAL, 0, 100)] },
+      { itemSparse: [{ ID: "2862", RequiredLevel: "0", AllowableClass: "-1", AllowableRace: "-1" }] },
+    );
+    const overrides: Overrides = {
+      exclude: [700],
+      groupClasses: { "weaponBuff/sharpening": ["WARRIOR", "ROGUE"] },
+      items: [
+        { id: 2862, category: "weaponBuff", group: "sharpening", effects: { weaponDamage: 2 } },
+        { id: 99999, category: "weaponBuff", group: "sharpening", effects: { weaponDamage: 9 } },
+      ],
+    };
+    expect(buildCatalog(data, overrides)).toEqual([
+      {
+        id: 2862,
+        category: "weaponBuff",
+        group: "sharpening",
+        minLevel: 1,
+        classes: ["ROGUE", "WARRIOR"],
+        effects: { weaponDamage: 2 },
+      },
+    ]);
+  });
+
+  it("un override puede corregir campos de un objeto generado", () => {
+    const data = merge(consumable(800, 2, 20, 1200), { spellEffect: [effect(1200, APPLY_AURA, MOD_STAT, 8, 0)] });
+    const overrides: Overrides = { exclude: [], groupClasses: {}, items: [{ id: 800, minLevel: 25 }] };
+    expect(buildCatalog(data, overrides)[0]).toMatchObject({ id: 800, minLevel: 25, effects: { strength: 8 } });
+  });
+});

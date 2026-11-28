@@ -1,0 +1,9 @@
+{
+  "exclude": [],
+  "groupClasses": {
+    "weaponBuff/sharpening": ["WARRIOR", "ROGUE"]
+  },
+  "items": [
+    { "id": 2862, "category": "weaponBuff", "group": "sharpening", "effects": { "weaponDamage": 2 } }
+  ]
+}

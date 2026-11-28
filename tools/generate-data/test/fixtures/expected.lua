@@ -1,0 +1,8 @@
+local _, ns = ...
+
+ns.Consumables = {
+  { id = 118, category = "potion", group = "health", minLevel = 1, restore = { health = 80 } },
+  { id = 2454, category = "elixir", group = "strength", minLevel = 2, effects = { strength = 4 } },
+  { id = 2862, category = "weaponBuff", group = "sharpening", minLevel = 1, classes = { ROGUE = true, WARRIOR = true }, effects = { weaponDamage = 2 } },
+  { id = 4540, category = "food", group = "health", minLevel = 1, restore = { health = 36 } },
+}

@@ -16,3 +16,7 @@ read_globals = {
 files["spec/"] = {
   std = "+busted",
 }
+
+files["Data/Consumables.lua"] = {
+  max_line_length = false,
+}

@@ -22,3 +22,7 @@ lua_modules/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Generador de datos
+node_modules/
+tools/generate-data/cache/

@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { toLuaModule } from "../src/lua.ts";
+
+describe("toLuaModule", () => {
+  it("escribe los consumibles ordenados y con claves en orden estable", () => {
+    const lua = toLuaModule([
+      { id: 20, category: "potion", group: "health", minLevel: 5, restore: { health: 90 } },
+      {
+        id: 10,
+        category: "elixir",
+        group: "agility",
+        minLevel: 2,
+        classes: ["ROGUE", "HUNTER"],
+        faction: "Horde",
+        effects: { stamina: 1, agility: 4 },
+      },
+    ]);
+    expect(lua).toBe(
+      [
+        "local _, ns = ...",
+        "",
+        "ns.Consumables = {",
+        '  { id = 10, category = "elixir", group = "agility", minLevel = 2, ' +
+          'classes = { HUNTER = true, ROGUE = true }, faction = "Horde", effects = { agility = 4, stamina = 1 } },',
+        '  { id = 20, category = "potion", group = "health", minLevel = 5, restore = { health = 90 } },',
+        "}",
+        "",
+      ].join("\n"),
+    );
+  });
+});

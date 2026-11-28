@@ -121,6 +121,23 @@ describe("Panel", function()
     assert.are.equal(2447, calls.tooltip)
   end)
 
+  it("el botón de refrescar vuelve a leer el personaje y repinta el panel", function()
+    local ns, api = loadPanel()
+    local refreshed = 0
+    ns.Panel.toggle(function() return ROWS end, function()
+      refreshed = refreshed + 1
+    end)
+    local button
+    for _, frame in ipairs(api.__frames) do
+      if frame.isRefresh == true then
+        button = frame
+      end
+    end
+    assert(button, "falta el botón de refrescar")
+    button.scripts.OnClick(button)
+    assert.are.equal(1, refreshed)
+  end)
+
   it("sin el enlace cargado el clic no hace nada", function()
     local ns, api, calls = loadPanel()
     ns.Panel.toggle(function() return { { itemId = 999, name = "x", level = "", owned = "", craft = "" } } end)

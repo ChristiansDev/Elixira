@@ -16,6 +16,11 @@ Professions.SKILL_LINES = {
   [171] = "alchemy",
   [185] = "cooking",
   [333] = "enchanting",
+  [2937] = "alchemy",
+  [2938] = "blacksmithing",
+  [2939] = "cooking",
+  [2940] = "enchanting",
+  [2942] = "firstAid",
 }
 
 ---Devuelve el nombre traducido de un hechizo con la API que tenga el cliente.

@@ -6,17 +6,23 @@ local INVALIDATING_EVENTS = {
   "SKILL_LINES_CHANGED",
   "BAG_UPDATE_DELAYED",
 }
-local OPTIONAL_EVENTS = {
+local TALENT_EVENTS = {
   "ACTIVE_TALENT_GROUP_CHANGED",
   "PLAYER_TALENT_UPDATE",
   "PLAYER_SPECIALIZATION_CHANGED",
+  "ACTIVE_PLAYER_SPECIALIZATION_CHANGED",
+  "ACTIVE_COMBAT_CONFIG_CHANGED",
+  "SELECTED_LOADOUT_CHANGED",
   "TRAIT_CONFIG_UPDATED",
+  "TRAIT_TREE_CHANGED",
 }
+local TALENT_SETTLE_SECONDS = 1
 
 local session
 local invalidate
 local requestedNames = {}
 local refreshQueued = false
+local talentRefreshQueued = false
 
 ---Programa un único repintado para el siguiente fotograma, aunque lleguen muchos nombres a la vez.
 ---El cliente entrega al momento los objetos que ya tiene, en medio del cálculo de las filas;
@@ -79,9 +85,27 @@ function invalidate()
   ns.Panel.refresh(session.panelRows)
 end
 
----Abre o cierra el panel de recomendaciones.
+---Vuelve a leer el personaje al cambiar de especialización, y otra vez un momento después.
+---El cliente avisa del cambio antes de terminar de aplicar los talentos nuevos, así que la primera lectura
+---puede ver todavía los anteriores; la segunda, programada una sola vez aunque lleguen varios avisos, ya ve los nuevos.
+local function onTalentsChanged()
+  if not session then
+    return
+  end
+  invalidate()
+  if talentRefreshQueued then
+    return
+  end
+  talentRefreshQueued = true
+  C_Timer.After(TALENT_SETTLE_SECONDS, function()
+    talentRefreshQueued = false
+    invalidate()
+  end)
+end
+
+---Abre o cierra el panel de recomendaciones; su botón de refrescar vuelve a leer el personaje.
 local function togglePanel()
-  ns.Panel.toggle(session.panelRows)
+  ns.Panel.toggle(session.panelRows, invalidate)
 end
 
 ---Prepara el addon cuando el cliente carga sus SavedVariables.
@@ -194,7 +218,8 @@ end
 for _, event in ipairs(INVALIDATING_EVENTS) do
   registerEvent(event)
 end
-for _, event in ipairs(OPTIONAL_EVENTS) do
+for _, event in ipairs(TALENT_EVENTS) do
+  handlers[event] = onTalentsChanged
   registerEvent(event)
 end
 

@@ -74,7 +74,7 @@ function merge(...parts: Partial<Tables>[]): Tables {
 }
 
 /** Crea las filas de una receta de profesión que fabrica un objeto con sus materiales. */
-function recipe(spell: number, item: number, skillLine: number, rank: number, reagents: [number, number][]) {
+function recipe(spell: number, item: number, skillLine: number, rank: number, reagents: [number, number][], trivialLow = 0) {
   const reagentRow: Record<string, string> = { SpellID: String(spell) };
   for (let index = 0; index < 8; index++) {
     reagentRow[`Reagent_${index}`] = String(reagents[index]?.[0] ?? 0);
@@ -82,7 +82,14 @@ function recipe(spell: number, item: number, skillLine: number, rank: number, re
   }
   return {
     spellEffect: [{ ...effect(spell, CREATE_ITEM, 0, 1), EffectItemType: String(item) }],
-    skillLineAbility: [{ SkillLine: String(skillLine), Spell: String(spell), MinSkillLineRank: String(rank) }],
+    skillLineAbility: [
+      {
+        SkillLine: String(skillLine),
+        Spell: String(spell),
+        MinSkillLineRank: String(rank),
+        TrivialSkillLineRankLow: String(trivialLow),
+      },
+    ],
     spellReagents: [reagentRow],
   };
 }
@@ -149,6 +156,17 @@ describe("buildCatalog", () => {
       minLevel: 50,
       effects: { agility: 25, intellect: 25, spirit: 25, stamina: 25, strength: 25 },
     });
+  });
+
+  it("un elixir de defensa sube la armadura con el aura de resistencia física del cliente de Forever", () => {
+    const data = merge(consumable(3389, 2, 16, 673), { spellEffect: [effect(673, APPLY_AURA, 674, 150, 1)] });
+    const [elixir] = buildCatalog(data, NO_OVERRIDES);
+    expect(elixir).toEqual({ id: 3389, category: "elixir", group: "armor", minLevel: 16, effects: { armor: 150 } });
+  });
+
+  it("la resistencia a la magia no cuenta como armadura", () => {
+    const data = merge(consumable(3390, 2, 20, 674), { spellEffect: [effect(674, APPLY_AURA, 674, 10, 126)] });
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([]);
   });
 
   it("lee clase y facción de las máscaras del objeto", () => {
@@ -314,6 +332,24 @@ describe("buildCatalog", () => {
         requires: { profession: "firstAid", skill: 225 },
         restore: { health: 2500 },
       },
+    ]);
+  });
+
+  it("reconoce las líneas de habilidad propias de Forever, como Primeros auxilios 2942", () => {
+    const data = merge(consumable(23684, 7, 0, 30021, { RequiredSkill: "2942", RequiredSkillRank: "225" }), {
+      spellEffect: [effect(30021, HEAL, 0, 2500)],
+    });
+    expect(buildCatalog(data, NO_OVERRIDES)[0]?.requires).toEqual({ profession: "firstAid", skill: 225 });
+  });
+
+  it("en Forever la habilidad de la receta sale del rango en que deja de ser naranja", () => {
+    const data = merge(
+      consumable(6452, 7, 0, 7933),
+      { spellEffect: [effect(7933, HEAL, 0, 100)] },
+      recipe(7934, 6452, FIRST_AID, 1, [[1475, 1]], 80),
+    );
+    expect(buildCatalog(data, NO_OVERRIDES)[0]?.crafts).toEqual([
+      { profession: "firstAid", skill: 80, reagents: [{ id: 1475, count: 1 }] },
     ]);
   });
 

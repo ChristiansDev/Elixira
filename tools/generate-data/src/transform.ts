@@ -18,6 +18,7 @@ const AURA = {
   obsModHealth: 20,
   obsModPower: 21,
   modResistance: 22,
+  modResistanceForever: 674,
   periodicEnergize: 24,
   modStat: 29,
   modIncreaseHealth: 34,
@@ -37,6 +38,11 @@ const PROFESSION_BY_SKILL_LINE: Record<number, Profession> = {
   171: "alchemy",
   185: "cooking",
   333: "enchanting",
+  2937: "alchemy",
+  2938: "blacksmithing",
+  2939: "cooking",
+  2940: "enchanting",
+  2942: "firstAid",
 };
 const MAX_REAGENTS = 8;
 
@@ -147,7 +153,7 @@ function applyEffect(row: Row, category: Category, duration: number, gains: Gain
     add(gains.effects, "mp5", amount);
   } else if (aura === AURA.modIncreaseHealth) {
     add(gains.effects, "health", amount);
-  } else if (aura === AURA.modResistance && misc === ARMOR_SCHOOL) {
+  } else if ((aura === AURA.modResistance || aura === AURA.modResistanceForever) && misc === ARMOR_SCHOOL) {
     add(gains.effects, "armor", amount);
   }
 }
@@ -374,7 +380,8 @@ function isEasier(candidate: Candidate, current: Candidate | undefined): boolean
 
 /**
  * Relaciona cada objeto fabricable con una receta por profesión, la más fácil de aprender.
- * La habilidad es la mayor entre MinSkillLineRank y la que pide el objeto de receta, si existe.
+ * La habilidad es la mayor entre MinSkillLineRank, TrivialSkillLineRankLow y la que pide el objeto de receta, si existe.
+ * En Forever MinSkillLineRank vale 1 en todas las recetas; el rango naranja real es TrivialSkillLineRankLow.
  * @param tables Filas de cada tabla DB2.
  * @param recipeItems Objeto de receta y habilidad requerida por id de hechizo de receta.
  * @returns Recetas por id de objeto, ordenadas por profesión.
@@ -395,7 +402,7 @@ function craftsByItem(tables: Tables, recipeItems: Map<number, RecipeItem>): Map
         continue;
       }
       const recipeItem = recipeItems.get(spell);
-      const skill = Math.max(num(ability.MinSkillLineRank), recipeItem?.rank ?? 0);
+      const skill = Math.max(num(ability.MinSkillLineRank), num(ability.TrivialSkillLineRankLow), recipeItem?.rank ?? 0);
       const reagents = reagentsFrom(reagentsBySpell.get(spell)?.[0]);
       const craft: Craft = recipeItem
         ? { profession, skill, recipe: recipeItem.item, reagents }

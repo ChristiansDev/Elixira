@@ -192,6 +192,16 @@ describe("Professions", function()
       assert.are.same({ alchemy = 150, cooking = 75 }, skills)
     end)
 
+    it("reconoce las líneas de habilidad propias de Forever, como Primeros auxilios 2942", function()
+      local api = modernApi({
+        { skillLine = 2937, rank = 150 },
+        { skillLine = 2942, rank = 40 },
+        { skillLine = 2939, rank = 75 },
+      })
+      local skills = loader.loadFiles(FILES, api).Professions.skills()
+      assert.are.same({ alchemy = 150, firstAid = 40, cooking = 75 }, skills)
+    end)
+
     it("guarda solo las recetas aprendidas de la ventana de profesión abierta", function()
       local api = modernApi({}, {
         professionID = 171,

@@ -99,4 +99,30 @@ describe("Professions", function()
     assert.are.equal("blacksmithing", Professions.localizedName("blacksmithing"))
     assert.are.equal("mining", Professions.localizedName("mining"))
   end)
+
+  it("usa C_Spell.GetSpellName cuando el cliente no tiene GetSpellInfo", function()
+    local api = professionsApi({ { name = "Alquimia", isHeader = false, rank = 150 } })
+    api.GetSpellInfo = nil
+    api.C_Spell = {
+      GetSpellName = function(id)
+        return SPELL_NAMES[id]
+      end,
+    }
+    local Professions = loader.loadFiles(FILES, api).Professions
+    assert.are.same({ alchemy = 150 }, Professions.skills())
+    assert.are.equal("Cocina", Professions.localizedName("cooking"))
+  end)
+
+  it("sin API de habilidades ni de ventana de profesión no falla y no lee nada", function()
+    local api = professionsApi({})
+    for _, name in ipairs({ "GetNumSkillLines", "GetSkillLineInfo", "GetTradeSkillLine", "GetNumTradeSkills" }) do
+      api[name] = nil
+    end
+    local Professions = loader.loadFiles(FILES, api).Professions
+    local store = {}
+    assert.are.same({}, Professions.skills())
+    Professions.scanTradeSkill(store)
+    Professions.scanCraft(store)
+    assert.are.same({}, store)
+  end)
 end)

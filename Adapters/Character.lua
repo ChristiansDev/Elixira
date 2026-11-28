@@ -21,9 +21,13 @@ local function pointsInTab(tab, group)
 end
 
 ---Lee los árboles de talentos del grupo activo (especialización dual desde nivel 40).
+---Si el cliente no tiene la API de árboles, devuelve una lista vacía y la especialización queda sin detectar.
 ---@param class string Clase del personaje.
 ---@return ElixiraTalentTab[] tabs
 function Character.talentTabs(class)
+  if not (GetNumTalentTabs and GetTalentTabInfo) then
+    return {}
+  end
   local keys = ns.Profile.SPECS[class] or {}
   local group = GetActiveTalentGroup and GetActiveTalentGroup() or 1
   local tabs = {}

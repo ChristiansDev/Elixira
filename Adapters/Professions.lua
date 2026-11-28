@@ -10,12 +10,22 @@ Professions.SPELLS = {
   firstAid = 3273,
 }
 
+---Devuelve el nombre traducido de un hechizo con la API que tenga el cliente.
+---@param spellId number
+---@return string|nil name
+local function spellName(spellId)
+  if C_Spell and C_Spell.GetSpellName then
+    return C_Spell.GetSpellName(spellId)
+  end
+  return GetSpellInfo and (GetSpellInfo(spellId))
+end
+
 ---Asocia el nombre traducido de cada profesión con su clave, usando el nombre del hechizo base que da el cliente.
 ---@return table<string, string> keyByName
 local function keysByLocalizedName()
   local keys = {}
   for key, spellId in pairs(Professions.SPELLS) do
-    local name = GetSpellInfo(spellId)
+    local name = spellName(spellId)
     if name then
       keys[name] = key
     end
@@ -28,14 +38,18 @@ end
 ---@return string name El nombre del cliente, o la propia clave si no se conoce.
 function Professions.localizedName(key)
   local spellId = Professions.SPELLS[key]
-  return (spellId and GetSpellInfo(spellId)) or key
+  return (spellId and spellName(spellId)) or key
 end
 
 ---Lee el nivel de habilidad de las profesiones que fabrican consumibles.
+---Si el cliente no tiene la API de líneas de habilidad, devuelve una tabla vacía.
 ---@return table<string, number> skills Nivel por clave de profesión.
 function Professions.skills()
-  local keys = keysByLocalizedName()
   local skills = {}
+  if not (GetNumSkillLines and GetSkillLineInfo) then
+    return skills
+  end
+  local keys = keysByLocalizedName()
   for index = 1, GetNumSkillLines() do
     local name, isHeader, _, rank = GetSkillLineInfo(index)
     local key = keys[name]
@@ -78,6 +92,9 @@ end
 ---En Classic las recetas solo se pueden leer con la ventana abierta, por eso se guardan por personaje.
 ---@param store table<string, table<number, boolean>> Recetas guardadas por profesión; se modifica.
 function Professions.scanTradeSkill(store)
+  if not (GetTradeSkillLine and GetNumTradeSkills and GetTradeSkillInfo and GetTradeSkillItemLink) then
+    return
+  end
   scan(store, GetTradeSkillLine(), GetNumTradeSkills(), function(index)
     local _, kind = GetTradeSkillInfo(index)
     return kind, GetTradeSkillItemLink(index)
@@ -87,6 +104,9 @@ end
 ---Guarda las recetas conocidas de la ventana de encantamiento, que en Classic usa la API de Craft (CRAFT_SHOW).
 ---@param store table<string, table<number, boolean>> Recetas guardadas por profesión; se modifica.
 function Professions.scanCraft(store)
+  if not (GetCraftDisplaySkillLine and GetNumCrafts and GetCraftInfo and GetCraftItemLink) then
+    return
+  end
   scan(store, GetCraftDisplaySkillLine(), GetNumCrafts(), function(index)
     local _, _, kind = GetCraftInfo(index)
     return kind, GetCraftItemLink(index)

@@ -80,4 +80,13 @@ describe("Character", function()
     assert.is_nil(profile.faction)
     assert.is_nil(profile.spec)
   end)
+
+  it("sin API de árboles de talentos en el cliente no falla y deja la especialización sin detectar", function()
+    local api = characterApi({ class = "MAGE", level = 20, faction = "Horde", groups = { { 0, 0, 0 } } })
+    api.GetNumTalentTabs = nil
+    api.GetTalentTabInfo = nil
+    local profile = loader.loadFiles(FILES, api).Character.profile()
+    assert.are.equal("MAGE", profile.class)
+    assert.is_nil(profile.spec)
+  end)
 end)

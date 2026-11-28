@@ -11,6 +11,7 @@ globals = {
 
 read_globals = {
   "C_Container",
+  "C_Spell",
   "CreateFrame",
   "Enum",
   "GameTooltip",

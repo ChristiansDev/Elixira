@@ -12,4 +12,9 @@
 Locales\enUS.lua
 Locales\esES.lua
 Locales\esMX.lua
+
+Domain\Profile.lua
+Domain\Catalog.lua
+Domain\Recommender.lua
+
 Core.lua

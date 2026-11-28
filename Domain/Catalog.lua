@@ -1,0 +1,71 @@
+local _, ns = ...
+
+---@class ElixiraConsumable
+---@field id number Id del objeto; el nombre lo da el cliente ya traducido.
+---@field category string "potion", "elixir", "flask", "food", "bandage" o "weaponBuff".
+---@field group string|nil Grupo de efectos que no se acumulan, por ejemplo "health" o "agility".
+---@field minLevel number Nivel requerido.
+---@field classes table<string, boolean>|nil Clases que pueden usarlo; nil significa todas.
+---@field faction string|nil Facción que puede usarlo; nil significa ambas.
+---@field effects table<string, number>|nil Estadísticas que sube y cuánto.
+---@field restore table<string, number>|nil Vida o maná que recupera.
+
+local Catalog = {}
+
+---Devuelve el slot de un consumible: su categoría y, si tiene, su grupo.
+---@param consumable ElixiraConsumable
+---@return string slot Por ejemplo "potion/health".
+function Catalog.slotOf(consumable)
+  if consumable.group then
+    return consumable.category .. "/" .. consumable.group
+  end
+  return consumable.category
+end
+
+---Indexa el catálogo por id de objeto.
+---@param catalog ElixiraConsumable[]
+---@return table<number, ElixiraConsumable>
+function Catalog.byId(catalog)
+  local index = {}
+  for _, consumable in ipairs(catalog) do
+    index[consumable.id] = consumable
+  end
+  return index
+end
+
+---Indica si el personaje puede usar el consumible por clase, facción, maná y nivel (RF3).
+---@param consumable ElixiraConsumable
+---@param profile ElixiraProfile
+---@return boolean
+function Catalog.isUsable(consumable, profile)
+  if consumable.minLevel > profile.level then
+    return false
+  end
+  if consumable.classes and not consumable.classes[profile.class] then
+    return false
+  end
+  if consumable.faction and consumable.faction ~= profile.faction then
+    return false
+  end
+  local onlyRestoresMana = consumable.restore and consumable.restore.mana and not consumable.restore.health
+  if onlyRestoresMana and not ns.Profile.usesMana(profile) then
+    return false
+  end
+  return true
+end
+
+---Filtra los consumibles que el personaje puede usar.
+---@param catalog ElixiraConsumable[]
+---@param profile ElixiraProfile
+---@return ElixiraConsumable[]
+function Catalog.eligible(catalog, profile)
+  local result = {}
+  for _, consumable in ipairs(catalog) do
+    if Catalog.isUsable(consumable, profile) then
+      result[#result + 1] = consumable
+    end
+  end
+  return result
+end
+
+ns.Catalog = Catalog

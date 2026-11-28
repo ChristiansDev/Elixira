@@ -1,4 +1,4 @@
-## Interface: 11507
+## Interface: 16001
 ## Title: Elixira
 ## Notes: Recommends the best consumables for your level, class, spec and profession.
 ## Notes-esES: Recomienda los mejores consumibles para tu nivel, clase, especialización y profesión.

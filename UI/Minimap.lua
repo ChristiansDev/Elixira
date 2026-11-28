@@ -2,7 +2,7 @@ local addonName, ns = ...
 
 local Minimap = {}
 
-local ICON = "Interface\\Icons\\INV_Potion_93"
+local ICON = "Interface\\AddOns\\Elixira\\Media\\icon"
 
 local dbIcon
 

@@ -9,6 +9,7 @@ local _, ns = ...
 ---@field faction string|nil Facción que puede usarlo; nil significa ambas.
 ---@field effects table<string, number>|nil Estadísticas que sube y cuánto.
 ---@field restore table<string, number>|nil Vida o maná que recupera.
+---@field craft ElixiraCraft|nil Receta de profesión que lo fabrica.
 
 local Catalog = {}
 

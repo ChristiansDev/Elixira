@@ -28,4 +28,22 @@ describe("toLuaModule", () => {
       ].join("\n"),
     );
   });
+
+  it("escribe la receta con sus materiales en el orden recibido", () => {
+    const lua = toLuaModule([
+      {
+        id: 118,
+        category: "potion",
+        group: "health",
+        minLevel: 1,
+        restore: { health: 80 },
+        craft: { profession: "alchemy", skill: 1, reagents: [{ id: 765, count: 1 }, { id: 2447, count: 2 }] },
+      },
+    ]);
+    expect(lua).toContain(
+      'restore = { health = 80 }, craft = { profession = "alchemy", skill = 1, ' +
+        "reagents = { { id = 765, count = 1 }, { id = 2447, count = 2 } } } },",
+    );
+  });
 });
+

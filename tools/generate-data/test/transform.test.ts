@@ -8,6 +8,9 @@ const ENERGIZE = 30;
 const MOD_STAT = 29;
 const OBS_MOD_HEALTH = 20;
 const OBS_MOD_POWER = 21;
+const CREATE_ITEM = 24;
+const MOD_POWER_REGEN = 85;
+const ALCHEMY = 171;
 
 const NO_OVERRIDES: Overrides = { exclude: [], groupClasses: {}, items: [] };
 
@@ -21,6 +24,8 @@ function tables(partial: Partial<Tables>): Tables {
     spellEffect: [],
     spellMisc: [],
     spellDuration: [],
+    skillLineAbility: [],
+    spellReagents: [],
     ...partial,
   };
 }
@@ -65,6 +70,20 @@ function merge(...parts: Partial<Tables>[]): Tables {
   return result;
 }
 
+/** Crea las filas de una receta de profesión que fabrica un objeto con sus materiales. */
+function recipe(spell: number, item: number, skillLine: number, rank: number, reagents: [number, number][]) {
+  const reagentRow: Record<string, string> = { SpellID: String(spell) };
+  for (let index = 0; index < 8; index++) {
+    reagentRow[`Reagent_${index}`] = String(reagents[index]?.[0] ?? 0);
+    reagentRow[`ReagentCount_${index}`] = String(reagents[index]?.[1] ?? 0);
+  }
+  return {
+    spellEffect: [{ ...effect(spell, CREATE_ITEM, 0, 1), EffectItemType: String(item) }],
+    skillLineAbility: [{ SkillLine: String(skillLine), Spell: String(spell), MinSkillLineRank: String(rank) }],
+    spellReagents: [reagentRow],
+  };
+}
+
 describe("buildCatalog", () => {
   it("convierte un elixir de agilidad en un consumible con su grupo y nivel", () => {
     const data = merge(consumable(100, 2, 18, 500), { spellEffect: [effect(500, APPLY_AURA, MOD_STAT, 8, 1)] });
@@ -98,6 +117,22 @@ describe("buildCatalog", () => {
     expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
       { id: 300, category: "food", group: "health", minLevel: 5, restore: { health: 100 } },
       { id: 301, category: "food", group: "mana", minLevel: 5, restore: { mana: 200 } },
+    ]);
+  });
+
+  it("una bebida con regeneración de maná recupera maná durante su duración; un elixir la mantiene como mp5", () => {
+    const data = merge(
+      consumable(159, 5, 1, 430),
+      consumable(3825, 2, 40, 431),
+      {
+        spellEffect: [effect(430, APPLY_AURA, MOD_POWER_REGEN, 42, 0), effect(431, APPLY_AURA, MOD_POWER_REGEN, 12, 0)],
+        spellMisc: [{ SpellID: "430", DurationIndex: "4" }, { SpellID: "431", DurationIndex: "5" }],
+        spellDuration: [{ ID: "4", Duration: "18000" }, { ID: "5", Duration: "3600000" }],
+      },
+    );
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 159, category: "food", group: "mana", minLevel: 1, restore: { mana: 151 } },
+      { id: 3825, category: "elixir", group: "mp5", minLevel: 40, effects: { mp5: 12 } },
     ]);
   });
 
@@ -192,5 +227,44 @@ describe("buildCatalog", () => {
     const data = merge(consumable(800, 2, 20, 1200), { spellEffect: [effect(1200, APPLY_AURA, MOD_STAT, 8, 0)] });
     const overrides: Overrides = { exclude: [], groupClasses: {}, items: [{ id: 800, minLevel: 25 }] };
     expect(buildCatalog(data, overrides)[0]).toMatchObject({ id: 800, minLevel: 25, effects: { strength: 8 } });
+  });
+
+  it("añade la receta con profesión, habilidad y materiales ordenados por id", () => {
+    const data = merge(
+      consumable(118, 1, 1, 439),
+      { spellEffect: [effect(439, HEAL, 0, 80)] },
+      recipe(2330, 118, ALCHEMY, 1, [[3371, 1], [2447, 1], [765, 1]]),
+    );
+    expect(buildCatalog(data, NO_OVERRIDES)[0]).toEqual({
+      id: 118,
+      category: "potion",
+      group: "health",
+      minLevel: 1,
+      restore: { health: 80 },
+      craft: {
+        profession: "alchemy",
+        skill: 1,
+        reagents: [
+          { id: 765, count: 1 },
+          { id: 2447, count: 1 },
+          { id: 3371, count: 1 },
+        ],
+      },
+    });
+  });
+
+  it("si varias recetas fabrican el objeto elige la de menor habilidad e ignora las de otras habilidades", () => {
+    const data = merge(
+      consumable(2454, 2, 2, 2367),
+      { spellEffect: [effect(2367, APPLY_AURA, MOD_STAT, 4, 0)] },
+      recipe(9000, 2454, ALCHEMY, 60, [[2449, 2]]),
+      recipe(2329, 2454, ALCHEMY, 1, [[2449, 1]]),
+      recipe(9001, 2454, 999, 1, [[1, 1]]),
+    );
+    expect(buildCatalog(data, NO_OVERRIDES)[0]?.craft).toEqual({
+      profession: "alchemy",
+      skill: 1,
+      reagents: [{ id: 2449, count: 1 }],
+    });
   });
 });

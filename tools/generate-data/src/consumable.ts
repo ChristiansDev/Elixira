@@ -1,6 +1,19 @@
 export type Category = "potion" | "elixir" | "flask" | "food" | "bandage" | "weaponBuff";
 export type Faction = "Alliance" | "Horde";
 
+export type Profession = "alchemy" | "blacksmithing" | "cooking" | "enchanting" | "firstAid";
+
+export interface Reagent {
+  id: number;
+  count: number;
+}
+
+export interface Craft {
+  profession: Profession;
+  skill: number;
+  reagents: Reagent[];
+}
+
 export interface Consumable {
   id: number;
   category: Category;
@@ -10,4 +23,5 @@ export interface Consumable {
   faction?: Faction;
   effects?: Record<string, number>;
   restore?: Record<string, number>;
+  craft?: Craft;
 }

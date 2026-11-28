@@ -1,5 +1,5 @@
 import type { Row } from "./csv.ts";
-import type { Category, Consumable, Faction } from "./consumable.ts";
+import type { Category, Consumable, Craft, Faction, Profession, Reagent } from "./consumable.ts";
 import type { OverrideItem, Overrides } from "./overrides.ts";
 import type { Tables } from "./db2.ts";
 
@@ -9,7 +9,7 @@ const CONSUMABLE_CLASS_ID = 0;
 const CATEGORY_BY_SUBCLASS: Record<number, Category> = { 1: "potion", 2: "elixir", 3: "flask", 5: "food", 7: "bandage" };
 const ON_USE_TRIGGER = 0;
 
-const EFFECT = { applyAura: 6, heal: 10, energize: 30 } as const;
+const EFFECT = { applyAura: 6, heal: 10, createItem: 24, energize: 30 } as const;
 const AURA = {
   periodicHeal: 8,
   modDamageDone: 13,
@@ -24,9 +24,19 @@ const AURA = {
   modHealingDone: 135,
 } as const;
 const MANA_POWER_TYPE = 0;
+const REGEN_INTERVAL_MS = 5000;
 const ALL_MAGIC_SCHOOLS = 126;
 const ARMOR_SCHOOL = 1;
 const STAT_BY_INDEX = ["strength", "agility", "stamina", "intellect", "spirit"] as const;
+
+const PROFESSION_BY_SKILL_LINE: Record<number, Profession> = {
+  129: "firstAid",
+  164: "blacksmithing",
+  171: "alchemy",
+  185: "cooking",
+  333: "enchanting",
+};
+const MAX_REAGENTS = 8;
 
 const CLASS_BITS: [string, number][] = [
   ["WARRIOR", 1],
@@ -96,10 +106,11 @@ function ticks(period: number, duration: number): number {
 /**
  * Traduce un efecto de hechizo DB2 a estadísticas o recuperación.
  * @param row Fila de SpellEffect.
+ * @param category Categoría del objeto; en comida y bebida la regeneración de maná es recuperación, no mp5.
  * @param duration Duración del hechizo en milisegundos.
  * @param gains Acumulador de estadísticas y recuperación.
  */
-function applyEffect(row: Row, duration: number, gains: Gains): void {
+function applyEffect(row: Row, category: Category, duration: number, gains: Gains): void {
   const effect = num(row.Effect);
   const aura = num(row.EffectAura);
   const amount = num(row.EffectBasePointsF);
@@ -128,6 +139,8 @@ function applyEffect(row: Row, duration: number, gains: Gains): void {
     add(gains.effects, "spellPower", amount);
   } else if (aura === AURA.modHealingDone) {
     add(gains.effects, "healingPower", amount);
+  } else if (aura === AURA.modPowerRegen && misc === MANA_POWER_TYPE && category === "food") {
+    add(gains.restore, "mana", Math.floor((amount * duration) / REGEN_INTERVAL_MS));
   } else if (aura === AURA.modPowerRegen && misc === MANA_POWER_TYPE) {
     add(gains.effects, "mp5", amount);
   } else if (aura === AURA.modIncreaseHealth) {
@@ -275,6 +288,50 @@ function fromSparse(item: OverrideItem, sparse: Row | undefined): Consumable | u
 }
 
 /**
+ * Lee los materiales de una receta, ordenados por id.
+ * @param row Fila de SpellReagents, si la receta tiene materiales.
+ * @returns Materiales con cantidad positiva.
+ */
+function reagentsFrom(row: Row | undefined): Reagent[] {
+  const reagents: Reagent[] = [];
+  for (let index = 0; row && index < MAX_REAGENTS; index++) {
+    const id = num(row[`Reagent_${index}`]);
+    const count = num(row[`ReagentCount_${index}`]);
+    if (id > 0 && count > 0) {
+      reagents.push({ id, count });
+    }
+  }
+  return reagents.sort((a, b) => a.id - b.id);
+}
+
+/**
+ * Relaciona cada objeto fabricable con la receta de profesión de menor habilidad que lo crea.
+ * @param tables Filas de cada tabla DB2.
+ * @returns Receta por id de objeto.
+ */
+function craftsByItem(tables: Tables): Map<number, Craft> {
+  const abilitiesBySpell = groupBy(tables.skillLineAbility, "Spell");
+  const reagentsBySpell = groupBy(tables.spellReagents, "SpellID");
+  const crafts = new Map<number, Craft>();
+  for (const row of tables.spellEffect) {
+    const item = num(row.EffectItemType);
+    if (num(row.Effect) !== EFFECT.createItem || item <= 0) {
+      continue;
+    }
+    const spell = num(row.SpellID);
+    for (const ability of abilitiesBySpell.get(spell) ?? []) {
+      const profession = PROFESSION_BY_SKILL_LINE[num(ability.SkillLine)];
+      const skill = num(ability.MinSkillLineRank);
+      const current = crafts.get(item);
+      if (profession && (!current || skill < current.skill)) {
+        crafts.set(item, { profession, skill, reagents: reagentsFrom(reagentsBySpell.get(spell)?.[0]) });
+      }
+    }
+  }
+  return crafts;
+}
+
+/**
  * Construye el catálogo de consumibles a partir de las tablas DB2 y las correcciones manuales.
  * @param tables Filas de cada tabla DB2.
  * @param overrides Correcciones manuales.
@@ -306,7 +363,7 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
       const durationIndex = num(miscBySpell.get(spell)?.[0]?.DurationIndex);
       const duration = num(durationById.get(durationIndex)?.[0]?.Duration);
       for (const row of spellEffects.get(spell) ?? []) {
-        applyEffect(row, duration, gains);
+        applyEffect(row, category, duration, gains);
       }
     }
     if (Object.keys(gains.effects).length > 0 || Object.keys(gains.restore).length > 0) {
@@ -314,5 +371,11 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
     }
   }
 
-  return [...applyOverrides(generated, sparseById, overrides).values()].sort((a, b) => a.id - b.id);
+  const crafts = craftsByItem(tables);
+  const catalog = [...applyOverrides(generated, sparseById, overrides).values()];
+  for (const consumable of catalog) {
+    const craft = crafts.get(consumable.id);
+    if (craft && !consumable.craft) consumable.craft = craft;
+  }
+  return catalog.sort((a, b) => a.id - b.id);
 }

@@ -9,10 +9,20 @@ export const TABLES = {
   itemEffect: { file: "ItemEffect", columns: ["ID", "SpellID", "TriggerType"] },
   spellEffect: {
     file: "SpellEffect",
-    columns: ["SpellID", "Effect", "EffectAura", "EffectBasePointsF", "EffectMiscValue_0", "EffectAuraPeriod"],
+    columns: [
+      "SpellID",
+      "Effect",
+      "EffectAura",
+      "EffectBasePointsF",
+      "EffectMiscValue_0",
+      "EffectAuraPeriod",
+      "EffectItemType",
+    ],
   },
   spellMisc: { file: "SpellMisc", columns: ["SpellID", "DurationIndex"] },
   spellDuration: { file: "SpellDuration", columns: ["ID", "Duration"] },
+  skillLineAbility: { file: "SkillLineAbility", columns: ["SkillLine", "Spell", "MinSkillLineRank"] },
+  spellReagents: { file: "SpellReagents", columns: ["SpellID", "Reagent_0", "ReagentCount_0"] },
 } as const;
 
 export type TableName = keyof typeof TABLES;

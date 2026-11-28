@@ -12,8 +12,7 @@
       "WARRIOR",
       "ROGUE",
       "PALADIN",
-      "SHAMAN",
-      "DRUID"
+      "SHAMAN"
     ],
     "weaponBuff/oil": [
       "MAGE",

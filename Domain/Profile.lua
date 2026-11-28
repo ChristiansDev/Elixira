@@ -21,6 +21,18 @@ local _, ns = ...
 
 local Profile = {}
 
+Profile.SPECS = {
+  WARRIOR = { "arms", "fury", "protection" },
+  PALADIN = { "holy", "protection", "retribution" },
+  HUNTER = { "beastMastery", "marksmanship", "survival" },
+  ROGUE = { "assassination", "combat", "subtlety" },
+  PRIEST = { "discipline", "holy", "shadow" },
+  SHAMAN = { "elemental", "enhancement", "restoration" },
+  MAGE = { "arcane", "fire", "frost" },
+  WARLOCK = { "affliction", "demonology", "destruction" },
+  DRUID = { "balance", "feral", "restoration" },
+}
+
 local CLASSES_WITHOUT_MANA = {
   WARRIOR = true,
   ROGUE = true,

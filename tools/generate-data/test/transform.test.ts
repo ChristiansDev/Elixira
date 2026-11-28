@@ -16,6 +16,7 @@ function tables(partial: Partial<Tables>): Tables {
   return {
     item: [],
     itemSparse: [],
+    itemXItemEffect: [],
     itemEffect: [],
     spellEffect: [],
     spellMisc: [],
@@ -33,10 +34,11 @@ function consumable(id: number, subclass: number, level: number, spell: number, 
         ID: String(id),
         RequiredLevel: String(level),
         AllowableClass: extra.AllowableClass ?? "-1",
-        AllowableRace: extra.AllowableRace ?? "-1",
+        AllowableRace_0: extra.AllowableRace ?? "-1",
       },
     ],
-    itemEffect: [{ ParentItemID: String(id), SpellID: String(spell), TriggerType: "0" }],
+    itemXItemEffect: [{ ItemID: String(id), ItemEffectID: String(id * 10) }],
+    itemEffect: [{ ID: String(id * 10), SpellID: String(spell), TriggerType: "0" }],
   };
 }
 
@@ -46,7 +48,7 @@ function effect(spell: number, kind: number, aura: number, amount: number, misc 
     SpellID: String(spell),
     Effect: String(kind),
     EffectAura: String(aura),
-    EffectBasePoints: String(amount),
+    EffectBasePointsF: String(amount),
     EffectMiscValue_0: String(misc),
     EffectAuraPeriod: String(period),
   };
@@ -135,11 +137,36 @@ describe("buildCatalog", () => {
     ]);
   });
 
+  it("acepta campos con etiqueta y máscaras de raza de 64 bits", () => {
+    const data = merge(consumable(900, 2, 30, 1300, { AllowableRace: "18446744073709551607" }), {
+      item: [],
+      spellEffect: [
+        {
+          SpellID: "1300",
+          Effect: "6 (APPLY_AURA)",
+          EffectAura: "29 (MOD_STAT)",
+          EffectBasePointsF: "15",
+          EffectMiscValue_0: "1 (Agility)",
+          EffectAuraPeriod: "0",
+        },
+      ],
+    });
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 900, category: "elixir", group: "agility", minLevel: 30, effects: { agility: 15 } },
+    ]);
+  });
+
+  it("solo cuenta los efectos al usar el objeto", () => {
+    const data = merge(consumable(950, 2, 10, 1400), { spellEffect: [effect(1400, APPLY_AURA, MOD_STAT, 5, 0)] });
+    data.itemEffect = [{ ID: "9500", SpellID: "1400", TriggerType: "1" }];
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([]);
+  });
+
   it("aplica overrides: excluye, añade objetos curados con nivel del DB2 y clases por grupo", () => {
     const data = merge(
       consumable(700, 1, 10, 1100),
       { spellEffect: [effect(1100, HEAL, 0, 100)] },
-      { itemSparse: [{ ID: "2862", RequiredLevel: "0", AllowableClass: "-1", AllowableRace: "-1" }] },
+      { itemSparse: [{ ID: "2862", RequiredLevel: "0", AllowableClass: "-1", AllowableRace_0: "-1" }] },
     );
     const overrides: Overrides = {
       exclude: [700],

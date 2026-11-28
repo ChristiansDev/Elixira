@@ -10,7 +10,27 @@ globals = {
 }
 
 read_globals = {
+  "C_Container",
+  "GetActiveTalentGroup",
+  "GetCraftDisplaySkillLine",
+  "GetCraftInfo",
+  "GetCraftItemLink",
   "GetLocale",
+  "GetNumCrafts",
+  "GetNumSkillLines",
+  "GetNumTalentTabs",
+  "GetNumTradeSkills",
+  "GetSkillLineInfo",
+  "GetSpellInfo",
+  "GetTalentTabInfo",
+  "GetTradeSkillInfo",
+  "GetTradeSkillItemLink",
+  "GetTradeSkillLine",
+  "Item",
+  "NUM_BAG_SLOTS",
+  "UnitClass",
+  "UnitFactionGroup",
+  "UnitLevel",
 }
 
 files["spec/"] = {

@@ -39,12 +39,23 @@ const CLASS_BITS: [string, number][] = [
   ["WARLOCK", 256],
   ["DRUID", 1024],
 ];
-const ALLIANCE_RACE_BITS = 1 | 4 | 8 | 64;
-const HORDE_RACE_BITS = 2 | 16 | 32 | 128;
+const ALLIANCE_RACE_BITS = BigInt(1 | 4 | 8 | 64);
+const HORDE_RACE_BITS = BigInt(2 | 16 | 32 | 128);
+const NO_BITS = BigInt(0);
 
 interface Gains {
   effects: Record<string, number>;
   restore: Record<string, number>;
+}
+
+/**
+ * Lee el número inicial de un campo del CSV, que puede venir como "29" o como "29 (MOD_STAT)".
+ * @param value Texto del campo.
+ * @returns El número, o 0 si el campo está vacío o no empieza por un número.
+ */
+function num(value: string | undefined): number {
+  const parsed = Number.parseFloat(value ?? "");
+  return Number.isNaN(parsed) ? 0 : parsed;
 }
 
 /**
@@ -56,7 +67,7 @@ interface Gains {
 function groupBy(rows: Row[], column: string): Map<number, Row[]> {
   const map = new Map<number, Row[]>();
   for (const row of rows) {
-    const key = Number(row[column]);
+    const key = num(row[column]);
     map.set(key, [...(map.get(key) ?? []), row]);
   }
   return map;
@@ -89,11 +100,11 @@ function ticks(period: number, duration: number): number {
  * @param gains Acumulador de estadísticas y recuperación.
  */
 function applyEffect(row: Row, duration: number, gains: Gains): void {
-  const effect = Number(row.Effect);
-  const aura = Number(row.EffectAura);
-  const amount = Number(row.EffectBasePoints);
-  const misc = Number(row.EffectMiscValue_0);
-  const repeat = ticks(Number(row.EffectAuraPeriod), duration);
+  const effect = num(row.Effect);
+  const aura = num(row.EffectAura);
+  const amount = num(row.EffectBasePointsF);
+  const misc = num(row.EffectMiscValue_0);
+  const repeat = ticks(num(row.EffectAuraPeriod), duration);
   if (effect === EFFECT.heal) {
     add(gains.restore, "health", amount);
   } else if (effect === EFFECT.energize && misc === MANA_POWER_TYPE) {
@@ -140,16 +151,20 @@ function classesFromMask(mask: number): string[] | undefined {
 }
 
 /**
- * Lee la facción de la máscara de razas, considerando solo las razas conocidas de cada bando.
- * @param mask Valor de AllowableRace.
+ * Lee la facción de la máscara de razas (64 bits), considerando solo las razas conocidas de cada bando.
+ * @param value Texto de AllowableRace_0; puede superar la precisión de un número de JavaScript.
  * @returns La facción, o undefined si sirve para ambas.
  */
-function factionFromMask(mask: number): Faction | undefined {
-  if (mask <= 0) {
+function factionFromMask(value: string | undefined): Faction | undefined {
+  if (!value || !/^-?\d+$/.test(value.trim())) {
     return undefined;
   }
-  const alliance = (mask & ALLIANCE_RACE_BITS) !== 0;
-  const horde = (mask & HORDE_RACE_BITS) !== 0;
+  const mask = BigInt(value.trim());
+  if (mask <= NO_BITS) {
+    return undefined;
+  }
+  const alliance = (mask & ALLIANCE_RACE_BITS) !== NO_BITS;
+  const horde = (mask & HORDE_RACE_BITS) !== NO_BITS;
   if (alliance && !horde) {
     return "Alliance";
   }
@@ -202,10 +217,10 @@ function groupFor(category: Category, gains: Gains): string | undefined {
  * @returns El consumible sin campos vacíos.
  */
 function toConsumable(id: number, category: Category, sparse: Row, gains: Gains): Consumable {
-  const consumable: Consumable = { id, category, minLevel: Math.max(1, Number(sparse.RequiredLevel)) };
+  const consumable: Consumable = { id, category, minLevel: Math.max(1, num(sparse.RequiredLevel)) };
   const group = groupFor(category, gains);
-  const classes = classesFromMask(Number(sparse.AllowableClass));
-  const faction = factionFromMask(Number(sparse.AllowableRace));
+  const classes = classesFromMask(num(sparse.AllowableClass));
+  const faction = factionFromMask(sparse.AllowableRace_0);
   if (group) consumable.group = group;
   if (classes) consumable.classes = classes;
   if (faction) consumable.faction = faction;
@@ -267,27 +282,29 @@ function fromSparse(item: OverrideItem, sparse: Row | undefined): Consumable | u
  */
 export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[] {
   const sparseById = groupBy(tables.itemSparse, "ID");
-  const effectsByItem = groupBy(tables.itemEffect, "ParentItemID");
+  const effectById = groupBy(tables.itemEffect, "ID");
+  const effectLinksByItem = groupBy(tables.itemXItemEffect, "ItemID");
   const spellEffects = groupBy(tables.spellEffect, "SpellID");
   const miscBySpell = groupBy(tables.spellMisc, "SpellID");
   const durationById = groupBy(tables.spellDuration, "ID");
   const generated = new Map<number, Consumable>();
 
   for (const item of tables.item) {
-    const id = Number(item.ID);
-    const category = CATEGORY_BY_SUBCLASS[Number(item.SubclassID)];
+    const id = num(item.ID);
+    const category = CATEGORY_BY_SUBCLASS[num(item.SubclassID)];
     const sparse = sparseById.get(id)?.[0];
-    if (Number(item.ClassID) !== CONSUMABLE_CLASS_ID || !category || !sparse) {
+    if (num(item.ClassID) !== CONSUMABLE_CLASS_ID || !category || !sparse) {
       continue;
     }
     const gains: Gains = { effects: {}, restore: {} };
-    for (const use of effectsByItem.get(id) ?? []) {
-      if (Number(use.TriggerType) !== ON_USE_TRIGGER) {
+    const uses = (effectLinksByItem.get(id) ?? []).flatMap((link) => effectById.get(num(link.ItemEffectID)) ?? []);
+    for (const use of uses) {
+      if (num(use.TriggerType) !== ON_USE_TRIGGER) {
         continue;
       }
-      const spell = Number(use.SpellID);
-      const durationIndex = Number(miscBySpell.get(spell)?.[0]?.DurationIndex ?? 0);
-      const duration = Number(durationById.get(durationIndex)?.[0]?.Duration ?? 0);
+      const spell = num(use.SpellID);
+      const durationIndex = num(miscBySpell.get(spell)?.[0]?.DurationIndex);
+      const duration = num(durationById.get(durationIndex)?.[0]?.Duration);
       for (const row of spellEffects.get(spell) ?? []) {
         applyEffect(row, duration, gains);
       }

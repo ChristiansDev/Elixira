@@ -1,0 +1,95 @@
+local loader = require("spec.support.loader")
+
+local FILES = { "Adapters/Professions.lua" }
+local SPELL_NAMES = { [2259] = "Alquimia", [2550] = "Cocina", [3273] = "Primeros auxilios" }
+
+---Crea una API simulada con líneas de habilidad y, opcionalmente, una ventana de profesión abierta.
+---@param skills table[] Filas { name, isHeader, rank }.
+---@param window table|nil { line = nombre, recipes = { { name, type, link } } }
+---@return table api
+local function professionsApi(skills, window)
+  window = window or { recipes = {} }
+  return {
+    GetSpellInfo = function(id)
+      return SPELL_NAMES[id]
+    end,
+    GetNumSkillLines = function()
+      return #skills
+    end,
+    GetSkillLineInfo = function(index)
+      local row = skills[index]
+      return row.name, row.isHeader, true, row.rank
+    end,
+    GetTradeSkillLine = function()
+      return window.line, 150, 300
+    end,
+    GetNumTradeSkills = function()
+      return #window.recipes
+    end,
+    GetTradeSkillInfo = function(index)
+      return window.recipes[index].name, window.recipes[index].type
+    end,
+    GetTradeSkillItemLink = function(index)
+      return window.recipes[index].link
+    end,
+  }
+end
+
+describe("Professions", function()
+  it("devuelve el nivel de las profesiones conocidas usando sus nombres traducidos", function()
+    local api = professionsApi({
+      { name = "Profesiones", isHeader = true, rank = 0 },
+      { name = "Alquimia", isHeader = false, rank = 150 },
+      { name = "Minería", isHeader = false, rank = 90 },
+      { name = "Primeros auxilios", isHeader = false, rank = 225 },
+    })
+    local skills = loader.loadFiles(FILES, api).Professions.skills()
+    assert.are.same({ alchemy = 150, firstAid = 225 }, skills)
+  end)
+
+  it("guarda los objetos que fabrican las recetas conocidas al abrir la ventana de profesión", function()
+    local api = professionsApi({}, {
+      line = "Alquimia",
+      recipes = {
+        { name = "Pociones", type = "header" },
+        { name = "Elixir", type = "optimal", link = "|cffffffff|Hitem:2454::::::::24:::::|h[Elixir]|h|r" },
+        { name = "Poción", type = "easy", link = "|cffffffff|Hitem:118::::::::24:::::|h[Poción]|h|r" },
+        { name = "Sin enlace", type = "trivial" },
+      },
+    })
+    local store = {}
+    loader.loadFiles(FILES, api).Professions.scanTradeSkill(store)
+    assert.are.same({ alchemy = { [2454] = true, [118] = true } }, store)
+  end)
+
+  it("guarda los objetos de la ventana de encantamiento, que usa la API de Craft", function()
+    local api = {
+      GetSpellInfo = function(id)
+        return id == 7411 and "Encantamiento" or nil
+      end,
+      GetCraftDisplaySkillLine = function()
+        return "Encantamiento", 200, 300
+      end,
+      GetNumCrafts = function()
+        return 2
+      end,
+      GetCraftInfo = function(index)
+        return "Receta " .. index, nil, index == 1 and "header" or "optimal"
+      end,
+      GetCraftItemLink = function(index)
+        return index == 2 and "|Hitem:20744::::|h[Aceite]|h" or nil
+      end,
+    }
+    local store = {}
+    loader.loadFiles(FILES, api).Professions.scanCraft(store)
+    assert.are.same({ enchanting = { [20744] = true } }, store)
+  end)
+
+  it("no guarda nada si la ventana es de una profesión que no interesa", function()
+    local recipes = { { name = "x", type = "easy", link = "|Hitem:1|h" } }
+    local api = professionsApi({}, { line = "Peletería", recipes = recipes })
+    local store = {}
+    loader.loadFiles(FILES, api).Professions.scanTradeSkill(store)
+    assert.are.same({}, store)
+  end)
+end)

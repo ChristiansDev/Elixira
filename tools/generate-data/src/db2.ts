@@ -4,11 +4,12 @@ import { parseCsv, type Row } from "./csv.ts";
 
 export const TABLES = {
   item: { file: "Item", columns: ["ID", "ClassID", "SubclassID"] },
-  itemSparse: { file: "ItemSparse", columns: ["ID", "RequiredLevel", "AllowableClass", "AllowableRace"] },
-  itemEffect: { file: "ItemEffect", columns: ["ParentItemID", "SpellID", "TriggerType"] },
+  itemSparse: { file: "ItemSparse", columns: ["ID", "RequiredLevel", "AllowableClass", "AllowableRace_0"] },
+  itemXItemEffect: { file: "ItemXItemEffect", columns: ["ItemID", "ItemEffectID"] },
+  itemEffect: { file: "ItemEffect", columns: ["ID", "SpellID", "TriggerType"] },
   spellEffect: {
     file: "SpellEffect",
-    columns: ["SpellID", "Effect", "EffectAura", "EffectBasePoints", "EffectMiscValue_0", "EffectAuraPeriod"],
+    columns: ["SpellID", "Effect", "EffectAura", "EffectBasePointsF", "EffectMiscValue_0", "EffectAuraPeriod"],
   },
   spellMisc: { file: "SpellMisc", columns: ["SpellID", "DurationIndex"] },
   spellDuration: { file: "SpellDuration", columns: ["ID", "Duration"] },

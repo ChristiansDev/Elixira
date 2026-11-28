@@ -21,7 +21,7 @@ describe("Session", function()
     local items = { unpack(catalog) }
     items[#items + 1] = {
       id = 1030, category = "elixir", group = "intellect", minLevel = 20, effects = { intellect = 9 },
-      craft = { profession = "alchemy", skill = 100, reagents = { { id = 765, count = 2 } } },
+      crafts = { { profession = "alchemy", skill = 100, reagents = { { id = 765, count = 2 } } } },
     }
     return ns.Session.new({
       catalog = items,

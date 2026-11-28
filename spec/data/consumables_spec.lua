@@ -1,6 +1,6 @@
 local loader = require("spec.support.loader")
 
-local MIN_LEVEL, MAX_LEVEL = 1, 60
+local MIN_LEVEL, MAX_LEVEL, MAX_SKILL = 1, 60, 300
 
 ---Indica si todas las claves de la tabla pertenecen al conjunto permitido.
 ---@param values table|nil
@@ -45,6 +45,19 @@ describe("Data/Consumables.lua", function()
       ok, unknown = keysIn(item.classes, Catalog.CLASSES)
       assert.is_true(ok, label .. ": clase desconocida " .. tostring(unknown))
       assert.is_true(item.faction == nil or Catalog.FACTIONS[item.faction] == true, label .. ": facción")
+    end
+  end)
+
+  it("cada receta tiene profesión, habilidad entre 1 y 300 y materiales con cantidad positiva", function()
+    for _, item in ipairs(consumables) do
+      for _, craft in ipairs(item.crafts or {}) do
+        local label = "id " .. tostring(item.id)
+        assert.is_string(craft.profession, label)
+        assert.is_true(craft.skill >= 1 and craft.skill <= MAX_SKILL, label .. ": habilidad " .. tostring(craft.skill))
+        for _, reagent in ipairs(craft.reagents) do
+          assert.is_true(reagent.id > 0 and reagent.count > 0, label .. ": material")
+        end
+      end
     end
   end)
 end)

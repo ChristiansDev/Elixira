@@ -29,7 +29,7 @@ describe("toLuaModule", () => {
     );
   });
 
-  it("escribe la receta con sus materiales en el orden recibido", () => {
+  it("escribe las recetas con sus materiales en el orden recibido", () => {
     const lua = toLuaModule([
       {
         id: 118,
@@ -37,12 +37,16 @@ describe("toLuaModule", () => {
         group: "health",
         minLevel: 1,
         restore: { health: 80 },
-        craft: { profession: "alchemy", skill: 1, reagents: [{ id: 765, count: 1 }, { id: 2447, count: 2 }] },
+        crafts: [
+          { profession: "alchemy", skill: 1, reagents: [{ id: 765, count: 1 }, { id: 2447, count: 2 }] },
+          { profession: "firstAid", skill: 1, reagents: [] },
+        ],
       },
     ]);
     expect(lua).toContain(
-      'restore = { health = 80 }, craft = { profession = "alchemy", skill = 1, ' +
-        "reagents = { { id = 765, count = 1 }, { id = 2447, count = 2 } } } },",
+      'restore = { health = 80 }, crafts = { { profession = "alchemy", skill = 1, ' +
+        'reagents = { { id = 765, count = 1 }, { id = 2447, count = 2 } } }, { profession = "firstAid", skill = 1, ' +
+        "reagents = {} } } },",
     );
   });
 });

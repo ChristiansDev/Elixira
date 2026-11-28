@@ -11,6 +11,7 @@ const OBS_MOD_POWER = 21;
 const CREATE_ITEM = 24;
 const MOD_POWER_REGEN = 85;
 const ALCHEMY = 171;
+const FIRST_AID = 129;
 
 const NO_OVERRIDES: Overrides = { exclude: [], groupClasses: {}, items: [] };
 
@@ -241,30 +242,58 @@ describe("buildCatalog", () => {
       group: "health",
       minLevel: 1,
       restore: { health: 80 },
-      craft: {
-        profession: "alchemy",
-        skill: 1,
-        reagents: [
-          { id: 765, count: 1 },
-          { id: 2447, count: 1 },
-          { id: 3371, count: 1 },
-        ],
-      },
+      crafts: [
+        {
+          profession: "alchemy",
+          skill: 1,
+          reagents: [
+            { id: 765, count: 1 },
+            { id: 2447, count: 1 },
+            { id: 3371, count: 1 },
+          ],
+        },
+      ],
     });
   });
 
-  it("si varias recetas fabrican el objeto elige la de menor habilidad e ignora las de otras habilidades", () => {
+  it("guarda una receta por profesión: la de menor habilidad y, en empate, la de menor id de hechizo", () => {
     const data = merge(
-      consumable(2454, 2, 2, 2367),
-      { spellEffect: [effect(2367, APPLY_AURA, MOD_STAT, 4, 0)] },
-      recipe(9000, 2454, ALCHEMY, 60, [[2449, 2]]),
-      recipe(2329, 2454, ALCHEMY, 1, [[2449, 1]]),
-      recipe(9001, 2454, 999, 1, [[1, 1]]),
+      consumable(118, 1, 1, 439),
+      { spellEffect: [effect(439, HEAL, 0, 80)] },
+      recipe(9000, 118, ALCHEMY, 60, [[2449, 2]]),
+      recipe(9100, 118, FIRST_AID, 1, [[2678, 1]]),
+      recipe(2330, 118, ALCHEMY, 1, [[2447, 1]]),
+      recipe(9200, 118, ALCHEMY, 1, [[2450, 1]]),
+      recipe(9001, 118, 999, 1, [[1, 1]]),
     );
-    expect(buildCatalog(data, NO_OVERRIDES)[0]?.craft).toEqual({
-      profession: "alchemy",
-      skill: 1,
-      reagents: [{ id: 2449, count: 1 }],
-    });
+    expect(buildCatalog(data, NO_OVERRIDES)[0]?.crafts).toEqual([
+      { profession: "alchemy", skill: 1, reagents: [{ id: 2447, count: 1 }] },
+      { profession: "firstAid", skill: 1, reagents: [{ id: 2678, count: 1 }] },
+    ]);
+  });
+
+  it("la habilidad de una receta aprendida con un objeto sale del nivel que pide ese objeto", () => {
+    const data = merge(
+      consumable(13452, 2, 46, 17538),
+      { spellEffect: [effect(17538, APPLY_AURA, MOD_STAT, 25, 1)] },
+      recipe(17571, 13452, ALCHEMY, 1, [[13465, 2]]),
+      {
+        item: [{ ID: "13491", ClassID: "9", SubclassID: "6" }],
+        itemSparse: [
+          { ID: "13491", RequiredLevel: "0", AllowableClass: "-1", AllowableRace_0: "-1", RequiredSkillRank: "280" },
+        ],
+        itemXItemEffect: [
+          { ItemID: "13491", ItemEffectID: "1" },
+          { ItemID: "13491", ItemEffectID: "2" },
+        ],
+        itemEffect: [
+          { ID: "1", SpellID: "483", TriggerType: "0" },
+          { ID: "2", SpellID: "17571", TriggerType: "6" },
+        ],
+      },
+    );
+    expect(buildCatalog(data, NO_OVERRIDES)[0]?.crafts).toEqual([
+      { profession: "alchemy", skill: 280, reagents: [{ id: 13465, count: 2 }] },
+    ]);
   });
 });

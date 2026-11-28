@@ -34,28 +34,37 @@ local function missingReagents(reagents, inventory)
   return missing
 end
 
----Indica si el jugador puede fabricar un consumible con su profesión (RF9).
----Si conoce la receta devuelve "canCraft" con los materiales que faltan; si su habilidad la alcanza pero no la
----conoce, o nunca abrió la ventana de la profesión, devuelve "availableForSkill".
+---Indica si el jugador conoce la receta de un objeto para una profesión.
+---Una profesión sin datos guardados cuenta como receta no conocida.
+---@param knownRecipes table<string, table<number, boolean>>
+---@param profession string
+---@param itemId number
+---@return boolean
+local function knows(knownRecipes, profession, itemId)
+  local known = knownRecipes[profession]
+  return known ~= nil and known[itemId] == true
+end
+
+---Indica si el jugador puede fabricar un consumible con alguna de sus profesiones (RF9).
+---Si conoce una de sus recetas devuelve "canCraft" con los materiales que faltan; si su habilidad alcanza una
+---pero no la conoce, o nunca abrió la ventana de la profesión, devuelve "availableForSkill" con esa profesión.
 ---@param consumable ElixiraConsumable
 ---@param profile ElixiraProfile
 ---@param knownRecipes table<string, table<number, boolean>> Objetos fabricables conocidos por profesión.
 ---@param inventory table<number, number> Cantidad por id de objeto en las bolsas.
----@return ElixiraCraftStatus|nil status nil si su profesión no lo fabrica o aún no le alcanza.
+---@return ElixiraCraftStatus|nil status nil si sus profesiones no lo fabrican o aún no les alcanza.
 function Crafting.status(consumable, profile, knownRecipes, inventory)
-  local craft = consumable.craft
-  local skill = craft and profile.professions[craft.profession]
-  if not skill then
-    return nil
+  local available
+  for _, craft in ipairs(consumable.crafts or {}) do
+    local skill = profile.professions[craft.profession]
+    if skill and knows(knownRecipes, craft.profession, consumable.id) then
+      return { kind = "canCraft", missing = missingReagents(craft.reagents, inventory) }
+    end
+    if skill and skill >= craft.skill and not available then
+      available = { kind = "availableForSkill", profession = craft.profession }
+    end
   end
-  local known = knownRecipes[craft.profession]
-  if known and known[consumable.id] then
-    return { kind = "canCraft", missing = missingReagents(craft.reagents, inventory) }
-  end
-  if skill >= craft.skill then
-    return { kind = "availableForSkill", profession = craft.profession }
-  end
-  return nil
+  return available
 end
 
 ns.Crafting = Crafting

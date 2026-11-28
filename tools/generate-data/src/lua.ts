@@ -31,13 +31,22 @@ function setTable(names: string[]): string {
 }
 
 /**
- * Escribe la receta de un consumible con sus materiales en el orden recibido.
+ * Escribe una lista Lua en una línea; vacía queda como {}.
+ * @param values Elementos ya escritos en Lua.
+ * @returns La tabla Lua.
+ */
+function list(values: string[]): string {
+  return values.length === 0 ? "{}" : `{ ${values.join(", ")} }`;
+}
+
+/**
+ * Escribe una receta con sus materiales en el orden recibido.
  * @param craft Receta del consumible.
  * @returns La tabla Lua en una línea.
  */
 function craftTable(craft: Craft): string {
-  const reagents = craft.reagents.map(({ id, count }) => `{ id = ${id}, count = ${count} }`).join(", ");
-  return `{ profession = ${literal(craft.profession)}, skill = ${craft.skill}, reagents = { ${reagents} } }`;
+  const reagents = list(craft.reagents.map(({ id, count }) => `{ id = ${id}, count = ${count} }`));
+  return `{ profession = ${literal(craft.profession)}, skill = ${craft.skill}, reagents = ${reagents} }`;
 }
 
 /**
@@ -55,7 +64,7 @@ function consumableToLua(consumable: Consumable): string {
   if (consumable.faction) fields.push(`faction = ${literal(consumable.faction)}`);
   if (consumable.effects) fields.push(`effects = ${sortedTable(consumable.effects)}`);
   if (consumable.restore) fields.push(`restore = ${sortedTable(consumable.restore)}`);
-  if (consumable.craft) fields.push(`craft = ${craftTable(consumable.craft)}`);
+  if (consumable.crafts) fields.push(`crafts = ${list(consumable.crafts.map(craftTable))}`);
   return `{ ${fields.join(", ")} }`;
 }
 

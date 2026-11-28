@@ -8,6 +8,8 @@ export type { Tables } from "./db2.ts";
 const CONSUMABLE_CLASS_ID = 0;
 const CATEGORY_BY_SUBCLASS: Record<number, Category> = { 1: "potion", 2: "elixir", 3: "flask", 5: "food", 7: "bandage" };
 const ON_USE_TRIGGER = 0;
+const LEARN_SPELL_TRIGGER = 6;
+const RECIPE_CLASS_ID = 9;
 
 const EFFECT = { applyAura: 6, heal: 10, createItem: 24, energize: 30 } as const;
 const AURA = {
@@ -305,14 +307,61 @@ function reagentsFrom(row: Row | undefined): Reagent[] {
 }
 
 /**
- * Relaciona cada objeto fabricable con la receta de profesión de menor habilidad que lo crea.
+ * Lee la habilidad que piden los objetos de receta para enseñar su hechizo.
  * @param tables Filas de cada tabla DB2.
- * @returns Receta por id de objeto.
+ * @param sparseById Filas de ItemSparse por id.
+ * @param effectsByItem Efectos de cada objeto por id.
+ * @returns Habilidad requerida por id de hechizo de receta.
  */
-function craftsByItem(tables: Tables): Map<number, Craft> {
+function learnSkillBySpell(tables: Tables, sparseById: Map<number, Row[]>, effectsByItem: (id: number) => Row[]) {
+  const skills = new Map<number, number>();
+  for (const item of tables.item) {
+    const id = num(item.ID);
+    if (num(item.ClassID) !== RECIPE_CLASS_ID) {
+      continue;
+    }
+    const rank = num(sparseById.get(id)?.[0]?.RequiredSkillRank);
+    for (const use of effectsByItem(id)) {
+      if (num(use.TriggerType) === LEARN_SPELL_TRIGGER && rank > 0) {
+        skills.set(num(use.SpellID), rank);
+      }
+    }
+  }
+  return skills;
+}
+
+interface Candidate {
+  spell: number;
+  craft: Craft;
+}
+
+/**
+ * Indica si una receta candidata es mejor que la actual: menor habilidad y, en empate, menor id de hechizo.
+ * @param candidate Receta nueva.
+ * @param current Receta guardada para la misma profesión.
+ * @returns true si la nueva la reemplaza.
+ */
+function isEasier(candidate: Candidate, current: Candidate | undefined): boolean {
+  if (!current) {
+    return true;
+  }
+  if (candidate.craft.skill !== current.craft.skill) {
+    return candidate.craft.skill < current.craft.skill;
+  }
+  return candidate.spell < current.spell;
+}
+
+/**
+ * Relaciona cada objeto fabricable con una receta por profesión, la más fácil de aprender.
+ * La habilidad es la mayor entre MinSkillLineRank y la que pide el objeto de receta, si existe.
+ * @param tables Filas de cada tabla DB2.
+ * @param learnSkills Habilidad requerida por id de hechizo de receta.
+ * @returns Recetas por id de objeto, ordenadas por profesión.
+ */
+function craftsByItem(tables: Tables, learnSkills: Map<number, number>): Map<number, Craft[]> {
   const abilitiesBySpell = groupBy(tables.skillLineAbility, "Spell");
   const reagentsBySpell = groupBy(tables.spellReagents, "SpellID");
-  const crafts = new Map<number, Craft>();
+  const best = new Map<number, Map<Profession, Candidate>>();
   for (const row of tables.spellEffect) {
     const item = num(row.EffectItemType);
     if (num(row.Effect) !== EFFECT.createItem || item <= 0) {
@@ -321,12 +370,23 @@ function craftsByItem(tables: Tables): Map<number, Craft> {
     const spell = num(row.SpellID);
     for (const ability of abilitiesBySpell.get(spell) ?? []) {
       const profession = PROFESSION_BY_SKILL_LINE[num(ability.SkillLine)];
-      const skill = num(ability.MinSkillLineRank);
-      const current = crafts.get(item);
-      if (profession && (!current || skill < current.skill)) {
-        crafts.set(item, { profession, skill, reagents: reagentsFrom(reagentsBySpell.get(spell)?.[0]) });
+      if (!profession) {
+        continue;
       }
+      const skill = Math.max(num(ability.MinSkillLineRank), learnSkills.get(spell) ?? 0);
+      const reagents = reagentsFrom(reagentsBySpell.get(spell)?.[0]);
+      const candidate = { spell, craft: { profession, skill, reagents } };
+      const byProfession = best.get(item) ?? new Map<Profession, Candidate>();
+      if (isEasier(candidate, byProfession.get(profession))) {
+        byProfession.set(profession, candidate);
+      }
+      best.set(item, byProfession);
     }
+  }
+  const crafts = new Map<number, Craft[]>();
+  for (const [item, byProfession] of best) {
+    const list = [...byProfession.values()].map(({ craft }) => craft);
+    crafts.set(item, list.sort((a, b) => a.profession.localeCompare(b.profession)));
   }
   return crafts;
 }
@@ -345,6 +405,8 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
   const miscBySpell = groupBy(tables.spellMisc, "SpellID");
   const durationById = groupBy(tables.spellDuration, "ID");
   const generated = new Map<number, Consumable>();
+  const effectsOf = (id: number): Row[] =>
+    (effectLinksByItem.get(id) ?? []).flatMap((link) => effectById.get(num(link.ItemEffectID)) ?? []);
 
   for (const item of tables.item) {
     const id = num(item.ID);
@@ -354,8 +416,7 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
       continue;
     }
     const gains: Gains = { effects: {}, restore: {} };
-    const uses = (effectLinksByItem.get(id) ?? []).flatMap((link) => effectById.get(num(link.ItemEffectID)) ?? []);
-    for (const use of uses) {
+    for (const use of effectsOf(id)) {
       if (num(use.TriggerType) !== ON_USE_TRIGGER) {
         continue;
       }
@@ -371,11 +432,11 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
     }
   }
 
-  const crafts = craftsByItem(tables);
+  const crafts = craftsByItem(tables, learnSkillBySpell(tables, sparseById, effectsOf));
   const catalog = [...applyOverrides(generated, sparseById, overrides).values()];
   for (const consumable of catalog) {
-    const craft = crafts.get(consumable.id);
-    if (craft && !consumable.craft) consumable.craft = craft;
+    const found = crafts.get(consumable.id);
+    if (found && !consumable.crafts) consumable.crafts = found;
   }
   return catalog.sort((a, b) => a.id - b.id);
 }

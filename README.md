@@ -1,31 +1,71 @@
 # Elixira
 
-Addon de World of Warcraft (WoW Forever) que recomienda los consumibles adecuados según tu nivel, clase y profesión, para maximizar tus estadísticas durante toda la progresión del personaje.
+A World of Warcraft addon for **WoW Forever** that recommends the right consumables for your level, class, spec and professions, so you keep your stats as high as possible while you level.
 
-- Recomendaciones por nivel, clase y profesión del jugador.
-- Prioridades de estadísticas basadas en Icy Veins.
-- Localizado para todas las regiones donde se juega WoW.
-- Se distribuirá en CurseForge.
+## Features
 
-## Especificación
+- **One recommendation per slot.** You get the best health potion, mana potion, elixir of each kind, flask, food, bandage and weapon buff you can use right now.
+- **Tooltips.** Item tooltips get one extra line: recommended, outclassed (and by what), not useful for your spec, or not usable. Nothing in the original tooltip is replaced.
+- **Professions.** If one of your professions makes the recommended item, Elixira says so. When you know the recipe it also lists the materials missing from your bags. When you don't know it yet, it tells you the recipe is available for your skill.
+- **Level-up notice.** When you level up, a chat message lists any new recommendations. Nothing is printed if there are none.
+- **Panel and minimap icon.** The panel shows the full list with level, how many you carry and crafting status.
+- **Spec-aware.** Your spec is detected from your talents, including dual spec. You can also set it by hand.
+- **Localized.** English and Spanish (Spain and Latin America) for now. Other languages fall back to English.
 
-La especificación funcional del addon está en: https://claude.ai/artifact/TzcM7S6dQxKYLvTZJ88a57
+## Usage
 
-## Desarrollo
+| Command | What it does |
+|---|---|
+| `/elixira` or `/elx` | Open or close the panel |
+| `/elx list` | Print your recommendations in chat |
+| `/elx config` | Open the settings |
+| `/elx spec <name>` | Use a spec by hand, for example `/elx spec frost` |
+| `/elx spec auto` | Detect your spec from your talents again |
 
-Requiere Lua 5.1, [busted](https://lunarmodules.github.io/busted/) y [luacheck](https://github.com/lunarmodules/luacheck). En Ubuntu: `sudo apt-get install lua5.1 lua-busted lua-check`.
+Elixira can only read the recipes you know while a profession window is open. Open each crafting profession once so it can remember them.
+
+## Privacy and security
+
+- The addon makes no network requests. It saves only its own settings and the recipes your character knows, in `ElixiraDB`, per character.
+- Saved data is validated on load. A corrupted file falls back to the defaults instead of breaking the addon.
+- Stat weights are curated by hand, using Wowhead's WoW Forever stat priority guides as a manual reference. Nothing is scraped from Wowhead.
+
+## Development
+
+Requirements: Lua 5.1, [busted](https://lunarmodules.github.io/busted/) and [luacheck](https://github.com/lunarmodules/luacheck). On Ubuntu: `sudo apt-get install lua5.1 lua-busted lua-check`.
 
 ```sh
 busted
 luacheck .
 ```
 
-Plan del MVP: [docs/plan-mvp.md](docs/plan-mvp.md). Lenguaje del dominio y convenciones: [CONTEXT.md](CONTEXT.md).
+The code is split into `Domain/` (pure Lua, no game API), `Adapters/` (game API), `UI/` and `Data/`. See [CONTEXT.md](CONTEXT.md) for the domain language and conventions, and [docs/plan-mvp.md](docs/plan-mvp.md) for the MVP plan (in Spanish).
 
-## Estado
+To try the addon in game without packaging, put LibStub, CallbackHandler-1.0, LibDataBroker-1.1 and LibDBIcon-1.0 in `Libs/`. They are not committed. Without them the addon still works, just without the minimap icon. The in-game test list is in [docs/checklist-juego.md](docs/checklist-juego.md).
 
-En desarrollo, previo al MVP.
+### Consumable data
 
-## Licencia
+`Data/Consumables.lua` is generated from the game client's DB2 tables, published by [wago.tools](https://wago.tools), using the TypeScript generator in [`tools/generate-data`](tools/generate-data). Do not edit it by hand. Manual fixes go in `tools/generate-data/overrides.json`.
+
+To regenerate it, run the **Generate consumable data** workflow from the Actions tab with the client build number, for example `1.60.1.70959`. It opens a pull request with the new file.
+
+Generator tests:
+
+```sh
+cd tools/generate-data
+npm ci
+npm test
+npm run typecheck
+```
+
+### Releasing
+
+Pushing a tag like `v1.0.0` runs `.github/workflows/release.yml`. It lints and tests the addon, then packages it with the [BigWigsMods packager](https://github.com/BigWigsMods/packager) and creates a GitHub release. It also uploads to CurseForge when the `CF_API_KEY` repository secret and the `## X-Curse-Project-ID` line in `Elixira.toc` are set.
+
+## Status
+
+In development. The MVP is almost complete.
+
+## License
 
 [MIT](LICENSE)

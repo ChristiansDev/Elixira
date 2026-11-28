@@ -44,12 +44,12 @@ describe("Crafting", function()
 
   it("si la habilidad alcanza la receta pero no la conoce, está disponible para su nivel", function()
     local status = Crafting.status(ELIXIR, warrior({ alchemy = 50 }), { alchemy = {} }, {})
-    assert.are.same({ kind = "availableForSkill" }, status)
+    assert.are.same({ kind = "availableForSkill", profession = "alchemy" }, status)
   end)
 
   it("si nunca abrió la ventana de la profesión, se trata como receta no conocida", function()
     local status = Crafting.status(ELIXIR, warrior({ alchemy = 75 }), {}, {})
-    assert.are.same({ kind = "availableForSkill" }, status)
+    assert.are.same({ kind = "availableForSkill", profession = "alchemy" }, status)
   end)
 
   it("con habilidad insuficiente y sin la receta no dice nada", function()

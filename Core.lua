@@ -1,9 +1,121 @@
-local _, ns = ...
+local addonName, ns = ...
 
----Atiende los comandos /elixira y /elx.
+local INVALIDATING_EVENTS = {
+  "PLAYER_ENTERING_WORLD",
+  "CHARACTER_POINTS_CHANGED",
+  "SKILL_LINES_CHANGED",
+  "BAG_UPDATE_DELAYED",
+}
+local OPTIONAL_EVENTS = { "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_TALENT_UPDATE" }
+
+local session
+
+---Devuelve el nombre de un objeto, o un texto provisional mientras el cliente lo carga (RF8).
+---Al llegar el nombre se vacía la caché para que el siguiente tooltip ya lo muestre.
+---@param itemId number
+---@return string
+local function itemName(itemId)
+  local name = ns.Items.cachedName(itemId)
+  if name then
+    return name
+  end
+  ns.Items.load(itemId, function()
+    session.invalidate()
+  end)
+  return ns.L.ITEM_FALLBACK:format(itemId)
+end
+
+---Imprime varias líneas en el chat.
+---@param lines string[]
+local function printLines(lines)
+  for _, line in ipairs(lines) do
+    print(line)
+  end
+end
+
+---Crea la sesión con los datos del juego y los ajustes guardados.
+---@return ElixiraSession
+local function newSession()
+  return ns.Session.new({
+    catalog = ns.Consumables,
+    weights = ns.StatWeights,
+    profile = function()
+      return ns.Character.profile({ forcedSpec = ElixiraDB.forcedSpec })
+    end,
+    inventory = ns.Inventory.counts,
+    recipes = function()
+      return ElixiraDB.recipes
+    end,
+    names = { item = itemName, profession = ns.Professions.localizedName },
+  })
+end
+
+---Prepara el addon cuando el cliente carga sus SavedVariables.
+local function onAddonLoaded()
+  ElixiraDB = ns.Settings.sanitize(ElixiraDB)
+  session = newSession()
+  ns.Tooltip.install(function(itemId)
+    return session.linesFor(itemId)
+  end, function()
+    return ElixiraDB.tooltip
+  end)
+end
+
+local handlers = {
+  ADDON_LOADED = function(name)
+    if name == addonName then
+      onAddonLoaded()
+    end
+  end,
+  PLAYER_LEVEL_UP = function(newLevel)
+    if ElixiraDB.notifier then
+      printLines(session.upgradeLines(newLevel))
+    end
+    session.invalidate()
+  end,
+  TRADE_SKILL_SHOW = function()
+    ns.Professions.scanTradeSkill(ElixiraDB.recipes)
+    session.invalidate()
+  end,
+  CRAFT_SHOW = function()
+    ns.Professions.scanCraft(ElixiraDB.recipes)
+    session.invalidate()
+  end,
+}
+
+---Reparte los eventos del cliente; los que no tienen manejador propio solo vacían la caché.
+---@param _ table Marco que recibe el evento.
+---@param event string
+---@param ... any Argumentos del evento.
+local function onEvent(_, event, ...)
+  local handler = handlers[event]
+  if handler then
+    handler(...)
+  elseif session then
+    session.invalidate()
+  end
+end
+
+---Atiende los comandos /elixira y /elx: muestra las recomendaciones actuales en el chat.
 ---@param _ string Texto escrito tras el comando; aún no se usa.
 function ns.onSlashCommand(_)
-  print(ns.L.SLASH_HELP)
+  if session then
+    printLines(session.summaryLines())
+  else
+    print(ns.L.SLASH_HELP)
+  end
+end
+
+local frame = CreateFrame("Frame")
+frame:SetScript("OnEvent", onEvent)
+for event in pairs(handlers) do
+  frame:RegisterEvent(event)
+end
+for _, event in ipairs(INVALIDATING_EVENTS) do
+  frame:RegisterEvent(event)
+end
+for _, event in ipairs(OPTIONAL_EVENTS) do
+  pcall(frame.RegisterEvent, frame, event)
 end
 
 SLASH_ELIXIRA1 = "/elixira"

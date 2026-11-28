@@ -23,6 +23,14 @@ local function keysByLocalizedName()
   return keys
 end
 
+---Devuelve el nombre traducido de una profesión.
+---@param key string Clave de profesión, por ejemplo "alchemy".
+---@return string name El nombre del cliente, o la propia clave si no se conoce.
+function Professions.localizedName(key)
+  local spellId = Professions.SPELLS[key]
+  return (spellId and GetSpellInfo(spellId)) or key
+end
+
 ---Lee el nivel de habilidad de las profesiones que fabrican consumibles.
 ---@return table<string, number> skills Nivel por clave de profesión.
 function Professions.skills()

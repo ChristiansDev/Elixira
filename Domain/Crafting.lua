@@ -12,6 +12,7 @@ local _, ns = ...
 ---@class ElixiraCraftStatus
 ---@field kind "canCraft"|"availableForSkill"
 ---@field missing ElixiraReagent[]|nil Materiales que faltan en las bolsas, solo si kind es "canCraft".
+---@field profession string|nil Profesión que alcanza la receta, solo si kind es "availableForSkill".
 
 local Crafting = {}
 
@@ -52,7 +53,7 @@ function Crafting.status(consumable, profile, knownRecipes, inventory)
     return { kind = "canCraft", missing = missingReagents(craft.reagents, inventory) }
   end
   if skill >= craft.skill then
-    return { kind = "availableForSkill" }
+    return { kind = "availableForSkill", profession = craft.profession }
   end
   return nil
 end

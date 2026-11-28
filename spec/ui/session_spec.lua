@@ -1,0 +1,84 @@
+local loader = require("spec.support.loader")
+local catalog = require("spec.fixtures.catalog")
+local weights = require("spec.fixtures.weights")
+
+local FILES = {
+  "Locales/enUS.lua", "Domain/Profile.lua", "Domain/Catalog.lua", "Domain/Recommender.lua", "Domain/Crafting.lua",
+  "UI/Format.lua", "UI/Session.lua",
+}
+
+describe("Session", function()
+  local ns, profileCalls, level, recipes, inventory
+
+  before_each(function()
+    ns = loader.loadFiles(FILES, { GetLocale = function() return "enUS" end })
+    profileCalls, level, recipes, inventory = 0, 20, {}, {}
+  end)
+
+  ---Crea una sesión de mago con un catálogo que incluye un elixir fabricable.
+  ---@return table
+  local function newSession()
+    local items = { unpack(catalog) }
+    items[#items + 1] = {
+      id = 1030, category = "elixir", group = "intellect", minLevel = 20, effects = { intellect = 9 },
+      craft = { profession = "alchemy", skill = 100, reagents = { { id = 765, count = 2 } } },
+    }
+    return ns.Session.new({
+      catalog = items,
+      weights = weights,
+      profile = function()
+        profileCalls = profileCalls + 1
+        return ns.Profile.new({ class = "MAGE", level = level, faction = "Horde", professions = { alchemy = 120 } })
+      end,
+      inventory = function()
+        return inventory
+      end,
+      recipes = function()
+        return recipes
+      end,
+      names = {
+        item = function(id)
+          return "#" .. id
+        end,
+        profession = function(key)
+          return key
+        end,
+      },
+    })
+  end
+
+  it("RNF1: calcula el perfil una vez y reutiliza las líneas hasta invalidar", function()
+    local session = newSession()
+    local first = session.linesFor(1030)
+    assert.are.equal(first, session.linesFor(1030))
+    session.linesFor(2001)
+    assert.are.equal(1, profileCalls)
+    session.invalidate()
+    assert.are_not.equal(first, session.linesFor(1030))
+    assert.are.equal(2, profileCalls)
+  end)
+
+  it("un objeto que no es consumible no tiene líneas", function()
+    assert.are.same({}, newSession().linesFor(999999))
+  end)
+
+  it("RF9: la línea de fabricación solo acompaña a la recomendación", function()
+    recipes = { alchemy = { [1030] = true } }
+    inventory = { [765] = 1 }
+    local session = newSession()
+    local texts = {}
+    for index, line in ipairs(session.linesFor(1030)) do
+      texts[index] = line.text
+    end
+    assert.are.same({ "Elixira: recommended for you", "You can craft it", "Missing: 1x #765" }, texts)
+  end)
+
+  it("RF6: compara el nivel anterior con el nuevo", function()
+    level = 24
+    local lines = newSession().upgradeLines(24)
+    assert.are.same({}, lines)
+    level = 20
+    local expected = { "Elixira: new recommendations at level 20:", "  #1030", "  #3010" }
+    assert.are.same(expected, newSession().upgradeLines(20))
+  end)
+end)

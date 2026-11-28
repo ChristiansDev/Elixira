@@ -1,0 +1,83 @@
+local loader = require("spec.support.loader")
+
+local FILES = { "Domain/Profile.lua", "Adapters/Professions.lua", "Adapters/Character.lua" }
+
+---Crea una API simulada de un personaje con talentos por grupo.
+---@param options table class, level, faction, groups (puntos por árbol y grupo), activeGroup y legacyTalentInfo.
+---@return table api
+local function characterApi(options)
+  return {
+    UnitClass = function()
+      return "Localized", options.class
+    end,
+    UnitLevel = function()
+      return options.level
+    end,
+    UnitFactionGroup = function()
+      return options.faction
+    end,
+    GetActiveTalentGroup = options.activeGroup and function()
+      return options.activeGroup
+    end or nil,
+    GetNumTalentTabs = function()
+      return 3
+    end,
+    GetTalentTabInfo = function(tab, _, _, group)
+      local points = options.groups[group or 1][tab]
+      if options.legacyTalentInfo then
+        return "Tab" .. tab, "icon", points, "file"
+      end
+      return 100 + tab, "Tab" .. tab, "description", "icon", points, "background", 0, true
+    end,
+    GetNumSkillLines = function()
+      return 0
+    end,
+    GetSpellInfo = function()
+      return nil
+    end,
+  }
+end
+
+describe("Character", function()
+  it("RF1: un guerrero nivel 24 con 15 puntos en Armas es Guerrero / Armas / 24", function()
+    local api = characterApi({ class = "WARRIOR", level = 24, faction = "Horde", groups = { { 15, 0, 0 } } })
+    local profile = loader.loadFiles(FILES, api).Character.profile()
+    assert.are.equal("WARRIOR", profile.class)
+    assert.are.equal("arms", profile.spec)
+    assert.are.equal(24, profile.level)
+    assert.are.equal("Horde", profile.faction)
+  end)
+
+  it("lee los talentos del grupo activo de la especialización dual", function()
+    local api = characterApi({
+      class = "PRIEST", level = 45, faction = "Alliance", activeGroup = 2, groups = { { 0, 0, 31 }, { 21, 10, 0 } },
+    })
+    assert.are.equal("discipline", loader.loadFiles(FILES, api).Character.profile().spec)
+  end)
+
+  it("acepta la firma antigua de GetTalentTabInfo y talentos repartidos", function()
+    local api = characterApi({
+      class = "MAGE", level = 40, faction = "Alliance", legacyTalentInfo = true, groups = { { 5, 10, 21 } },
+    })
+    assert.are.equal("frost", loader.loadFiles(FILES, api).Character.profile().spec)
+  end)
+
+  it("usa la especialización elegida a mano", function()
+    local api = characterApi({ class = "WARRIOR", level = 40, faction = "Horde", groups = { { 31, 0, 0 } } })
+    local profile = loader.loadFiles(FILES, api).Character.profile({ forcedSpec = "protection" })
+    assert.are.equal("protection", profile.spec)
+  end)
+
+  it("ignora una especialización elegida que no existe para la clase", function()
+    local api = characterApi({ class = "WARRIOR", level = 40, faction = "Horde", groups = { { 31, 0, 0 } } })
+    local profile = loader.loadFiles(FILES, api).Character.profile({ forcedSpec = "frost" })
+    assert.are.equal("arms", profile.spec)
+  end)
+
+  it("un personaje neutral (pandaren o similar) no tiene facción de bando", function()
+    local api = characterApi({ class = "WARRIOR", level = 5, faction = "Neutral", groups = { { 0, 0, 0 } } })
+    local profile = loader.loadFiles(FILES, api).Character.profile()
+    assert.is_nil(profile.faction)
+    assert.is_nil(profile.spec)
+  end)
+end)

@@ -20,4 +20,9 @@ Domain\Profile.lua
 Domain\Catalog.lua
 Domain\Recommender.lua
 
+Adapters\Professions.lua
+Adapters\Character.lua
+Adapters\Inventory.lua
+Adapters\Items.lua
+
 Core.lua

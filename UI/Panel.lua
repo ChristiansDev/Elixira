@@ -66,7 +66,7 @@ local function render(rows)
   for index, data in ipairs(rows) do
     local row = rowFrames[index] or createRow(panel, index)
     rowFrames[index] = row
-    row.icon:SetTexture(GetItemIcon(data.itemId) or QUESTION_ICON)
+    row.icon:SetTexture(ns.Items.icon(data.itemId) or QUESTION_ICON)
     row.name:SetText(data.name)
     row.detail:SetText(data.level .. "  ·  " .. data.owned)
     row.craft:SetText(data.craft)

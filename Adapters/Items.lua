@@ -36,4 +36,14 @@ function Items.cachedName(itemId)
   return info and info.name
 end
 
+---Devuelve el icono de un objeto con la API que tenga el cliente.
+---@param itemId number
+---@return number|string|nil icon Id o ruta de la textura, o nil si el cliente no la conoce.
+function Items.icon(itemId)
+  if C_Item and C_Item.GetItemIconByID then
+    return C_Item.GetItemIconByID(itemId)
+  end
+  return GetItemIcon and GetItemIcon(itemId) or nil
+end
+
 ns.Items = Items

@@ -73,5 +73,36 @@ describe("Profile", function()
     assert.is_false(Profile.isSpecOf("MAGE", nil))
     assert.is_false(Profile.isSpecOf("UNKNOWN", "frost"))
   end)
-end)
 
+  describe("tabsFromPositions", function()
+    local KEYS = { "holy", "protection", "retribution" }
+
+    it("reparte los nodos en tantas franjas horizontales como árboles y suma sus puntos", function()
+      local tabs = Profile.tabsFromPositions(KEYS, {
+        { posX = 1000, ranks = 3 },
+        { posX = 4000, ranks = 0 },
+        { posX = 5500, ranks = 2 },
+        { posX = 10000, ranks = 4 },
+        { posX = 9700, ranks = 1 },
+      })
+      assert.are.same({
+        { key = "holy", points = 3 },
+        { key = "protection", points = 2 },
+        { key = "retribution", points = 5 },
+      }, tabs)
+    end)
+
+    it("sin nodos o sin claves devuelve una lista vacía", function()
+      assert.are.same({}, Profile.tabsFromPositions(KEYS, {}))
+      assert.are.same({}, Profile.tabsFromPositions({}, { { posX = 1, ranks = 1 } }))
+    end)
+
+    it("si todos los nodos están en la misma columna, van al primer árbol", function()
+      assert.are.same({
+        { key = "holy", points = 2 },
+        { key = "protection", points = 0 },
+        { key = "retribution", points = 0 },
+      }, Profile.tabsFromPositions(KEYS, { { posX = 500, ranks = 2 } }))
+    end)
+  end)
+end)

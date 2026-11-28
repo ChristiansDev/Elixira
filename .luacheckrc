@@ -10,12 +10,12 @@ globals = {
 }
 
 read_globals = {
+  "C_ClassTalents",
   "C_Container",
   "C_Item",
   "C_Spell",
-  "C_SpecializationInfo",
   "C_TradeSkillUI",
-  "GetNumSpecializations",
+  "C_Traits",
   "GetProfessions",
   "GetProfessionInfo",
   "CreateFrame",

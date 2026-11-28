@@ -90,45 +90,79 @@ describe("Character", function()
     assert.is_nil(profile.spec)
   end)
 
-  describe("con la API moderna de especializaciones de WoW Forever", function()
-    ---Crea una API simulada sin árboles de Classic y con C_SpecializationInfo.
+  describe("con el árbol de talentos de C_Traits de WoW Forever", function()
+    ---Crea una API simulada sin árboles de Classic y con los talentos en un único árbol de C_Traits.
+    ---Los tres árboles de la clase están uno al lado del otro: la posición horizontal dice a cuál pertenece cada nodo.
     ---@param class string
-    ---@param index number|nil Especialización activa que devuelve el cliente.
-    ---@param count number|nil Especializaciones de la clase.
+    ---@param nodes table[] Nodos { posX, ranks }.
+    ---@param configId number|nil Configuración activa; nil si el cliente aún no la tiene.
     ---@return table api
-    local function modernApi(class, index, count)
-      local api = characterApi({ class = class, level = 20, faction = "Horde", groups = { { 0, 0, 0 } } })
+    local function traitsApi(class, nodes, configId)
+      local api = characterApi({ class = class, level = 45, faction = "Horde", groups = { { 0, 0, 0 } } })
       api.GetNumTalentTabs = nil
       api.GetTalentTabInfo = nil
-      api.GetNumSpecializations = function()
-        return count or 3
-      end
-      api.C_SpecializationInfo = {
-        GetSpecialization = function()
-          return index
+      api.C_ClassTalents = {
+        GetActiveConfigID = function()
+          return configId
+        end,
+      }
+      api.C_Traits = {
+        GetConfigInfo = function(id)
+          assert.are.equal(configId, id)
+          return { ID = id, treeIDs = { 77 } }
+        end,
+        GetTreeNodes = function(treeId)
+          assert.are.equal(77, treeId)
+          local ids = {}
+          for index in ipairs(nodes) do
+            ids[index] = 1000 + index
+          end
+          return ids
+        end,
+        GetNodeInfo = function(_, nodeId)
+          local node = nodes[nodeId - 1000]
+          return { ID = nodeId, posX = node.posX, posY = 100, ranksPurchased = node.ranks }
         end,
       }
       return api
     end
 
-    it("usa la especialización activa del cliente", function()
-      local profile = loader.loadFiles(FILES, modernApi("MAGE", 3)).Character.profile()
-      assert.are.equal("frost", profile.spec)
+    local PALADIN_TREE = {
+      { posX = 1620, ranks = 0 },
+      { posX = 2220, ranks = 5 },
+      { posX = 3420, ranks = 0 },
+      { posX = 5400, ranks = 0 },
+      { posX = 7200, ranks = 0 },
+      { posX = 9080, ranks = 2 },
+      { posX = 9680, ranks = 14 },
+      { posX = 10280, ranks = 12 },
+      { posX = 10880, ranks = 6 },
+    }
+
+    it("un paladín con la mayoría de puntos en el árbol derecho es Reprensión", function()
+      local profile = loader.loadFiles(FILES, traitsApi("PALADIN", PALADIN_TREE, 5)).Character.profile()
+      assert.are.equal("retribution", profile.spec)
     end)
 
-    it("sin especialización elegida queda sin detectar", function()
-      assert.is_nil(loader.loadFiles(FILES, modernApi("MAGE", nil)).Character.profile().spec)
-      assert.is_nil(loader.loadFiles(FILES, modernApi("MAGE", 5)).Character.profile().spec)
+    it("reparte los puntos por árbol según la posición del nodo", function()
+      local tabs = loader.loadFiles(FILES, traitsApi("PALADIN", PALADIN_TREE, 5)).Character.talentTabs("PALADIN")
+      assert.are.same({
+        { key = "holy", points = 5 },
+        { key = "protection", points = 0 },
+        { key = "retribution", points = 34 },
+      }, tabs)
     end)
 
-    it("con cuatro especializaciones de druida, guardián cuenta como feral", function()
-      assert.are.equal("feral", loader.loadFiles(FILES, modernApi("DRUID", 3, 4)).Character.profile().spec)
-      assert.are.equal("restoration", loader.loadFiles(FILES, modernApi("DRUID", 4, 4)).Character.profile().spec)
+    it("sin configuración activa o sin puntos queda sin detectar", function()
+      assert.is_nil(loader.loadFiles(FILES, traitsApi("PALADIN", PALADIN_TREE, nil)).Character.profile().spec)
+      local empty = { { posX = 100, ranks = 0 }, { posX = 9000, ranks = 0 } }
+      assert.is_nil(loader.loadFiles(FILES, traitsApi("PALADIN", empty, 5)).Character.profile().spec)
     end)
 
-    it("la especialización elegida a mano manda sobre la del cliente", function()
-      local profile = loader.loadFiles(FILES, modernApi("MAGE", 3)).Character.profile({ forcedSpec = "fire" })
-      assert.are.equal("fire", profile.spec)
+    it("la especialización elegida a mano manda sobre los talentos", function()
+      local api = traitsApi("PALADIN", PALADIN_TREE, 5)
+      local profile = loader.loadFiles(FILES, api).Character.profile({ forcedSpec = "holy" })
+      assert.are.equal("holy", profile.spec)
     end)
   end)
 end)

@@ -29,6 +29,14 @@ const AURA = {
 const MANA_POWER_TYPE = 0;
 const REGEN_INTERVAL_MS = 5000;
 const ALL_MAGIC_SCHOOLS = 126;
+const POWER_BY_SCHOOL: Record<number, string> = {
+  2: "holyPower",
+  4: "firePower",
+  8: "naturePower",
+  16: "frostPower",
+  32: "shadowPower",
+  64: "arcanePower",
+};
 const ARMOR_SCHOOL = 1;
 const STAT_BY_INDEX = ["strength", "agility", "stamina", "intellect", "spirit"] as const;
 
@@ -146,6 +154,8 @@ function applyEffect(row: Row, category: Category, duration: number, gains: Gain
     add(gains.effects, "attackPower", amount);
   } else if (aura === AURA.modDamageDone && misc === ALL_MAGIC_SCHOOLS) {
     add(gains.effects, "spellPower", amount);
+  } else if (aura === AURA.modDamageDone && POWER_BY_SCHOOL[misc]) {
+    add(gains.effects, POWER_BY_SCHOOL[misc], amount);
   } else if (aura === AURA.modHealingDone) {
     add(gains.effects, "healingPower", amount);
   } else if (aura === AURA.modPowerRegen && misc === MANA_POWER_TYPE && category === "food") {

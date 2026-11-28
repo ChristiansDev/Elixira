@@ -88,6 +88,28 @@ describe("Data/StatWeights.lua", function()
     end
   end)
 
+  it("las especializaciones que hacen daño con una escuela de magia valoran el elixir de esa escuela", function()
+    local expected = {
+      { "PALADIN", "protection", "holyPower" },
+      { "PALADIN", "retribution", "holyPower" },
+      { "PRIEST", "shadow", "shadowPower" },
+      { "SHAMAN", "elemental", "naturePower" },
+      { "MAGE", "arcane", "arcanePower" },
+      { "MAGE", "fire", "firePower" },
+      { "MAGE", "frost", "frostPower" },
+      { "WARLOCK", "affliction", "shadowPower" },
+      { "WARLOCK", "demonology", "shadowPower" },
+      { "WARLOCK", "destruction", "shadowPower" },
+      { "DRUID", "balance", "arcanePower" },
+      { "DRUID", "balance", "naturePower" },
+    }
+    for _, case in ipairs(expected) do
+      local class, spec, stat = case[1], case[2], case[3]
+      assert.is_true((statWeights[class][spec][stat] or 0) > 0, class .. "." .. spec .. "." .. stat)
+    end
+    assert.is_nil(statWeights.PALADIN.holy.holyPower)
+  end)
+
   it("solo usa estadísticas conocidas con pesos entre 0 y 1", function()
     for class, specs in pairs(statWeights) do
       for spec, weights in pairs(specs) do

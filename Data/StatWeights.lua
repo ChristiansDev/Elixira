@@ -6,6 +6,7 @@ ns.StatWeightsMeta = {
   sourceUrl = "https://www.wowhead.com/forever/guide/classes/<clase>/<spec>/stat-priority-pve-<rol>",
   reviewed = "2026-11-28",
   scale = "Peso por punto de estadística, de 0 a 1. Solo compara consumibles del mismo slot. health = stamina / 10.",
+  schools = "holyPower, firePower, etc. pesan como spellPower en la escuela principal y menos en las demás.",
   leveling = "Perfil de subida: la especialización de daño más usada al subir, con más aguante.",
 }
 
@@ -27,6 +28,7 @@ ns.StatWeights = {
   PALADIN = {
     holy = { healingPower = 1.0, intellect = 0.8, mp5 = 0.6, spirit = 0.5, stamina = 0.2, health = 0.02 },
     protection = {
+      holyPower = 0.8,
       stamina = 1.0,
       spellPower = 0.8,
       armor = 0.05,
@@ -36,6 +38,7 @@ ns.StatWeights = {
       health = 0.1,
     },
     retribution = {
+      holyPower = 0.79,
       strength = 1.0,
       spellPower = 0.79,
       agility = 0.79,
@@ -46,6 +49,7 @@ ns.StatWeights = {
       health = 0.02,
     },
     leveling = {
+      holyPower = 0.7,
       strength = 1.0,
       spellPower = 0.7,
       agility = 0.7,
@@ -119,11 +123,29 @@ ns.StatWeights = {
       health = 0.02,
     },
     holy = { healingPower = 1.0, intellect = 0.8, mp5 = 0.7, spirit = 0.5, stamina = 0.2, health = 0.02 },
-    shadow = { spellPower = 1.0, intellect = 0.5, spirit = 0.4, mp5 = 0.4, stamina = 0.2, health = 0.02 },
-    leveling = { spellPower = 1.0, spirit = 0.6, intellect = 0.5, mp5 = 0.4, stamina = 0.4, health = 0.04 },
+    shadow = {
+      spellPower = 1.0,
+      intellect = 0.5,
+      spirit = 0.4,
+      mp5 = 0.4,
+      stamina = 0.2,
+      health = 0.02,
+      shadowPower = 1.0,
+    },
+    leveling = {
+      spellPower = 1.0,
+      spirit = 0.6,
+      intellect = 0.5,
+      mp5 = 0.4,
+      stamina = 0.4,
+      health = 0.04,
+      shadowPower = 1.0,
+    },
   },
   SHAMAN = {
     elemental = {
+      naturePower = 1.0,
+      firePower = 0.4,
       spellPower = 1.0,
       intellect = 0.5,
       spirit = 0.4,
@@ -133,6 +155,7 @@ ns.StatWeights = {
       health = 0.02,
     },
     enhancement = {
+      naturePower = 0.4,
       strength = 1.0,
       intellect = 0.8,
       agility = 0.6,
@@ -145,6 +168,7 @@ ns.StatWeights = {
     },
     restoration = { healingPower = 1.0, intellect = 0.7, spirit = 0.6, mp5 = 0.6, stamina = 0.2, health = 0.02 },
     leveling = {
+      naturePower = 0.4,
       strength = 1.0,
       intellect = 0.8,
       agility = 0.6,
@@ -156,19 +180,69 @@ ns.StatWeights = {
     },
   },
   MAGE = {
-    arcane = { spellPower = 1.0, intellect = 0.7, spirit = 0.5, mp5 = 0.4, stamina = 0.2, health = 0.02 },
-    fire = { spellPower = 1.0, intellect = 0.5, spirit = 0.4, mp5 = 0.4, stamina = 0.2, health = 0.02 },
-    frost = { spellPower = 1.0, intellect = 0.5, spirit = 0.4, mp5 = 0.4, stamina = 0.2, health = 0.02 },
-    leveling = { spellPower = 1.0, intellect = 0.6, spirit = 0.5, mp5 = 0.4, stamina = 0.4, health = 0.04 },
+    arcane = {
+      spellPower = 1.0,
+      intellect = 0.7,
+      spirit = 0.5,
+      mp5 = 0.4,
+      stamina = 0.2,
+      health = 0.02,
+      arcanePower = 1.0,
+    },
+    fire = {
+      spellPower = 1.0,
+      intellect = 0.5,
+      spirit = 0.4,
+      mp5 = 0.4,
+      stamina = 0.2,
+      health = 0.02,
+      firePower = 1.0,
+    },
+    frost = {
+      spellPower = 1.0,
+      intellect = 0.5,
+      spirit = 0.4,
+      mp5 = 0.4,
+      stamina = 0.2,
+      health = 0.02,
+      frostPower = 1.0,
+    },
+    leveling = {
+      spellPower = 1.0,
+      intellect = 0.6,
+      spirit = 0.5,
+      mp5 = 0.4,
+      stamina = 0.4,
+      health = 0.04,
+      frostPower = 1.0,
+      firePower = 0.5,
+    },
   },
   WARLOCK = {
-    affliction = { spellPower = 1.0, intellect = 0.45, spirit = 0.4, stamina = 0.2, health = 0.02 },
-    demonology = { spellPower = 1.0, intellect = 0.45, spirit = 0.4, stamina = 0.2, health = 0.02 },
-    destruction = { spellPower = 1.0, intellect = 0.45, spirit = 0.4, stamina = 0.2, health = 0.02 },
-    leveling = { spellPower = 1.0, stamina = 0.5, intellect = 0.4, spirit = 0.4, health = 0.05 },
+    affliction = { spellPower = 1.0, intellect = 0.45, spirit = 0.4, stamina = 0.2, health = 0.02, shadowPower = 1.0 },
+    demonology = { spellPower = 1.0, intellect = 0.45, spirit = 0.4, stamina = 0.2, health = 0.02, shadowPower = 1.0 },
+    destruction = {
+      spellPower = 1.0,
+      intellect = 0.45,
+      spirit = 0.4,
+      stamina = 0.2,
+      health = 0.02,
+      shadowPower = 1.0,
+      firePower = 0.5,
+    },
+    leveling = { spellPower = 1.0, stamina = 0.5, intellect = 0.4, spirit = 0.4, health = 0.05, shadowPower = 1.0 },
   },
   DRUID = {
-    balance = { spellPower = 1.0, intellect = 0.5, spirit = 0.4, mp5 = 0.4, stamina = 0.2, health = 0.02 },
+    balance = {
+      spellPower = 1.0,
+      intellect = 0.5,
+      spirit = 0.4,
+      mp5 = 0.4,
+      stamina = 0.2,
+      health = 0.02,
+      arcanePower = 0.7,
+      naturePower = 0.5,
+    },
     feral = {
       agility = 1.0,
       strength = 1.0,
@@ -191,3 +265,4 @@ ns.StatWeights = {
     },
   },
 }
+

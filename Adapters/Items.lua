@@ -4,6 +4,7 @@ local _, ns = ...
 ---@field id number
 ---@field name string Nombre traducido por el cliente.
 ---@field icon number|string
+---@field link string|nil Enlace del objeto para el chat o la subasta.
 
 local Items = {}
 
@@ -23,7 +24,7 @@ function Items.load(itemId, callback)
     return
   end
   item:ContinueOnItemLoad(function()
-    cache[itemId] = { id = itemId, name = item:GetItemName(), icon = item:GetItemIcon() }
+    cache[itemId] = { id = itemId, name = item:GetItemName(), icon = item:GetItemIcon(), link = item:GetItemLink() }
     callback(cache[itemId])
   end)
 end
@@ -34,6 +35,14 @@ end
 function Items.cachedName(itemId)
   local info = cache[itemId]
   return info and info.name
+end
+
+---Devuelve el enlace de un objeto si ya se cargó con Items.load.
+---@param itemId number
+---@return string|nil
+function Items.cachedLink(itemId)
+  local info = cache[itemId]
+  return info and info.link
 end
 
 ---Devuelve el icono de un objeto con la API que tenga el cliente.

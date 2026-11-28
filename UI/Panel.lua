@@ -14,6 +14,28 @@ local FRAME_NAME = addonName .. "Panel"
 local frame
 local rowFrames = {}
 
+---Muestra el tooltip del juego del objeto de la fila, con las líneas de Elixira incluidas.
+---@param row table
+local function showItemTooltip(row)
+  GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+  GameTooltip:SetItemByID(row.itemId)
+  GameTooltip:Show()
+end
+
+---Oculta el tooltip del juego al salir de la fila.
+local function hideItemTooltip()
+  GameTooltip:Hide()
+end
+
+---Pasa el clic al juego para que shift+clic enlace el objeto en el chat o lo busque en la subasta.
+---@param row table
+local function handleItemClick(row)
+  local link = ns.Items.cachedLink(row.itemId)
+  if link and HandleModifiedItemClick then
+    HandleModifiedItemClick(link)
+  end
+end
+
 ---Crea una fila del panel: icono, nombre, nivel, cantidad en bolsas y fabricación.
 ---@param parent table Marco del panel.
 ---@param index number Posición de la fila.
@@ -32,6 +54,10 @@ local function createRow(parent, index)
   row.craft = row:CreateFontString(nil, "OVERLAY", "GameFontGreenSmall")
   row.craft:SetPoint("RIGHT", row, "RIGHT", 0, 0)
   row.craft:SetJustifyH("RIGHT")
+  row:EnableMouse(true)
+  row:SetScript("OnEnter", showItemTooltip)
+  row:SetScript("OnLeave", hideItemTooltip)
+  row:SetScript("OnMouseUp", handleItemClick)
   return row
 end
 
@@ -66,6 +92,7 @@ local function render(rows)
   for index, data in ipairs(rows) do
     local row = rowFrames[index] or createRow(panel, index)
     rowFrames[index] = row
+    row.itemId = data.itemId
     row.icon:SetTexture(ns.Items.icon(data.itemId) or QUESTION_ICON)
     row.name:SetText(data.name)
     row.detail:SetText(data.level .. "  ·  " .. data.owned)

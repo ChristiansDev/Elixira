@@ -37,6 +37,7 @@ read_globals = {
   "GetTradeSkillInfo",
   "GetTradeSkillItemLink",
   "GetTradeSkillLine",
+  "HandleModifiedItemClick",
   "InCombatLockdown",
   "InterfaceOptions_AddCategory",
   "InterfaceOptionsFrame_OpenToCategory",

@@ -62,6 +62,7 @@ function M.new(overrides)
     ItemRefTooltip = newTooltip(),
     __printed = printed,
     __events = events,
+    __frames = frames,
   }
   ---Dispara un evento en todos los marcos creados, como hace el cliente.
   ---@param event string

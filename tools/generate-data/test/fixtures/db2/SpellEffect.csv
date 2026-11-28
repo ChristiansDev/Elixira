@@ -1,5 +1,5 @@
-ID,EffectIndex,Effect,EffectAura,EffectBasePoints,EffectMiscValue_0,EffectAuraPeriod,SpellID
-1,0,10,0,80,0,0,439
-2,0,6,29,4,0,0,2367
-3,0,53,0,0,0,0,2828
-4,0,6,20,6,0,3000,433
+ID,EffectAura,DifficultyID,EffectIndex,Effect,EffectAuraPeriod,EffectBasePointsF,EffectMiscValue_0,EffectMiscValue_1,SpellID
+1,0,0,0,10,0,80,0,0,439
+2,29,0,0,6,0,4,0,0,2367
+3,0,0,0,53,0,0,0,0,2828
+4,20,0,0,6,3000,6,0,0,433

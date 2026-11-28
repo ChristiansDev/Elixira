@@ -13,7 +13,7 @@ describe("generateFromDirectory", () => {
 
   it("falla con un mensaje claro si a una tabla le falta una columna", () => {
     expect(() => generateFromDirectory(`${fixtures}db2-broken`, `${fixtures}overrides.json`)).toThrow(
-      /ItemSparse.*RequiredLevel/,
+      /ItemSparse.*AllowableRace_0/,
     );
   });
 });

@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="Elixira logo" width="160"></p>
+
 # Elixira
 
 A World of Warcraft addon for **WoW Forever** that recommends the right consumables for your level, class, spec and professions, so you keep your stats as high as possible while you level.

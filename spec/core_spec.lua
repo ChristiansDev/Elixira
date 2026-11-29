@@ -202,4 +202,43 @@ describe("Core", function()
     assert.are.equal(1, refreshes)
     assert.are.equal(1, #timers)
   end)
+
+  it("RV1/RV5: valida ElixiraVendors al cargar y aprende los vendedores de recetas al abrir su ventana", function()
+    local refreshes = 0
+    local ns, env, api = loadWithCharacter({
+      ElixiraVendors = { vendors = { [7] = "roto" } },
+      UnitGUID = function() return "Creature-0-1-0-1-3956-0000AB" end,
+      UnitName = function() return "Merchant" end,
+      GetMerchantNumItems = function() return 1 end,
+      GetMerchantItemID = function() return 3396 end,
+    })
+    api.__fire("ADDON_LOADED", "Elixira")
+    assert.are.same({ version = 1, vendors = {} }, env.ElixiraVendors)
+    ns.Panel.refresh = function()
+      refreshes = refreshes + 1
+    end
+    for _, event in ipairs({ "MERCHANT_SHOW", "MERCHANT_UPDATE" }) do
+      assert.is_true(api.__events[event], "falta " .. event)
+    end
+    api.__fire("MERCHANT_SHOW")
+    assert.are.same({ [3396] = true }, env.ElixiraVendors.vendors[3956].recipes)
+    assert.are.equal(1, refreshes)
+    api.__fire("MERCHANT_UPDATE")
+    assert.are.equal(1, refreshes)
+  end)
+
+  it("RV9: /elx vendors abre el texto de exportación, o avisa si aún no hay vendedores", function()
+    local _, env, api = loadWithCharacter({
+      UIParent = {},
+      UISpecialFrames = {},
+      ElixiraVendors = { vendors = { [5] = { name = "Ann", faction = "Horde", recipes = { [3396] = true } } } },
+    })
+    api.__fire("ADDON_LOADED", "Elixira")
+    api.SlashCmdList.ELIXIRA("vendors")
+    assert.are.same({ "ElixiraExport" }, api.UISpecialFrames)
+    assert.are.equal(0, #api.__printed)
+    env.ElixiraVendors.vendors = {}
+    api.SlashCmdList.ELIXIRA("vendors")
+    assert.are.equal("Elixira: you haven't seen any recipe vendor yet.", api.__printed[1])
+  end)
 end)

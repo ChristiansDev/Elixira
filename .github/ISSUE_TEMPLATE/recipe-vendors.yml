@@ -1,0 +1,23 @@
+name: Recipe vendors
+description: Share the recipe vendors Elixira learned in your game so everyone gets them in the next release.
+title: "Recipe vendors"
+labels: ["recipe-vendors"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        In game, type `/elx vendors`, press Ctrl+C and paste the text below.
+        It only contains merchants (NPC id, name, faction, zone and coordinates) and the recipes they sell. Nothing about your character or account.
+  - type: textarea
+    id: export
+    attributes:
+      label: Export text
+      description: Starts with ELXV1:
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Elixira version
+      placeholder: "1.2.0"

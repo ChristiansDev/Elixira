@@ -20,6 +20,7 @@ local _, ns = ...
 ---@field skill number
 ---@field recipe number|nil
 ---@field reagents { id: number, count: number, owned: number }[] Materiales con lo que hay en las bolsas.
+---@field vendors table[]|nil Vendedores conocidos de la receta, si el jugador aún no la conoce (RV6).
 
 local Crafting = {}
 
@@ -47,7 +48,7 @@ end
 ---@param profession string
 ---@param itemId number
 ---@return boolean
-local function knows(knownRecipes, profession, itemId)
+function Crafting.knows(knownRecipes, profession, itemId)
   local known = knownRecipes[profession]
   return known ~= nil and known[itemId] == true
 end
@@ -64,7 +65,7 @@ function Crafting.status(consumable, profile, knownRecipes, inventory)
   local available
   for _, craft in ipairs(consumable.crafts or {}) do
     local skill = profile.professions[craft.profession]
-    if skill and knows(knownRecipes, craft.profession, consumable.id) then
+    if skill and Crafting.knows(knownRecipes, craft.profession, consumable.id) then
       return { kind = "canCraft", missing = missingReagents(craft.reagents, inventory) }
     end
     if skill and skill >= craft.skill and not available then

@@ -1,12 +1,12 @@
 local _, ns = ...
 
 ---@class ElixiraCommand
----@field action "toggle"|"list"|"config"|"spec"|"help"
+---@field action "toggle"|"list"|"config"|"spec"|"vendors"|"help"
 ---@field spec string|nil Especialización elegida; nil con "spec auto" para volver a la detección.
 
 local Commands = {}
 
-local SIMPLE = { list = true, config = true, help = true }
+local SIMPLE = { list = true, config = true, vendors = true, help = true }
 local MAX_SPEC_LENGTH = 32
 
 ---Interpreta el texto escrito tras /elixira o /elx.

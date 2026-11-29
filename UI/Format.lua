@@ -7,8 +7,11 @@ local _, ns = ...
 ---@class ElixiraNames
 ---@field item fun(itemId: number): string Nombre traducido del objeto.
 ---@field profession fun(key: string): string Nombre traducido de la profesión.
+---@field zone fun(mapId: number): string|nil Nombre traducido de la zona.
 
 local Format = {}
+
+local MAX_VENDORS = 3
 
 Format.COLORS = {
   good = { 0.25, 1, 0.25 },
@@ -138,10 +141,34 @@ function Format.summaryLines(recommendations, names)
   return itemList(ns.L.SUMMARY_HEADER, items, names)
 end
 
+---Escribe dónde se vende una receta: vendedor, zona y coordenadas si se conocen (RV6).
+---@param vendor { name: string, mapId: number|nil, x: number|nil, y: number|nil }
+---@param names ElixiraNames
+---@return string
+local function vendorText(vendor, names)
+  local L = ns.L
+  local zone = (vendor.mapId and names.zone(vendor.mapId)) or L.ZONE_UNKNOWN
+  if vendor.x and vendor.y then
+    return L.DETAIL_VENDOR_AT:format(vendor.name, zone, ("%.1f"):format(vendor.x), ("%.1f"):format(vendor.y))
+  end
+  return L.DETAIL_VENDOR:format(vendor.name, zone)
+end
+
+---Añade las líneas de los primeros vendedores conocidos de una receta.
+---@param lines ElixiraDetailLine[] Se modifica.
+---@param vendors table[]|nil
+---@param names ElixiraNames
+local function addVendorLines(lines, vendors, names)
+  for index = 1, math.min(#(vendors or {}), MAX_VENDORS) do
+    lines[#lines + 1] = { text = vendorText(vendors[index], names), color = "muted" }
+  end
+end
+
 ---@class ElixiraDetailLine: ElixiraLine
 ---@field itemId number|nil Objeto de la línea, para su tooltip y su enlace.
 
----Construye las líneas de detalle de fabricación: profesión, origen de la receta y materiales (tengo/necesito).
+---Construye las líneas de detalle de fabricación: profesión, origen de la receta con sus vendedores conocidos
+---y materiales (tengo/necesito).
 ---@param details ElixiraCraftDetail[]
 ---@param names ElixiraNames
 ---@return ElixiraDetailLine[] lines Una línea que lo dice si el consumible no se fabrica.
@@ -162,6 +189,7 @@ function Format.detailLines(details, names)
         color = "muted",
         itemId = detail.recipe,
       }
+      addVendorLines(lines, detail.vendors, names)
     else
       lines[#lines + 1] = { text = L.DETAIL_RECIPE_TRAINER, color = "muted" }
     end

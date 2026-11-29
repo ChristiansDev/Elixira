@@ -7,12 +7,14 @@ globals = {
   "SLASH_ELIXIRA2",
   "SlashCmdList",
   "ElixiraDB",
+  "ElixiraVendors",
 }
 
 read_globals = {
   "C_ClassTalents",
   "C_Container",
   "C_Item",
+  "C_Map",
   "C_Spell",
   "C_Timer",
   "C_TradeSkillUI",
@@ -28,6 +30,9 @@ read_globals = {
   "GetCraftItemLink",
   "GetItemIcon",
   "GetLocale",
+  "GetMerchantItemID",
+  "GetMerchantItemLink",
+  "GetMerchantNumItems",
   "GetNumCrafts",
   "GetNumSkillLines",
   "GetNumTalentTabs",
@@ -53,11 +58,17 @@ read_globals = {
   "UISpecialFrames",
   "UnitClass",
   "UnitFactionGroup",
+  "UnitGUID",
   "UnitLevel",
+  "UnitName",
 }
 
 files["spec/"] = {
   std = "+busted",
+}
+
+files["Data/RecipeVendors.lua"] = {
+  max_line_length = false,
 }
 
 files["Data/Consumables.lua"] = {

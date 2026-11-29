@@ -10,6 +10,9 @@ const OBS_MOD_HEALTH = 20;
 const OBS_MOD_POWER = 21;
 const CREATE_ITEM = 24;
 const MOD_POWER_REGEN = 85;
+const MOD_REGEN = 84;
+const PERIODIC_TRIGGER_SPELL = 23;
+const TRIGGER_SPELL = 64;
 const ALCHEMY = 171;
 const FIRST_AID = 129;
 
@@ -143,6 +146,54 @@ describe("buildCatalog", () => {
     expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
       { id: 159, category: "food", group: "mana", minLevel: 1, restore: { mana: 151 } },
       { id: 3825, category: "elixir", group: "mp5", minLevel: 40, effects: { mp5: 12 } },
+    ]);
+  });
+
+  it("una comida con regeneración de salud recupera salud durante su duración", () => {
+    const data = merge(consumable(4540, 5, 1, 433), {
+      spellEffect: [effect(433, APPLY_AURA, MOD_REGEN, 17, 0)],
+      spellMisc: [{ SpellID: "433", DurationIndex: "4" }],
+      spellDuration: [{ ID: "4", Duration: "18000" }],
+    });
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 4540, category: "food", group: "health", minLevel: 1, restore: { health: 61 } },
+    ]);
+  });
+
+  it("una comida de cocina suma las estadísticas del buff Bien alimentado que lanza", () => {
+    const data = merge(consumable(3220, 5, 15, 5006), consumable(13931, 5, 45, 18233), {
+      spellEffect: [
+        effect(5006, APPLY_AURA, MOD_REGEN, 17, 0),
+        { ...effect(5006, APPLY_AURA, PERIODIC_TRIGGER_SPELL, 0, 0, 10000), EffectTriggerSpell: "5007" },
+        effect(5007, APPLY_AURA, MOD_STAT, 6, 2),
+        effect(5007, APPLY_AURA, MOD_STAT, 6, 4),
+        effect(18233, APPLY_AURA, MOD_REGEN, 17, 0),
+        { ...effect(18233, TRIGGER_SPELL, 0, 0), EffectTriggerSpell: "18234" },
+        effect(18234, APPLY_AURA, MOD_POWER_REGEN, 8, 0),
+      ],
+      spellMisc: [
+        { SpellID: "5006", DurationIndex: "4" },
+        { SpellID: "5007", DurationIndex: "5" },
+        { SpellID: "18233", DurationIndex: "4" },
+        { SpellID: "18234", DurationIndex: "5" },
+      ],
+      spellDuration: [{ ID: "4", Duration: "18000" }, { ID: "5", Duration: "900000" }],
+    });
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 3220, category: "food", group: "wellFed", minLevel: 15, effects: { spirit: 6, stamina: 6 }, restore: { health: 61 } },
+      { id: 13931, category: "food", group: "wellFed", minLevel: 45, effects: { mp5: 8 }, restore: { health: 61 } },
+    ]);
+  });
+
+  it("un hechizo que se lanza a sí mismo no se recorre dos veces", () => {
+    const data = merge(consumable(500, 5, 1, 900), {
+      spellEffect: [
+        effect(900, APPLY_AURA, MOD_STAT, 2, 2),
+        { ...effect(900, TRIGGER_SPELL, 0, 0), EffectTriggerSpell: "900" },
+      ],
+    });
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 500, category: "food", group: "wellFed", minLevel: 1, effects: { stamina: 2 } },
     ]);
   });
 

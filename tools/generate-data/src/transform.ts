@@ -11,16 +11,18 @@ const ON_USE_TRIGGER = 0;
 const LEARN_SPELL_TRIGGER = 6;
 const RECIPE_CLASS_ID = 9;
 
-const EFFECT = { applyAura: 6, heal: 10, createItem: 24, energize: 30 } as const;
+const EFFECT = { applyAura: 6, heal: 10, createItem: 24, energize: 30, triggerSpell: 64 } as const;
 const AURA = {
   periodicHeal: 8,
   modDamageDone: 13,
   obsModHealth: 20,
   obsModPower: 21,
   modResistance: 22,
+  periodicTriggerSpell: 23,
   modResistanceForever: 674,
   periodicEnergize: 24,
   modStat: 29,
+  modRegen: 84,
   modIncreaseHealth: 34,
   modPowerRegen: 85,
   modAttackPower: 99,
@@ -123,11 +125,11 @@ function ticks(period: number, duration: number): number {
 /**
  * Traduce un efecto de hechizo DB2 a estadísticas o recuperación.
  * @param row Fila de SpellEffect.
- * @param category Categoría del objeto; en comida y bebida la regeneración de maná es recuperación, no mp5.
+ * @param eating true si el hechizo es el de comer o beber: su regeneración de salud y maná es recuperación, no mp5.
  * @param duration Duración del hechizo en milisegundos.
  * @param gains Acumulador de estadísticas y recuperación.
  */
-function applyEffect(row: Row, category: Category, duration: number, gains: Gains): void {
+function applyEffect(row: Row, eating: boolean, duration: number, gains: Gains): void {
   const effect = num(row.Effect);
   const aura = num(row.EffectAura);
   const amount = num(row.EffectBasePointsF);
@@ -158,7 +160,9 @@ function applyEffect(row: Row, category: Category, duration: number, gains: Gain
     add(gains.effects, POWER_BY_SCHOOL[misc], amount);
   } else if (aura === AURA.modHealingDone) {
     add(gains.effects, "healingPower", amount);
-  } else if (aura === AURA.modPowerRegen && misc === MANA_POWER_TYPE && category === "food") {
+  } else if (aura === AURA.modRegen && eating) {
+    add(gains.restore, "health", Math.floor((amount * duration) / REGEN_INTERVAL_MS));
+  } else if (aura === AURA.modPowerRegen && misc === MANA_POWER_TYPE && eating) {
     add(gains.restore, "mana", Math.floor((amount * duration) / REGEN_INTERVAL_MS));
   } else if (aura === AURA.modPowerRegen && misc === MANA_POWER_TYPE) {
     add(gains.effects, "mp5", amount);
@@ -167,6 +171,17 @@ function applyEffect(row: Row, category: Category, duration: number, gains: Gain
   } else if ((aura === AURA.modResistance || aura === AURA.modResistanceForever) && misc === ARMOR_SCHOOL) {
     add(gains.effects, "armor", amount);
   }
+}
+
+/**
+ * Indica qué hechizo lanza un efecto, como el buff Bien alimentado que lanza una comida de cocina.
+ * @param row Fila de SpellEffect.
+ * @returns Id del hechizo lanzado, o 0 si el efecto no lanza ninguno.
+ */
+function triggeredSpell(row: Row): number {
+  const launches = num(row.Effect) === EFFECT.triggerSpell
+    || (num(row.Effect) === EFFECT.applyAura && num(row.EffectAura) === AURA.periodicTriggerSpell);
+  return launches ? num(row.EffectTriggerSpell) : 0;
 }
 
 /**
@@ -451,6 +466,8 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
   const generated = new Map<number, Consumable>();
   const effectsOf = (id: number): Row[] =>
     (effectLinksByItem.get(id) ?? []).flatMap((link) => effectById.get(num(link.ItemEffectID)) ?? []);
+  const durationOf = (spell: number): number =>
+    num(durationById.get(num(miscBySpell.get(spell)?.[0]?.DurationIndex))?.[0]?.Duration);
 
   for (const item of tables.item) {
     const id = num(item.ID);
@@ -460,15 +477,21 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
       continue;
     }
     const gains: Gains = { effects: {}, restore: {} };
-    for (const use of effectsOf(id)) {
-      if (num(use.TriggerType) !== ON_USE_TRIGGER) {
-        continue;
+    const visited = new Set<number>();
+    const collect = (spell: number, eating: boolean): void => {
+      if (spell <= 0 || visited.has(spell)) {
+        return;
       }
-      const spell = num(use.SpellID);
-      const durationIndex = num(miscBySpell.get(spell)?.[0]?.DurationIndex);
-      const duration = num(durationById.get(durationIndex)?.[0]?.Duration);
+      visited.add(spell);
+      const duration = durationOf(spell);
       for (const row of spellEffects.get(spell) ?? []) {
-        applyEffect(row, category, duration, gains);
+        applyEffect(row, eating, duration, gains);
+        collect(triggeredSpell(row), false);
+      }
+    };
+    for (const use of effectsOf(id)) {
+      if (num(use.TriggerType) === ON_USE_TRIGGER) {
+        collect(num(use.SpellID), category === "food");
       }
     }
     if (Object.keys(gains.effects).length > 0 || Object.keys(gains.restore).length > 0) {

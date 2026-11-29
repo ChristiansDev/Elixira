@@ -20,6 +20,7 @@ export const TABLES = {
       "EffectMiscValue_0",
       "EffectAuraPeriod",
       "EffectItemType",
+      "EffectTriggerSpell",
     ],
   },
   spellMisc: { file: "SpellMisc", columns: ["SpellID", "DurationIndex"] },

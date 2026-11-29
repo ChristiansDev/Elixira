@@ -16,6 +16,7 @@ describe("Commands.parse", function()
     assert.are.same({ action = "list" }, Commands.parse(" LIST "))
     assert.are.same({ action = "config" }, Commands.parse("config"))
     assert.are.same({ action = "help" }, Commands.parse("help"))
+    assert.are.same({ action = "vendors" }, Commands.parse("Vendors"))
   end)
 
   it("spec acepta una clave alfabética o auto para volver a la detección", function()

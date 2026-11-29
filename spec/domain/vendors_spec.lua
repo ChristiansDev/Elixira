@@ -113,4 +113,35 @@ describe("Vendors", function()
       }, clean.vendors)
     end)
   end)
+
+  describe("merge", function()
+    it("RV8: junta los vendedores publicados con los aprendidos; lo aprendido manda en la ubicación", function()
+      local seed = {
+        [1] = { name = "Ann", faction = "Horde", mapId = 1, x = 1, y = 1, recipes = { [10] = true } },
+        [2] = { name = "Bob", faction = "Horde", recipes = { [20] = true } },
+      }
+      local learned = { [1] = { name = "Ann", faction = "Horde", mapId = 2, x = 5, y = 6, recipes = { [11] = true } } }
+      local merged = Vendors.merge(seed, learned)
+      local expected = { name = "Ann", faction = "Horde", mapId = 2, x = 5, y = 6,
+        recipes = { [10] = true, [11] = true } }
+      assert.are.same(expected, merged[1])
+      assert.are.same(seed[2], merged[2])
+      assert.are.same({ [10] = true }, seed[1].recipes)
+    end)
+  end)
+
+  describe("encode", function()
+    it("RV9: escribe una línea ordenada por PNJ, sin separadores en los nombres", function()
+      local store = {
+        [20] = { name = "Zed; |cffBad,", faction = "Alliance", recipes = { [7] = true } },
+        [3] = { name = "Ann", faction = "Neutral", mapId = 1411, x = 50.6, y = 40,
+          recipes = { [9] = true, [8] = true } },
+      }
+      assert.are.equal("ELXV1:3,N,1411,50.6,40,8+9,Ann;20,A,,,,7,Zed cffBad", Vendors.encode(store))
+    end)
+
+    it("RV9: sin vendedores devuelve nil", function()
+      assert.is_nil(Vendors.encode({}))
+    end)
+  end)
 end)

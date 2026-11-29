@@ -67,6 +67,10 @@ files["spec/"] = {
   std = "+busted",
 }
 
+files["Data/RecipeVendors.lua"] = {
+  max_line_length = false,
+}
+
 files["Data/Consumables.lua"] = {
   max_line_length = false,
 }

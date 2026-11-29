@@ -16,11 +16,20 @@ When the profession advisor shows a consumable whose recipe the player does not 
 | RV4 | A second visit merges the recipes and updates name, faction, map and coordinates. It never forgets a recipe, because limited stock can be sold out. |
 | RV5 | Data is account wide (`ElixiraVendors`), because vendors are the same for every character. It is validated on load: wrong types or ranges are dropped, so a corrupt file never breaks the addon. |
 | RV6 | In the panel details, under "Learned from <recipe>", Elixira lists up to 3 known sellers of that recipe, with zone and coordinates, only when the player does not know the recipe. Sellers of the opposite faction are hidden; neutral ones are shown. |
-| RV7 | Nothing leaves the player's computer. No addon messages, no network. |
+| RV7 | Nothing leaves the player's computer on its own. No addon messages, no network. Sharing is always a manual copy and paste. |
+| RV8 | The addon ships curated vendors in `Data/RecipeVendors.lua`. The panel uses them merged with the learned ones: recipes add up and the learned location wins, because it is what the player saw. |
+| RV9 | `/elx vendors` opens a window with the learned vendors as one line of text, selected and ready to copy. The text can't be edited. With no vendors it says so in chat. |
+| RV10 | The curation tool (`npm run vendors -- --input export.txt` in `tools/generate-data`) treats the text as untrusted: size limit, strict format, ids and coordinates in range, names limited to letters, digits, spaces and `'.-`. It keeps only recipes of the catalog and writes `vendors.json` plus `Data/RecipeVendors.lua`. |
 
-## Out of scope (pending decision)
+## Sharing flow
 
-Sharing what one player learns with everyone else. Options: an export string curated into a data file shipped with the addon, or sync over the addon channel.
+Chosen by Chris on 2026-11-29: export and ship with the addon.
+
+1. A player types `/elx vendors`, copies the text and opens a **Recipe vendors** issue on GitHub (issue form in `.github/ISSUE_TEMPLATE`).
+2. A maintainer saves the text to a file and runs `npm run vendors -- --input that-file.txt` in `tools/generate-data`.
+3. The diff of `Data/RecipeVendors.lua` is reviewed in a pull request and ships with the next release.
+
+Export format: `ELXV1:` followed by entries separated by `;`, each `npcId,faction,mapId,x,y,recipe+recipe,name`, where faction is `A`, `H` or `N` and empty fields mean unknown. The name goes last and has `,;:|` and control characters removed.
 
 ## Data
 

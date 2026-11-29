@@ -23,6 +23,7 @@ Locales\esMX.lua
 
 Data\Consumables.lua
 Data\StatWeights.lua
+Data\RecipeVendors.lua
 
 Domain\Profile.lua
 Domain\Catalog.lua
@@ -44,6 +45,7 @@ UI\Commands.lua
 UI\PanelView.lua
 UI\Panel.lua
 UI\Options.lua
+UI\ExportDialog.lua
 UI\Minimap.lua
 
 Core.lua

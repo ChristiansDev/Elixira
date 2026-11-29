@@ -6,7 +6,7 @@ local _, ns = ...
 ---@field profile fun(): ElixiraProfile Lee el perfil actual del jugador.
 ---@field inventory fun(): table<number, number> Cuenta los objetos de las bolsas.
 ---@field recipes fun(): table<string, table<number, boolean>> Recetas conocidas guardadas.
----@field vendors fun(): table<number, ElixiraVendor> Vendedores de recetas aprendidos.
+---@field vendors fun(): table<number, ElixiraVendor> Vendedores de recetas conocidos: publicados y aprendidos.
 ---@field names ElixiraNames
 
 ---@class ElixiraSession
@@ -52,12 +52,13 @@ function Session.new(deps)
   ---@param item ElixiraConsumable
   ---@param recipes table<string, table<number, boolean>>
   ---@param inventory table<number, number>
+  ---@param vendors table<number, ElixiraVendor>
   ---@return ElixiraCraftDetail[]
-  local function detailsFor(item, recipes, inventory)
+  local function detailsFor(item, recipes, inventory, vendors)
     local details = Crafting.details(item, inventory)
     for _, detail in ipairs(details) do
       if detail.recipe and not Crafting.knows(recipes, detail.profession, item.id) then
-        detail.vendors = Vendors.sellersOf(deps.vendors(), detail.recipe, profile.faction)
+        detail.vendors = Vendors.sellersOf(vendors, detail.recipe, profile.faction)
       end
     end
     return details
@@ -91,11 +92,11 @@ function Session.new(deps)
 
   function session.panelRows()
     ensure()
-    local recipes, inventory = deps.recipes(), deps.inventory()
+    local recipes, inventory, vendors = deps.recipes(), deps.inventory(), deps.vendors()
     return Format.panelRows(Recommender.ranked(profile, deps.catalog, deps.weights), inventory, function(item)
       return Crafting.status(item, profile, recipes, inventory)
     end, deps.names, function(item)
-      return detailsFor(item, recipes, inventory)
+      return detailsFor(item, recipes, inventory, vendors)
     end)
   end
 

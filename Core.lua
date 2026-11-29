@@ -77,7 +77,7 @@ local function newSession()
       return ElixiraDB.recipes
     end,
     vendors = function()
-      return ElixiraVendors.vendors
+      return ns.Vendors.merge(ns.RecipeVendors, ElixiraVendors.vendors)
     end,
     names = { item = itemName, profession = ns.Professions.localizedName, zone = ns.Merchant.zoneName },
   })
@@ -204,6 +204,14 @@ local commands = {
   end,
   spec = function(command)
     setSpec(command.spec)
+  end,
+  vendors = function()
+    local text = ns.Vendors.encode(ElixiraVendors.vendors)
+    if text then
+      ns.ExportDialog.show(text)
+    else
+      print(ns.L.VENDORS_EMPTY)
+    end
   end,
   help = function()
     print(ns.L.HELP)

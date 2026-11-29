@@ -8,6 +8,7 @@
   "scripts": {
     "generate": "node src/cli.ts",
     "latest-build": "node src/cli.ts --print-latest-build",
+    "vendors": "node src/vendors-cli.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

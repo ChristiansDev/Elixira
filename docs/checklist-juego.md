@@ -54,3 +54,5 @@ Con la ventana de Encantamiento abierta: `/dump GetCraftDisplaySkillLine(), GetN
 - Tras aprender la receta y abrir la ventana de Alquimia, la línea del vendedor desaparece.
 - Con otro personaje de la misma cuenta y facción, el vendedor ya aparece sin haberlo visitado; con uno de la facción contraria, solo aparecen los neutrales.
 - `/reload` conserva los vendedores aprendidos.
+- `/elx vendors` abre una ventana con el texto ya seleccionado; Ctrl+C lo copia y escribir encima no lo cambia. Esc la cierra.
+- Sin vendedores aprendidos, `/elx vendors` lo dice en el chat.

@@ -27,9 +27,12 @@ const AURA = {
   modPowerRegen: 85,
   modAttackPower: 99,
   modHealingDone: 135,
+  periodicTriggerSpellWithValue: 227,
+  modBonusArmor: 465,
 } as const;
 const MANA_POWER_TYPE = 0;
 const REGEN_INTERVAL_MS = 5000;
+const MAX_EATING_MS = 60000;
 const ALL_MAGIC_SCHOOLS = 126;
 const POWER_BY_SCHOOL: Record<number, string> = {
   2: "holyPower",
@@ -124,15 +127,19 @@ function ticks(period: number, duration: number): number {
 
 /**
  * Traduce un efecto de hechizo DB2 a estadísticas o recuperación.
+ * En comida, un hechizo de hasta un minuto es el de comer o beber: su regeneración de salud y maná es
+ * recuperación; la de un buff más largo, como Bien alimentado, es mp5.
  * @param row Fila de SpellEffect.
- * @param eating true si el hechizo es el de comer o beber: su regeneración de salud y maná es recuperación, no mp5.
+ * @param category Categoría del objeto.
  * @param duration Duración del hechizo en milisegundos.
  * @param gains Acumulador de estadísticas y recuperación.
+ * @param value Valor que pasa el hechizo que lanzó a este (aura 227 de Forever); sustituye al del efecto.
  */
-function applyEffect(row: Row, eating: boolean, duration: number, gains: Gains): void {
+function applyEffect(row: Row, category: Category, duration: number, gains: Gains, value?: number): void {
   const effect = num(row.Effect);
   const aura = num(row.EffectAura);
-  const amount = num(row.EffectBasePointsF);
+  const amount = value ?? num(row.EffectBasePointsF);
+  const eating = category === "food" && duration > 0 && duration <= MAX_EATING_MS;
   const misc = num(row.EffectMiscValue_0);
   const repeat = ticks(num(row.EffectAuraPeriod), duration);
   if (effect === EFFECT.heal) {
@@ -168,20 +175,39 @@ function applyEffect(row: Row, eating: boolean, duration: number, gains: Gains):
     add(gains.effects, "mp5", amount);
   } else if (aura === AURA.modIncreaseHealth) {
     add(gains.effects, "health", amount);
+  } else if (aura === AURA.modBonusArmor) {
+    add(gains.effects, "armor", amount);
   } else if ((aura === AURA.modResistance || aura === AURA.modResistanceForever) && misc === ARMOR_SCHOOL) {
     add(gains.effects, "armor", amount);
   }
 }
 
+interface Trigger {
+  spell: number;
+  value?: number;
+}
+
 /**
- * Indica qué hechizo lanza un efecto, como el buff Bien alimentado que lanza una comida de cocina.
+ * Indica qué hechizo lanza un efecto, como el de comer o el buff Bien alimentado de una comida de cocina.
  * @param row Fila de SpellEffect.
- * @returns Id del hechizo lanzado, o 0 si el efecto no lanza ninguno.
+ * @returns El hechizo lanzado y, con el aura 227 de Forever, el valor que le pasa; undefined si no lanza ninguno.
  */
-function triggeredSpell(row: Row): number {
-  const launches = num(row.Effect) === EFFECT.triggerSpell
-    || (num(row.Effect) === EFFECT.applyAura && num(row.EffectAura) === AURA.periodicTriggerSpell);
-  return launches ? num(row.EffectTriggerSpell) : 0;
+function triggeredSpell(row: Row): Trigger | undefined {
+  const spell = num(row.EffectTriggerSpell);
+  const aura = num(row.EffectAura);
+  if (spell <= 0) {
+    return undefined;
+  }
+  if (num(row.Effect) === EFFECT.triggerSpell) {
+    return { spell };
+  }
+  if (num(row.Effect) !== EFFECT.applyAura) {
+    return undefined;
+  }
+  if (aura === AURA.periodicTriggerSpellWithValue) {
+    return { spell, value: num(row.EffectBasePointsF) };
+  }
+  return aura === AURA.periodicTriggerSpell ? { spell } : undefined;
 }
 
 /**
@@ -478,20 +504,21 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
     }
     const gains: Gains = { effects: {}, restore: {} };
     const visited = new Set<number>();
-    const collect = (spell: number, eating: boolean): void => {
-      if (spell <= 0 || visited.has(spell)) {
+    const collect = ({ spell, value }: Trigger): void => {
+      if (visited.has(spell)) {
         return;
       }
       visited.add(spell);
       const duration = durationOf(spell);
       for (const row of spellEffects.get(spell) ?? []) {
-        applyEffect(row, eating, duration, gains);
-        collect(triggeredSpell(row), false);
+        applyEffect(row, category, duration, gains, value);
+        const next = triggeredSpell(row);
+        if (next) collect(next);
       }
     };
     for (const use of effectsOf(id)) {
       if (num(use.TriggerType) === ON_USE_TRIGGER) {
-        collect(num(use.SpellID), category === "food");
+        collect({ spell: num(use.SpellID) });
       }
     }
     if (Object.keys(gains.effects).length > 0 || Object.keys(gains.restore).length > 0) {

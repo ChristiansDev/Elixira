@@ -20,6 +20,7 @@ local TALENT_SETTLE_SECONDS = 1
 
 local session
 local invalidate
+local recipeItems
 local requestedNames = {}
 local refreshQueued = false
 local talentRefreshQueued = false
@@ -75,7 +76,10 @@ local function newSession()
     recipes = function()
       return ElixiraDB.recipes
     end,
-    names = { item = itemName, profession = ns.Professions.localizedName },
+    vendors = function()
+      return ElixiraVendors.vendors
+    end,
+    names = { item = itemName, profession = ns.Professions.localizedName, zone = ns.Merchant.zoneName },
   })
 end
 
@@ -111,6 +115,8 @@ end
 ---Prepara el addon cuando el cliente carga sus SavedVariables.
 local function onAddonLoaded()
   ElixiraDB = ns.Settings.sanitize(ElixiraDB)
+  ElixiraVendors = ns.Vendors.sanitize(ElixiraVendors)
+  recipeItems = ns.Vendors.recipeItems(ns.Consumables)
   session = newSession()
   ns.Tooltip.install(function(itemId)
     return session.linesFor(itemId)
@@ -132,6 +138,14 @@ local function scanTradeSkill()
   invalidate()
 end
 
+---Aprende qué recetas del catálogo vende el mercader de la ventana abierta y repinta solo si hubo algo nuevo (RV1).
+local function scanMerchant()
+  local sighting = session and ns.Merchant.sighting()
+  if sighting and ns.Vendors.record(ElixiraVendors.vendors, sighting, recipeItems) then
+    invalidate()
+  end
+end
+
 local handlers = {
   ADDON_LOADED = function(name)
     if name == addonName then
@@ -146,6 +160,8 @@ local handlers = {
   end,
   TRADE_SKILL_SHOW = scanTradeSkill,
   TRADE_SKILL_LIST_UPDATE = scanTradeSkill,
+  MERCHANT_SHOW = scanMerchant,
+  MERCHANT_UPDATE = scanMerchant,
   CRAFT_SHOW = function()
     ns.Professions.scanCraft(ElixiraDB.recipes)
     invalidate()

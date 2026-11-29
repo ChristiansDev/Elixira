@@ -4,6 +4,7 @@ local ALLOWED_GLOBALS = {
   SLASH_ELIXIRA1 = true,
   SLASH_ELIXIRA2 = true,
   ElixiraDB = true,
+  ElixiraVendors = true,
 }
 
 ---Indica si existe un archivo en la ruta dada.
@@ -21,6 +22,11 @@ describe("Elixira.toc", function()
   it("declara las SavedVariables por personaje", function()
     local toc = assert(io.open("Elixira.toc")):read("*a")
     assert.truthy(toc:find("## SavedVariablesPerCharacter: ElixiraDB", 1, true))
+  end)
+
+  it("RV5: declara los vendedores aprendidos como SavedVariables de la cuenta", function()
+    local toc = assert(io.open("Elixira.toc")):read("*a")
+    assert.truthy(toc:find("## SavedVariables: ElixiraVendors", 1, true))
   end)
 
   it("solo lista archivos que existen", function()

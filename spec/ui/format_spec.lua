@@ -18,6 +18,9 @@ describe("Format", function()
       profession = function(key)
         return key == "alchemy" and "Alchemy" or key
       end,
+      zone = function(mapId)
+        return mapId == 1411 and "Durotar" or nil
+      end,
     }
   end)
 
@@ -126,5 +129,25 @@ describe("Format", function()
       { text = "2/2 Mountain Silversage", color = "good", itemId = 13465 },
       { text = "0/1 Silverleaf", color = "bad", itemId = 765 },
     }, lines)
+  end)
+
+  it("RV6: bajo la receta lista hasta 3 vendedores con su zona y coordenadas", function()
+    local vendors = {
+      { name = "Ann", mapId = 1411, x = 50.6, y = 40 },
+      { name = "Bob" },
+      { name = "Cid", mapId = 1411 },
+      { name = "Dan", mapId = 1411 },
+    }
+    local lines = Format.detailLines({
+      { profession = "alchemy", skill = 280, recipe = 13491, reagents = {}, vendors = vendors },
+    }, names)
+    assert.are.same({
+      "Alchemy (skill 280)",
+      "Learned from Recipe: Elixir of the Mongoose",
+      "Sold by Ann in Durotar (50.6, 40.0)",
+      "Sold by Bob in unknown zone",
+      "Sold by Cid in Durotar",
+    }, texts(lines))
+    assert.are.equal("muted", lines[3].color)
   end)
 end)

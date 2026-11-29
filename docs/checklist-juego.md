@@ -45,3 +45,12 @@ Con la ventana de Encantamiento abierta: `/dump GetCraftDisplaySkillLine(), GetN
 - `/elx spec frost` (con un mago) cambia las recomendaciones; `/elx spec arms` se rechaza; `/elx spec auto` vuelve a la detección.
 - Para probar sin empaquetar, las librerías van en `Libs/` (no están en el repo); sin ellas el addon funciona igual pero sin icono del minimapa.
 
+
+## Qué probar con los vendedores de recetas
+
+- Con Alquimia, sin conocer Elixir de agilidad menor: hablar con un vendedor de recetas de Alquimia que la venda y abrir su ventana.
+- Abrir `/elx`, hacer clic en la fila del elixir: bajo "Se aprende con …" aparece "Lo vende <PNJ> en <zona> (x, y)" y las coordenadas coinciden con el mapa.
+- Hablar con un vendedor que no vende recetas (por ejemplo un posadero) no cambia nada.
+- Tras aprender la receta y abrir la ventana de Alquimia, la línea del vendedor desaparece.
+- Con otro personaje de la misma cuenta y facción, el vendedor ya aparece sin haberlo visitado; con uno de la facción contraria, solo aparecen los neutrales.
+- `/reload` conserva los vendedores aprendidos.

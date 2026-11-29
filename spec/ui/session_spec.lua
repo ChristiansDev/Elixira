@@ -4,15 +4,15 @@ local weights = require("spec.fixtures.weights")
 
 local FILES = {
   "Locales/enUS.lua", "Domain/Profile.lua", "Domain/Catalog.lua", "Domain/Recommender.lua", "Domain/Crafting.lua",
-  "UI/Format.lua", "UI/Session.lua",
+  "Domain/Vendors.lua", "UI/Format.lua", "UI/Session.lua",
 }
 
 describe("Session", function()
-  local ns, profileCalls, level, recipes, inventory
+  local ns, profileCalls, level, recipes, inventory, vendors
 
   before_each(function()
     ns = loader.loadFiles(FILES, { GetLocale = function() return "enUS" end })
-    profileCalls, level, recipes, inventory = 0, 20, {}, {}
+    profileCalls, level, recipes, inventory, vendors = 0, 20, {}, {}, {}
   end)
 
   ---Crea una sesión de mago con un catálogo que incluye un elixir fabricable.
@@ -21,7 +21,7 @@ describe("Session", function()
     local items = { unpack(catalog) }
     items[#items + 1] = {
       id = 1030, category = "elixir", group = "intellect", minLevel = 20, effects = { intellect = 9 },
-      crafts = { { profession = "alchemy", skill = 100, reagents = { { id = 765, count = 2 } } } },
+      crafts = { { profession = "alchemy", skill = 100, recipe = 9000, reagents = { { id = 765, count = 2 } } } },
     }
     return ns.Session.new({
       catalog = items,
@@ -36,12 +36,18 @@ describe("Session", function()
       recipes = function()
         return recipes
       end,
+      vendors = function()
+        return vendors
+      end,
       names = {
         item = function(id)
           return "#" .. id
         end,
         profession = function(key)
           return key
+        end,
+        zone = function()
+          return "Durotar"
         end,
       },
     })
@@ -97,5 +103,29 @@ describe("Session", function()
     })
     assert.are.equal("alchemy (skill 100)", row.details[1].text)
   end)
-end)
 
+  ---Devuelve los textos del detalle de la fila del elixir fabricable.
+  ---@return string[]
+  local function elixirDetails()
+    for _, row in ipairs(newSession().panelRows()) do
+      if row.itemId == 1030 then
+        local texts = {}
+        for index, line in ipairs(row.details) do
+          texts[index] = line.text
+        end
+        return texts
+      end
+    end
+  end
+
+  it("RV6: el detalle lista los vendedores de la receta solo si el jugador no la conoce", function()
+    vendors = {
+      [1] = { name = "Ann", faction = "Neutral", mapId = 1411, recipes = { [9000] = true } },
+      [2] = { name = "Bob", faction = "Alliance", mapId = 1411, recipes = { [9000] = true } },
+    }
+    assert.are.equal("Sold by Ann in Durotar", elixirDetails()[3])
+    assert.are.equal(4, #elixirDetails())
+    recipes = { alchemy = { [1030] = true } }
+    assert.are_not.equal("Sold by Ann in Durotar", elixirDetails()[3])
+  end)
+end)

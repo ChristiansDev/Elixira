@@ -9,6 +9,7 @@ A World of Warcraft addon for **WoW Forever** that recommends the right consumab
 - **One recommendation per slot.** You get the best health potion, mana potion, elixir of each kind, flask, food, bandage and weapon buff you can use right now.
 - **Tooltips.** Item tooltips get one extra line: recommended, outclassed (and by what), not useful for your spec, or not usable. Nothing in the original tooltip is replaced.
 - **Professions.** If one of your professions makes the recommended item, Elixira says so. When you know the recipe it also lists the materials missing from your bags. When you don't know it yet, it tells you the recipe is available for your skill.
+- **Recipe vendors.** Every time you open a merchant window, Elixira remembers which recipes of its catalog that merchant sells, with its zone and coordinates. When a recommended item needs a recipe you don't know, the panel details show up to three merchants of your faction (or neutral) that sell it.
 - **Level-up notice.** When you level up, a chat message lists any new recommendations. Nothing is printed if there are none.
 - **Panel and minimap icon.** The panel shows the full list with level, how many you carry and crafting status.
 - **Spec-aware.** Your spec is detected from your talents, including dual spec. You can also set it by hand.
@@ -24,11 +25,11 @@ A World of Warcraft addon for **WoW Forever** that recommends the right consumab
 | `/elx spec <name>` | Use a spec by hand, for example `/elx spec frost` |
 | `/elx spec auto` | Detect your spec from your talents again |
 
-Elixira can only read the recipes you know while a profession window is open. Open each crafting profession once so it can remember them.
+Elixira can only read the recipes you know while a profession window is open. Open each crafting profession once so it can remember them. Recipe vendors are learned the same way: visit merchants and Elixira remembers the ones that sell recipes.
 
 ## Privacy and security
 
-- The addon makes no network requests. It saves only its own settings and the recipes your character knows, in `ElixiraDB`, per character.
+- The addon makes no network requests. It saves only its own settings and the recipes your character knows, in `ElixiraDB`, per character, and the recipe merchants you visited (NPC name, zone, coordinates and recipes sold), in `ElixiraVendors`, for the whole account. Nothing about other players is read or stored.
 - Saved data is validated on load. A corrupted file falls back to the defaults instead of breaking the addon.
 - Stat weights are curated by hand, using Wowhead's WoW Forever stat priority guides as a manual reference. Nothing is scraped from Wowhead.
 

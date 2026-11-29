@@ -9,6 +9,7 @@
 ## X-Website: https://github.com/ChristiansDev/Elixira
 ## X-Curse-Project-ID: 1837946
 ## IconTexture: Interface\AddOns\Elixira\Media\icon
+## SavedVariables: ElixiraVendors
 ## SavedVariablesPerCharacter: ElixiraDB
 
 Libs\LibStub\LibStub.lua
@@ -27,11 +28,13 @@ Domain\Profile.lua
 Domain\Catalog.lua
 Domain\Recommender.lua
 Domain\Crafting.lua
+Domain\Vendors.lua
 
 Adapters\Professions.lua
 Adapters\Character.lua
 Adapters\Inventory.lua
 Adapters\Items.lua
+Adapters\Merchant.lua
 
 UI\Settings.lua
 UI\Format.lua

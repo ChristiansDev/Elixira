@@ -11,6 +11,7 @@ Lenguaje del dominio y convenciones. El plan del MVP está en [docs/plan-mvp.md]
 | Slot | Unidad de recomendación: categoría + grupo (por ejemplo `potion/health`). Se recomienda uno por slot. |
 | Recommendation | La mejor opción de un slot para un perfil. |
 | Verdict | Lo que dice el tooltip de un objeto: `recommended`, `outclassed`, `notUseful` o `unusable`. |
+| Vendor | PNJ que vende objetos de receta del catálogo, aprendido al abrir su ventana (`MERCHANT_SHOW`). Se guarda en `ElixiraVendors`, por cuenta. Ver [docs/recipe-vendors.md](docs/recipe-vendors.md). |
 | CraftStatus | `canCraft` (conoce la receta, con los materiales que faltan en las bolsas) o `availableForSkill` (su habilidad la alcanza pero no la conoce). |
 
 ## Convenciones

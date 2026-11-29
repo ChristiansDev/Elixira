@@ -16,6 +16,7 @@ Antes de publicar, y siempre que cambie un parche, ejecutar en el chat del juego
 | `/dump C_Container and C_Container.GetContainerItemInfo(0, 1)` | Lectura de bolsas |
 | `/dump Item and Item.CreateFromItemID` | Carga diferida de objetos (RF8) |
 | `/dump TooltipDataProcessor ~= nil` | Gancho del tooltip moderno |
+| `/dump C_Map.GetBestMapForUnit("player")` en cada capital | Ids de uiMap de las capitales del aviso de subasta (AR2): Ventormenta 1453, Forjaz 1455, Darnassus 1457, Orgrimmar 1454, Cima del Trueno 1456, Entrañas 1458 |
 
 Con la ventana de Alquimia abierta: `/dump GetTradeSkillLine(), GetNumTradeSkills(), GetTradeSkillItemLink(2)`.
 Con la ventana de Encantamiento abierta: `/dump GetCraftDisplaySkillLine(), GetNumCrafts(), GetCraftItemLink(2)`.

@@ -49,6 +49,7 @@ function M.new(overrides)
   local printed, events, frames = {}, {}, {}
   local api = {
     SlashCmdList = {},
+    time = os.time,
     GetLocale = function()
       return "enUS"
     end,

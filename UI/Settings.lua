@@ -4,6 +4,12 @@ local _, ns = ...
 ---@field hide boolean
 ---@field minimapPos number|nil Ángulo del icono alrededor del minimapa, lo gestiona LibDBIcon.
 
+---@class ElixiraAuctionSettings
+---@field enabled boolean Avisa de pasar por la subasta al llegar a una ciudad.
+---@field maps table<number, boolean> Mapas donde el jugador abrió la subasta.
+---@field snoozed table<number, number> Fin del aplazamiento por id de objeto, en segundos.
+---@field remindedAt number|nil Momento del último aviso.
+
 ---@class ElixiraSettings
 ---@field version number
 ---@field tooltip boolean Muestra la línea de Elixira en los tooltips.
@@ -11,6 +17,7 @@ local _, ns = ...
 ---@field forcedSpec string|nil Especialización elegida a mano.
 ---@field minimap ElixiraMinimapSettings
 ---@field recipes table<string, table<number, boolean>> Objetos fabricables conocidos por profesión.
+---@field auction ElixiraAuctionSettings
 
 local Settings = {}
 
@@ -28,6 +35,7 @@ function Settings.defaults()
     notifier = true,
     minimap = { hide = false },
     recipes = {},
+    auction = { enabled = true, maps = {}, snoozed = {} },
   }
 end
 
@@ -91,6 +99,35 @@ local function recipes(value)
   return result
 end
 
+---Indica si un valor es un momento válido en segundos.
+---@param value any
+---@return boolean
+local function isTime(value)
+  return type(value) == "number" and value >= 0 and value % 1 == 0
+end
+
+---Limpia los ajustes del aviso de subasta: ids enteros positivos y momentos válidos (AR8).
+---@param value any
+---@return ElixiraAuctionSettings
+local function auction(value)
+  local source = type(value) == "table" and value or {}
+  local result = { enabled = boolean(source.enabled, true), maps = {}, snoozed = {} }
+  for mapId, flag in pairs(type(source.maps) == "table" and source.maps or {}) do
+    if isItemId(mapId) and flag == true then
+      result.maps[mapId] = true
+    end
+  end
+  for itemId, untilTime in pairs(type(source.snoozed) == "table" and source.snoozed or {}) do
+    if isItemId(itemId) and isTime(untilTime) then
+      result.snoozed[itemId] = untilTime
+    end
+  end
+  if isTime(source.remindedAt) then
+    result.remindedAt = source.remindedAt
+  end
+  return result
+end
+
 ---Valida los ajustes guardados (ElixiraDB) y los migra a la versión actual.
 ---Cualquier valor con tipo o rango incorrecto vuelve al de defecto, así un archivo corrupto no rompe el addon.
 ---@param saved any Contenido de ElixiraDB al cargar.
@@ -105,6 +142,7 @@ function Settings.sanitize(saved)
     forcedSpec = specKey(source.forcedSpec),
     minimap = minimap(source.minimap),
     recipes = recipes(source.recipes),
+    auction = auction(source.auction),
   }
 end
 

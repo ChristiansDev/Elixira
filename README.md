@@ -10,6 +10,7 @@ A World of Warcraft addon for **WoW Forever** that recommends the right consumab
 - **Tooltips.** Item tooltips get one extra line: recommended, outclassed (and by what), not useful for your spec, or not usable. Nothing in the original tooltip is replaced.
 - **Professions.** If one of your professions makes the recommended item, Elixira says so. When you know the recipe it also lists the materials missing from your bags. When you don't know it yet, it tells you the recipe is available for your skill.
 - **Level-up notice.** When you level up, a chat message lists any new recommendations. Nothing is printed if there are none.
+- **Auction house reminder.** When you arrive in a city with an auction house, a small window lists the recommended consumables you don't carry. Skip it, or visit the auction house: when you close it, mark what you couldn't find and Elixira won't remind you about those for 24 hours. It shows at most once every 30 minutes and can be turned off in the settings. Details in [docs/auction-reminder.md](docs/auction-reminder.md).
 - **Panel and minimap icon.** The panel shows the full list with level, how many you carry and crafting status.
 - **Spec-aware.** Your spec is detected from your talents, including dual spec. You can also set it by hand.
 - **Localized.** English and Spanish (Spain and Latin America) for now. Other languages fall back to English.
@@ -28,7 +29,7 @@ Elixira can only read the recipes you know while a profession window is open. Op
 
 ## Privacy and security
 
-- The addon makes no network requests. It saves only its own settings and the recipes your character knows, in `ElixiraDB`, per character.
+- The addon makes no network requests. It saves only its own settings, the recipes your character knows and the auction house reminder state (maps where you opened the auction house and snoozed consumables), in `ElixiraDB`, per character.
 - Saved data is validated on load. A corrupted file falls back to the defaults instead of breaking the addon.
 - Stat weights are curated by hand, using Wowhead's WoW Forever stat priority guides as a manual reference. Nothing is scraped from Wowhead.
 

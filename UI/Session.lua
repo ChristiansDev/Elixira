@@ -13,6 +13,7 @@ local _, ns = ...
 ---@field upgradeLines fun(newLevel: number): string[]
 ---@field summaryLines fun(): string[]
 ---@field panelRows fun(): ElixiraPanelRow[]
+---@field auctionMissing fun(snoozed: table<number, number>, now: number): ElixiraConsumable[]
 ---@field invalidate fun()
 
 local Session = {}
@@ -81,6 +82,11 @@ function Session.new(deps)
     end, deps.names, function(item)
       return Crafting.details(item, inventory)
     end)
+  end
+
+  function session.auctionMissing(snoozed, now)
+    ensure()
+    return ns.AuctionReminder.missing(recommendations, deps.inventory(), snoozed, now)
   end
 
   return session

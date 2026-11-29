@@ -54,6 +54,15 @@ function Options.install(bindings)
     bindings.db().minimap.hide = not value
     bindings.onMinimapChanged(not value)
   end)
+  checkbox(panel, L.OPTION_AUCTION, -144, function()
+    return bindings.db().auction.enabled
+  end, function(value)
+    local auction = bindings.db().auction
+    auction.enabled = value
+    if value then
+      auction.snoozed = {}
+    end
+  end)
   if Settings and Settings.RegisterCanvasLayoutCategory then
     category = Settings.RegisterCanvasLayoutCategory(panel, addonName)
     Settings.RegisterAddOnCategory(category)

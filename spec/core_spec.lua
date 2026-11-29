@@ -202,4 +202,112 @@ describe("Core", function()
     assert.are.equal(1, refreshes)
     assert.are.equal(1, #timers)
   end)
+
+  describe("aviso de subasta", function()
+    local DUROTAR, ORGRIMMAR, GADGETZAN = 1411, 1454, 1446
+
+    ---Carga el addon con un mapa y una hora controlables y las bolsas vacías.
+    ---@param state table Campos mapId, now y combat; se leen en cada llamada.
+    ---@return table ns
+    ---@return table env
+    ---@return table api
+    local function loadInCity(state)
+      local ns, env, api = loadWithCharacter({
+        C_Map = { GetBestMapForUnit = function() return state.mapId end },
+        C_Timer = { After = function(_, callback) callback() end },
+        C_Item = { GetItemIconByID = function() return 1 end },
+        UIParent = {},
+        UISpecialFrames = {},
+        InCombatLockdown = function() return state.combat == true end,
+        time = function() return state.now end,
+      })
+      api.__fire("ADDON_LOADED", "Elixira")
+      return ns, env, api
+    end
+
+    it("AR1: avisa al llegar a una capital y no otra vez dentro de la misma ciudad", function()
+      local state = { mapId = DUROTAR, now = 100000 }
+      local ns, _, api = loadInCity(state)
+      api.__fire("PLAYER_ENTERING_WORLD")
+      assert.is_nil(ns.AuctionPrompt.mode())
+      state.mapId = ORGRIMMAR
+      api.__fire("ZONE_CHANGED_NEW_AREA")
+      assert.are.equal("reminder", ns.AuctionPrompt.mode())
+      ns.AuctionPrompt.hide()
+      state.now = state.now + 3600
+      api.__fire("ZONE_CHANGED_NEW_AREA")
+      assert.is_nil(ns.AuctionPrompt.mode())
+    end)
+
+    it("AR4: no avisa dos veces en 30 minutos ni en combate", function()
+      local state = { mapId = ORGRIMMAR, now = 100000 }
+      local ns, _, api = loadInCity(state)
+      api.__fire("PLAYER_ENTERING_WORLD")
+      assert.are.equal("reminder", ns.AuctionPrompt.mode())
+      ns.AuctionPrompt.hide()
+      state.mapId = DUROTAR
+      api.__fire("ZONE_CHANGED_NEW_AREA")
+      state.mapId, state.now = ORGRIMMAR, state.now + 60
+      api.__fire("ZONE_CHANGED_NEW_AREA")
+      assert.is_nil(ns.AuctionPrompt.mode())
+      state.mapId = DUROTAR
+      api.__fire("ZONE_CHANGED_NEW_AREA")
+      state.mapId, state.now, state.combat = ORGRIMMAR, state.now + 3600, true
+      api.__fire("ZONE_CHANGED_NEW_AREA")
+      assert.is_nil(ns.AuctionPrompt.mode())
+    end)
+
+    it("AR7: con el aviso desactivado no avisa", function()
+      local state = { mapId = ORGRIMMAR, now = 100000 }
+      local ns, env, api = loadInCity(state)
+      env.ElixiraDB.auction.enabled = false
+      api.__fire("PLAYER_ENTERING_WORLD")
+      assert.is_nil(ns.AuctionPrompt.mode())
+    end)
+
+    it("AR2, AR5, AR6: aprende el mapa de la subasta y al cerrarla pregunta qué no encontró", function()
+      local state = { mapId = GADGETZAN, now = 100000 }
+      local ns, env, api = loadInCity(state)
+      api.__fire("PLAYER_ENTERING_WORLD")
+      assert.is_nil(ns.AuctionPrompt.mode())
+      api.__fire("AUCTION_HOUSE_SHOW")
+      assert.is_true(env.ElixiraDB.auction.maps[GADGETZAN])
+      state.mapId = DUROTAR
+      api.__fire("ZONE_CHANGED_NEW_AREA")
+      state.mapId = ORGRIMMAR
+      api.__fire("ZONE_CHANGED_NEW_AREA")
+      api.__fire("AUCTION_HOUSE_SHOW")
+      assert.is_nil(ns.AuctionPrompt.mode())
+      api.__fire("AUCTION_HOUSE_CLOSED")
+      assert.are.equal("followUp", ns.AuctionPrompt.mode())
+      for _, frame in ipairs(api.__frames) do
+        if frame.role == "snooze" then
+          frame.scripts.OnClick()
+        end
+      end
+      local count = 0
+      for _, untilTime in pairs(env.ElixiraDB.auction.snoozed) do
+        assert.are.equal(state.now + 86400, untilTime)
+        count = count + 1
+      end
+      assert.is_true(count > 0)
+      api.__fire("AUCTION_HOUSE_SHOW")
+      api.__fire("AUCTION_HOUSE_CLOSED")
+      assert.is_nil(ns.AuctionPrompt.mode())
+    end)
+
+    it("AR5: tras Omitir no pregunta al cerrar la subasta", function()
+      local state = { mapId = ORGRIMMAR, now = 100000 }
+      local ns, _, api = loadInCity(state)
+      api.__fire("PLAYER_ENTERING_WORLD")
+      for _, frame in ipairs(api.__frames) do
+        if frame.role == "skip" then
+          frame.scripts.OnClick()
+        end
+      end
+      api.__fire("AUCTION_HOUSE_SHOW")
+      api.__fire("AUCTION_HOUSE_CLOSED")
+      assert.is_nil(ns.AuctionPrompt.mode())
+    end)
+  end)
 end)

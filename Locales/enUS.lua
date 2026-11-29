@@ -48,6 +48,12 @@ ns.L = setmetatable({
   OPTION_TOOLTIP = "Show Elixira in item tooltips",
   OPTION_NOTIFIER = "Notify new recommendations when leveling up",
   OPTION_MINIMAP = "Show minimap icon",
+  AUCTION_REMINDER = "Elixira: there is an auction house here. You carry none of these recommended consumables:",
+  AUCTION_FOLLOW_UP = "Elixira: didn't find some of them? Elixira won't remind you about the checked ones for 24 hours.",
+  AUCTION_SKIP = "Skip",
+  AUCTION_SNOOZE = "Don't remind me",
+  AUCTION_CLOSE = "Close",
+  OPTION_AUCTION = "Remind me to visit the auction house in cities",
 }, {
   __index = function(_, key)
     return key

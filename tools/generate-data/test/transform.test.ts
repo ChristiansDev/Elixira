@@ -102,10 +102,38 @@ function recipe(spell: number, item: number, skillLine: number, rank: number, re
 }
 
 describe("buildCatalog", () => {
+  it("convierte un pergamino (subclase 4) en la categoría scroll agrupado por su estadística", () => {
+    const data = merge(
+      consumable(3012, 4, 10, 8115),
+      consumable(3013, 4, 10, 8091),
+      { spellEffect: [effect(8115, APPLY_AURA, MOD_STAT, 5, 1), effect(8091, APPLY_AURA, 674, 60, 1)] },
+    );
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 3012, category: "scroll", group: "agility", minLevel: 10, effects: { agility: 5 }, buff: 8115 },
+      { id: 3013, category: "scroll", group: "armor", minLevel: 10, effects: { armor: 60 }, buff: 8091 },
+    ]);
+  });
+
+  it("guarda como buff el hechizo que da las estadísticas, aunque lo lance otro, y nada si solo recupera", () => {
+    const data = merge(consumable(3220, 5, 15, 5006), consumable(118, 1, 1, 440), {
+      spellEffect: [
+        effect(5006, APPLY_AURA, MOD_REGEN, 17, 0),
+        { ...effect(5006, APPLY_AURA, PERIODIC_TRIGGER_SPELL, 0, 0, 10000), EffectTriggerSpell: "5007" },
+        effect(5007, APPLY_AURA, MOD_STAT, 6, 2),
+        effect(440, HEAL, 0, 80),
+      ],
+      spellMisc: [{ SpellID: "5006", DurationIndex: "4" }, { SpellID: "5007", DurationIndex: "5" }],
+      spellDuration: [{ ID: "4", Duration: "18000" }, { ID: "5", Duration: "900000" }],
+    });
+    const [potion, food] = buildCatalog(data, NO_OVERRIDES);
+    expect(potion?.buff).toBeUndefined();
+    expect(food?.buff).toBe(5007);
+  });
+
   it("convierte un elixir de agilidad en un consumible con su grupo y nivel", () => {
     const data = merge(consumable(100, 2, 18, 500), { spellEffect: [effect(500, APPLY_AURA, MOD_STAT, 8, 1)] });
     expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
-      { id: 100, category: "elixir", group: "agility", minLevel: 18, effects: { agility: 8 } },
+      { id: 100, category: "elixir", group: "agility", minLevel: 18, effects: { agility: 8 }, buff: 500 },
     ]);
   });
 
@@ -149,7 +177,7 @@ describe("buildCatalog", () => {
     );
     expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
       { id: 159, category: "food", group: "mana", minLevel: 1, restore: { mana: 151 } },
-      { id: 3825, category: "elixir", group: "mp5", minLevel: 40, effects: { mp5: 12 } },
+      { id: 3825, category: "elixir", group: "mp5", minLevel: 40, effects: { mp5: 12 }, buff: 431 },
     ]);
   });
 
@@ -184,8 +212,8 @@ describe("buildCatalog", () => {
       spellDuration: [{ ID: "4", Duration: "18000" }, { ID: "5", Duration: "900000" }],
     });
     expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
-      { id: 3220, category: "food", group: "wellFed", minLevel: 15, effects: { spirit: 6, stamina: 6 }, restore: { health: 61 } },
-      { id: 13931, category: "food", group: "wellFed", minLevel: 45, effects: { mp5: 8 }, restore: { health: 61 } },
+      { id: 3220, category: "food", group: "wellFed", minLevel: 15, effects: { spirit: 6, stamina: 6 }, restore: { health: 61 }, buff: 5007 },
+      { id: 13931, category: "food", group: "wellFed", minLevel: 45, effects: { mp5: 8 }, restore: { health: 61 }, buff: 18234 },
     ]);
   });
 
@@ -225,9 +253,9 @@ describe("buildCatalog", () => {
       },
     );
     expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
-      { id: 13934, category: "food", group: "wellFed", minLevel: 45, effects: { attackPower: 40 }, restore: { health: 1392 } },
-      { id: 16766, category: "food", group: "wellFed", minLevel: 35, effects: { stamina: 15 }, restore: { health: 1392 } },
-      { id: 286152, category: "food", group: "wellFed", minLevel: 35, effects: { armor: 150 }, restore: { health: 1392 } },
+      { id: 13934, category: "food", group: "wellFed", minLevel: 45, effects: { attackPower: 40 }, restore: { health: 1392 }, buff: 1249519 },
+      { id: 16766, category: "food", group: "wellFed", minLevel: 35, effects: { stamina: 15 }, restore: { health: 1392 }, buff: 1248406 },
+      { id: 286152, category: "food", group: "wellFed", minLevel: 35, effects: { armor: 150 }, restore: { health: 1392 }, buff: 1319310 },
     ]);
   });
 
@@ -253,7 +281,7 @@ describe("buildCatalog", () => {
       ],
     });
     expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
-      { id: 500, category: "food", group: "wellFed", minLevel: 1, effects: { stamina: 2 } },
+      { id: 500, category: "food", group: "wellFed", minLevel: 1, effects: { stamina: 2 }, buff: 900 },
     ]);
   });
 
@@ -266,13 +294,14 @@ describe("buildCatalog", () => {
       group: "flask",
       minLevel: 50,
       effects: { agility: 25, intellect: 25, spirit: 25, stamina: 25, strength: 25 },
+      buff: 800,
     });
   });
 
   it("un elixir de defensa sube la armadura con el aura de resistencia física del cliente de Forever", () => {
     const data = merge(consumable(3389, 2, 16, 673), { spellEffect: [effect(673, APPLY_AURA, 674, 150, 1)] });
     const [elixir] = buildCatalog(data, NO_OVERRIDES);
-    expect(elixir).toEqual({ id: 3389, category: "elixir", group: "armor", minLevel: 16, effects: { armor: 150 } });
+    expect(elixir).toEqual({ id: 3389, category: "elixir", group: "armor", minLevel: 16, effects: { armor: 150 }, buff: 673 });
   });
 
   it("la resistencia a la magia no cuenta como armadura", () => {
@@ -338,7 +367,7 @@ describe("buildCatalog", () => {
       ],
     });
     expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
-      { id: 900, category: "elixir", group: "agility", minLevel: 30, effects: { agility: 15 } },
+      { id: 900, category: "elixir", group: "agility", minLevel: 30, effects: { agility: 15 }, buff: 1300 },
     ]);
   });
 

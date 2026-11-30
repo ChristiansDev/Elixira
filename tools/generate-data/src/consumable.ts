@@ -1,4 +1,4 @@
-export type Category = "potion" | "elixir" | "flask" | "food" | "bandage" | "weaponBuff";
+export type Category = "potion" | "elixir" | "flask" | "scroll" | "food" | "bandage" | "weaponBuff";
 export type Faction = "Alliance" | "Horde";
 
 export type Profession = "alchemy" | "blacksmithing" | "cooking" | "enchanting" | "firstAid";
@@ -32,5 +32,7 @@ export interface Consumable {
   requires?: SkillRequirement;
   effects?: Record<string, number>;
   restore?: Record<string, number>;
+  /** Hechizo del buff que da las estadísticas, para avisar cuando está por expirar. */
+  buff?: number;
   crafts?: Craft[];
 }

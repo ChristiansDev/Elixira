@@ -6,14 +6,18 @@ local FILES = { "Locales/enUS.lua", "Adapters/Auras.lua" }
 ---@param buffs table[] Datos de aura que devuelve GetBuffDataByIndex.
 ---@param weapon table|nil Valores de GetWeaponEnchantInfo: hasMain, mainMs, hasOff, offMs.
 ---@param secret table<any, boolean>|nil Valores que el cliente marca como secretos.
+---@param options table|nil secrets: tabla C_Secrets simulada.
 ---@return table Auras
-local function loadAuras(buffs, weapon, secret)
+local function loadAuras(buffs, weapon, secret, options)
   weapon = weapon or {}
   return loader.loadFiles(FILES, {
     GetLocale = function() return "enUS" end,
     GetTime = function() return 1000 end,
     C_UnitAuras = {
       GetBuffDataByIndex = function(unit, index)
+        if buffs[index] and buffs[index].secret then
+          error("Auras cannot be accessed when secret while tainted by 'Elixira'")
+        end
         return unit == "player" and buffs[index] or nil
       end,
     },
@@ -21,6 +25,7 @@ local function loadAuras(buffs, weapon, secret)
       return weapon.hasMain, weapon.mainMs, 0, 0, weapon.hasOff, weapon.offMs, 0, 0
     end,
     issecretvalue = secret and function(value) return secret[value] == true end or nil,
+    C_Secrets = options and options.secrets,
   }).Auras
 end
 
@@ -46,5 +51,30 @@ describe("Auras.active", function()
     local buffs = { { spellId = 2367, name = "Lesser Strength", expirationTime = 1020 } }
     local Auras = loadAuras(buffs, nil, { [1020] = true })
     assert.are.same({}, Auras.active({ [2367] = 2454 }))
+  end)
+
+  it("CA13.6: no pide al cliente un aura secreta, porque fallaría", function()
+    local buffs = {
+      { secret = true },
+      { spellId = 2367, name = "Lesser Strength", expirationTime = 1020 },
+    }
+    local Auras = loadAuras(buffs, nil, nil, {
+      secrets = {
+        ShouldAurasBeSecret = function() return false end,
+        ShouldUnitAuraIndexBeSecret = function(unit, index) return unit == "player" and index == 1 end,
+      },
+    })
+    local expected = { { key = "spell:2367", name = "Lesser Strength", remaining = 20 } }
+    assert.are.same(expected, Auras.active({ [2367] = 2454 }))
+  end)
+
+  it("CA13.6: con todas las auras secretas solo lee las armas", function()
+    local Auras = loadAuras({ { secret = true } }, { hasMain = true, mainMs = 12000 }, nil, {
+      secrets = {
+        ShouldAurasBeSecret = function() return true end,
+        ShouldUnitAuraIndexBeSecret = function() return true end,
+      },
+    })
+    assert.are.same({ { key = "weapon:main", name = "Main hand enhancement", remaining = 12 } }, Auras.active({}))
   end)
 end)

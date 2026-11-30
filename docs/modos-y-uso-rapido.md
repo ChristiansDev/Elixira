@@ -42,8 +42,8 @@ Consecuencia: en combate no se usan consumibles desde el panel. Las pociones de 
 - CA13.1 El generador guarda en cada consumible con estadísticas el hechizo del buff que las da (`buff`): el del elixir, el del frasco, el del pergamino o el de Bien alimentado de una comida de cocina.
 - CA13.2 Cada segundo se leen los buffs del jugador (`C_UnitAuras.GetBuffDataByIndex`) y los encantamientos temporales de arma (`GetWeaponEnchantInfo`). Solo cuentan los buffs cuyo hechizo es el `buff` de un consumible del catálogo.
 - CA13.3 `Expiry.due` avisa una sola vez cuando a un efecto le quedan entre 0 y `umbral` segundos. Vuelve a poder avisar si el efecto desaparece o se renueva por encima del umbral.
-- CA13.4 El aviso sale en el chat y en el centro de la pantalla: `Elixira: <buff> expira en <n> s`.
-- CA13.5 Ajustes: `ElixiraDB.expiry = { enabled = true, seconds = 15 }`; los segundos van de 5 a 60 y un valor no válido vuelve a 15. Se activa en las opciones y el umbral se cambia con `/elx warn <segundos>`; `/elx warn off` lo desactiva.
+- CA13.4 El aviso sale en el chat y en el centro de la pantalla como un aviso de banda (`RaidWarningFrame`), con el icono del buff o del arma delante y el sonido de aviso de banda: `<icono> Elixira: <buff> expira en <n> s`. Si el cliente no tiene ese marco, usa `UIErrorsFrame`.
+- CA13.5 Ajustes: `ElixiraDB.expiry = { enabled = true, seconds = 15 }`; los segundos van de 5 a 60 y un valor no válido vuelve a 15. Se activa o desactiva con la casilla de las opciones (`/elx config`) y el umbral se cambia con `/elx warn <segundos>`; `/elx warn off` lo desactiva.
 - CA13.6 Un valor secreto del cliente (`issecretvalue`) se ignora sin error. Antes de pedir un buff se pregunta a `C_Secrets.ShouldAurasBeSecret` y `C_Secrets.ShouldUnitAuraIndexBeSecret`: pedir un aura secreta lanza un error en Forever, así que esas no se leen.
 
 Hasta que el flujo de datos vuelva a generar `Data/Consumables.lua`, solo avisa de los encantamientos de arma.

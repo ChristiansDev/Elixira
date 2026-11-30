@@ -5,6 +5,7 @@ local Auras = {}
 local MAX_BUFFS = 40
 local MS_PER_SECOND = 1000
 local BUFF_FILTER = "HELPFUL"
+local MAIN_HAND_SLOT, OFF_HAND_SLOT = 16, 17
 
 ---Indica si el cliente deja leer todos los valores; los secretos se ignoran (CA13.6).
 ---@param ... any
@@ -51,7 +52,7 @@ local function addBuffs(spells, now, active)
       local spellId, expires = aura.spellId, aura.expirationTime
       if readable(spellId, expires, aura.name) and spells[spellId] then
         local remaining = (expires or 0) > 0 and expires - now or 0
-        active[#active + 1] = { key = "spell:" .. spellId, name = aura.name, remaining = remaining }
+        active[#active + 1] = { key = "spell:" .. spellId, name = aura.name, icon = aura.icon, remaining = remaining }
       end
     end
   end
@@ -65,10 +66,20 @@ local function addWeapons(active)
     return
   end
   if hasMain then
-    active[#active + 1] = { key = "weapon:main", name = ns.L.EXPIRY_WEAPON_MAIN, remaining = mainMs / MS_PER_SECOND }
+    active[#active + 1] = {
+      key = "weapon:main",
+      name = ns.L.EXPIRY_WEAPON_MAIN,
+      icon = GetInventoryItemTexture("player", MAIN_HAND_SLOT),
+      remaining = mainMs / MS_PER_SECOND,
+    }
   end
   if hasOff then
-    active[#active + 1] = { key = "weapon:off", name = ns.L.EXPIRY_WEAPON_OFF, remaining = offMs / MS_PER_SECOND }
+    active[#active + 1] = {
+      key = "weapon:off",
+      name = ns.L.EXPIRY_WEAPON_OFF,
+      icon = GetInventoryItemTexture("player", OFF_HAND_SLOT),
+      remaining = offMs / MS_PER_SECOND,
+    }
   end
 end
 

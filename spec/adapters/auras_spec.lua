@@ -24,6 +24,9 @@ local function loadAuras(buffs, weapon, secret, options)
     GetWeaponEnchantInfo = function()
       return weapon.hasMain, weapon.mainMs, 0, 0, weapon.hasOff, weapon.offMs, 0, 0
     end,
+    GetInventoryItemTexture = function(unit, slot)
+      return unit == "player" and slot == 16 and 135225 or nil
+    end,
     issecretvalue = secret and function(value) return secret[value] == true end or nil,
     C_Secrets = options and options.secrets,
   }).Auras
@@ -32,19 +35,20 @@ end
 describe("Auras.active", function()
   it("CA13.2: solo devuelve los buffs de consumibles con los segundos que les quedan", function()
     local Auras = loadAuras({
-      { spellId = 2367, name = "Lesser Strength", expirationTime = 1020 },
+      { spellId = 2367, name = "Lesser Strength", icon = 134830, expirationTime = 1020 },
       { spellId = 1459, name = "Arcane Intellect", expirationTime = 2800 },
       { spellId = 5007, name = "Well Fed", expirationTime = 0 },
     })
     assert.are.same({
-      { key = "spell:2367", name = "Lesser Strength", remaining = 20 },
+      { key = "spell:2367", name = "Lesser Strength", icon = 134830, remaining = 20 },
       { key = "spell:5007", name = "Well Fed", remaining = 0 },
     }, Auras.active({ [2367] = 2454, [5007] = 3220 }))
   end)
 
   it("CA13.2: incluye los encantamientos temporales de arma", function()
     local Auras = loadAuras({}, { hasMain = true, mainMs = 12000, hasOff = false })
-    assert.are.same({ { key = "weapon:main", name = "Main hand enhancement", remaining = 12 } }, Auras.active({}))
+    local expected = { { key = "weapon:main", name = "Main hand enhancement", icon = 135225, remaining = 12 } }
+    assert.are.same(expected, Auras.active({}))
   end)
 
   it("CA13.6: ignora sin error los valores secretos del cliente", function()
@@ -75,6 +79,7 @@ describe("Auras.active", function()
         ShouldUnitAuraIndexBeSecret = function() return true end,
       },
     })
-    assert.are.same({ { key = "weapon:main", name = "Main hand enhancement", remaining = 12 } }, Auras.active({}))
+    local expected = { { key = "weapon:main", name = "Main hand enhancement", icon = 135225, remaining = 12 } }
+    assert.are.same(expected, Auras.active({}))
   end)
 end)

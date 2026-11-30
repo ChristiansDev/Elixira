@@ -187,6 +187,17 @@ function Format.panelTitle(identity)
   return ns.L.PANEL_TITLE_CHARACTER:format(identity.name, identity.level)
 end
 
+---Escribe el aviso de expiración de un efecto, con su icono delante si lo tiene (RF13).
+---@param expiring ElixiraExpiring
+---@return string
+function Format.expiryWarning(expiring)
+  local text = ns.L.EXPIRY_WARNING:format(expiring.name, expiring.seconds)
+  if expiring.icon then
+    return ("|T%s:20:20|t %s"):format(expiring.icon, text)
+  end
+  return text
+end
+
 ---@class ElixiraPanelRow
 ---@field itemId number
 ---@field name string

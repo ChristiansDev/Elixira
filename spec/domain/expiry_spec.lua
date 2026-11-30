@@ -5,13 +5,14 @@ describe("Expiry.due", function()
 
   it("CA13.3: avisa una vez cuando quedan entre 0 y el umbral de segundos", function()
     local warned = {}
-    local active = { { key = "spell:1", name = "Elixir", remaining = 30 } }
+    local active = { { key = "spell:1", name = "Elixir", icon = 134830, remaining = 30 } }
     assert.are.same({}, Expiry.due(active, 15, warned))
     active[1].remaining = 14.2
     local due = Expiry.due(active, 15, warned)
     assert.are.equal(1, #due)
     assert.are.equal("Elixir", due[1].name)
     assert.are.equal(15, due[1].seconds)
+    assert.are.equal(134830, due[1].icon)
     active[1].remaining = 9
     assert.are.same({}, Expiry.due(active, 15, warned))
   end)

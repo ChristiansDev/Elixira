@@ -245,21 +245,42 @@ describe("Core", function()
     assert.is_false(env.ElixiraDB.expiry.enabled)
   end)
 
-  it("CA13.4: cada segundo revisa los efectos y avisa una vez en el chat y en pantalla", function()
-    local shown = {}
+  it("CA13.4: cada segundo revisa los efectos y avisa una vez como aviso de banda, con icono y sonido", function()
+    local shown, sounds = {}, {}
+    local warningFrame = {}
     local _, _, api = loadWithCharacter({
       GetTime = function() return 0 end,
       C_UnitAuras = { GetBuffDataByIndex = function() return nil end },
       GetWeaponEnchantInfo = function() return true, 9500 end,
-      UIErrorsFrame = { AddMessage = function(_, text) shown[#shown + 1] = text end },
+      GetInventoryItemTexture = function() return 135225 end,
+      RaidWarningFrame = warningFrame,
+      RaidNotice_AddMessage = function(frame, text) shown[#shown + 1] = frame == warningFrame and text end,
+      SOUNDKIT = { RAID_WARNING = 8959 },
+      PlaySound = function(sound) sounds[#sounds + 1] = sound end,
     })
     api.__fire("ADDON_LOADED", "Elixira")
     local ticker = assert(api.__tickers[1])
     assert.are.equal(1, ticker.seconds)
     ticker.run()
     ticker.run()
-    assert.are.same({ "Elixira: Main hand enhancement expires in 10 s" }, api.__printed)
-    assert.are.same(api.__printed, shown)
+    local text = "|T135225:20:20|t Elixira: Main hand enhancement expires in 10 s"
+    assert.are.same({ text }, api.__printed)
+    assert.are.same({ text }, shown)
+    assert.are.same({ 8959 }, sounds)
+  end)
+
+  it("CA13.4: sin marco de avisos de banda usa el de errores en pantalla", function()
+    local shown = {}
+    local _, _, api = loadWithCharacter({
+      GetTime = function() return 0 end,
+      C_UnitAuras = { GetBuffDataByIndex = function() return nil end },
+      GetWeaponEnchantInfo = function() return true, 9500 end,
+      GetInventoryItemTexture = function() return nil end,
+      UIErrorsFrame = { AddMessage = function(_, text) shown[#shown + 1] = text end },
+    })
+    api.__fire("ADDON_LOADED", "Elixira")
+    api.__tickers[1].run()
+    assert.are.same({ "Elixira: Main hand enhancement expires in 10 s" }, shown)
   end)
 
   it("CA13.5: con el aviso desactivado no revisa los efectos", function()

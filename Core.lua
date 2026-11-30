@@ -19,6 +19,7 @@ local TALENT_EVENTS = {
 local SETTLE_SECONDS = 1
 local EXPIRY_TICK_SECONDS = 1
 local WARNING_COLOR = { 1, 0.82, 0 }
+local WARNING_INFO = { r = 1, g = 0.82, b = 0 }
 
 local session
 local invalidate
@@ -111,6 +112,20 @@ local function invalidateNowAndSoon()
   end)
 end
 
+---Muestra un aviso en el centro de la pantalla como los avisos de banda, con su sonido;
+---si el cliente no tiene ese marco, usa el de errores en pantalla.
+---@param text string
+local function showOnScreen(text)
+  if RaidWarningFrame and RaidNotice_AddMessage then
+    RaidNotice_AddMessage(RaidWarningFrame, text, WARNING_INFO)
+  elseif UIErrorsFrame then
+    UIErrorsFrame:AddMessage(text, unpack(WARNING_COLOR))
+  end
+  if SOUNDKIT and PlaySound then
+    PlaySound(SOUNDKIT.RAID_WARNING)
+  end
+end
+
 ---Avisa en el chat y en el centro de la pantalla de los buffs de consumibles a punto de expirar (RF13).
 local function checkExpiry()
   local settings = ElixiraDB.expiry
@@ -118,11 +133,9 @@ local function checkExpiry()
     return
   end
   for _, expiring in ipairs(ns.Expiry.due(ns.Auras.active(buffSpells), settings.seconds, warnedEffects)) do
-    local text = ns.L.EXPIRY_WARNING:format(expiring.name, expiring.seconds)
+    local text = ns.Format.expiryWarning(expiring)
     print(text)
-    if UIErrorsFrame then
-      UIErrorsFrame:AddMessage(text, unpack(WARNING_COLOR))
-    end
+    showOnScreen(text)
   end
 end
 

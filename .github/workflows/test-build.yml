@@ -1,0 +1,54 @@
+name: Test build
+
+run-name: Test build of ${{ inputs.ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Rama, etiqueta o commit a empaquetar, por ejemplo la rama de un PR pendiente."
+        required: true
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-build-${{ inputs.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Instalar Lua 5.1, busted y luacheck
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends lua5.1 lua-busted lua-check
+      - name: luacheck
+        run: luacheck .
+      - name: busted
+        run: busted
+      - name: Empaquetar sin publicar
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          args: -d
+          pandoc: "false"
+      - name: Nombrar el artefacto
+        run: echo "ARTIFACT=Elixira-test-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+      - name: Subir la versión de prueba
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: |
+            .release/
+            !.release/*.zip
+          retention-days: 14
+          if-no-files-found: error

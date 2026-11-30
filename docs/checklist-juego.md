@@ -45,3 +45,13 @@ Con la ventana de Encantamiento abierta: `/dump GetCraftDisplaySkillLine(), GetN
 - `/elx spec frost` (con un mago) cambia las recomendaciones; `/elx spec arms` se rechaza; `/elx spec auto` vuelve a la detección.
 - Para probar sin empaquetar, las librerías van en `Libs/` (no están en el repo); sin ellas el addon funciona igual pero sin icono del minimapa.
 
+## Qué probar desde la fase 2 (modos, clic, avisos y pergaminos)
+
+- El título del panel dice `Elixira · <nombre> (nivel <n>)` y cambia al subir de nivel.
+- Los botones de modo filtran el panel; Mazmorras y bandas oculta las vendas y Subir de nivel oculta los frascos. El modo se mantiene tras `/reload` y `/elx list` lo respeta.
+- Clic en un objeto que tienes en las bolsas lo usa (comida, elixir, venda). Sin unidades en las bolsas no hace nada.
+- El botón `+` despliega materiales y receta; con `-` se pliega. Mayús+clic sigue enlazando el objeto.
+- Al entrar en combate el panel se cierra sin errores de "acción bloqueada" (con BugSack activo).
+- Aplicar una piedra de afilar y esperar: a los 15 s del final sale el aviso en el chat y en pantalla, una sola vez. `/elx warn 30` adelanta el aviso; `/elx warn off` lo quita.
+- Tras regenerar los datos: los elixires, frascos, pergaminos y Bien alimentado también avisan, y la pestaña Pergaminos muestra pergaminos.
+

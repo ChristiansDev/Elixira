@@ -87,9 +87,15 @@ describe("Format", function()
     assert.are.same({ "Elixira: nothing to recommend yet." }, Format.summaryLines({}, names))
   end)
 
+  it("CA11.1: el título del panel lleva el nombre y el nivel del personaje", function()
+    assert.are.equal("Elixira · Thrall (level 12)", Format.panelTitle({ name = "Thrall", level = 12 }))
+    assert.are.equal("Elixira", Format.panelTitle({ level = 12 }))
+  end)
+
   it("las filas del panel siguen el orden recibido con categoría, mejor, bolsas y fabricación", function()
     local rows = Format.panelRows({
-      { slot = "elixir/spirit", best = true, item = { id = 3383, category = "elixir", minLevel = 30 } },
+      { slot = "elixir/spirit", best = true,
+        item = { id = 3383, category = "elixir", group = "spirit", minLevel = 30 } },
       { slot = "potion/x", best = false, item = { id = 2459, category = "potion", minLevel = 15 } },
     }, { [2459] = 4 }, function(item)
       if item.id == 3383 then
@@ -100,7 +106,8 @@ describe("Format", function()
       return item.id == 3383 and { { profession = "alchemy", skill = 1, reagents = {} } } or {}
     end)
     assert.are.same({
-      { itemId = 3383, name = "Elixir of Wisdom", category = "elixir", best = true, level = "Level 30",
+      { itemId = 3383, name = "Elixir of Wisdom", category = "elixir", group = "spirit", best = true,
+        level = "Level 30",
         owned = "In bags: 0", ownedCount = 0, craftable = false,
         craft = "Available for your Alchemy skill",
         details = {

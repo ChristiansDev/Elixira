@@ -177,10 +177,21 @@ function Format.detailLines(details, names)
   return lines
 end
 
+---Escribe el título del panel con el nombre y el nivel del personaje (RF11).
+---@param identity ElixiraIdentity
+---@return string
+function Format.panelTitle(identity)
+  if not identity.name then
+    return ns.L.PANEL_TITLE
+  end
+  return ns.L.PANEL_TITLE_CHARACTER:format(identity.name, identity.level)
+end
+
 ---@class ElixiraPanelRow
 ---@field itemId number
 ---@field name string
 ---@field category string Categoría del consumible, para las pestañas del panel.
+---@field group string|nil Grupo del consumible, para el filtro por modo de juego.
 ---@field best boolean true si es el mejor de su slot para el jugador.
 ---@field level string Nivel requerido ya formateado.
 ---@field owned string Cantidad en bolsas ya formateada.
@@ -211,6 +222,7 @@ function Format.panelRows(ranked, inventory, craftFor, names, detailsFor)
       itemId = item.id,
       name = names.item(item.id),
       category = item.category,
+      group = item.group,
       best = entry.best == true,
       level = L.PANEL_LEVEL:format(item.minLevel),
       owned = L.PANEL_OWNED:format(owned),

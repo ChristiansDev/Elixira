@@ -11,6 +11,12 @@ local _, ns = ...
 ---@field forcedSpec string|nil Especialización elegida a mano.
 ---@field minimap ElixiraMinimapSettings
 ---@field recipes table<string, table<number, boolean>> Objetos fabricables conocidos por profesión.
+---@field mode string Modo de juego elegido en el panel (RF10).
+---@field expiry ElixiraExpirySettings Aviso de buffs por expirar (RF13).
+
+---@class ElixiraExpirySettings
+---@field enabled boolean
+---@field seconds number Umbral en segundos, de 5 a 60.
 
 local Settings = {}
 
@@ -18,6 +24,7 @@ Settings.VERSION = 1
 
 local MAX_SPEC_LENGTH = 32
 local FULL_CIRCLE = 360
+local EXPIRY_DEFAULT, EXPIRY_MIN, EXPIRY_MAX = 15, 5, 60
 
 ---Crea los ajustes por defecto en una tabla nueva.
 ---@return ElixiraSettings
@@ -28,6 +35,8 @@ function Settings.defaults()
     notifier = true,
     minimap = { hide = false },
     recipes = {},
+    mode = "all",
+    expiry = { enabled = true, seconds = EXPIRY_DEFAULT },
   }
 end
 
@@ -91,6 +100,27 @@ local function recipes(value)
   return result
 end
 
+---Acepta un umbral de aviso de expiración entero entre 5 y 60 segundos.
+---@param value any
+---@return number|nil seconds nil si no es válido.
+function Settings.expirySeconds(value)
+  if type(value) == "number" and value % 1 == 0 and value >= EXPIRY_MIN and value <= EXPIRY_MAX then
+    return value
+  end
+  return nil
+end
+
+---Limpia los ajustes del aviso de expiración.
+---@param value any
+---@return ElixiraExpirySettings
+local function expiry(value)
+  local source = type(value) == "table" and value or {}
+  return {
+    enabled = boolean(source.enabled, true),
+    seconds = Settings.expirySeconds(source.seconds) or EXPIRY_DEFAULT,
+  }
+end
+
 ---Valida los ajustes guardados (ElixiraDB) y los migra a la versión actual.
 ---Cualquier valor con tipo o rango incorrecto vuelve al de defecto, así un archivo corrupto no rompe el addon.
 ---@param saved any Contenido de ElixiraDB al cargar.
@@ -105,6 +135,8 @@ function Settings.sanitize(saved)
     forcedSpec = specKey(source.forcedSpec),
     minimap = minimap(source.minimap),
     recipes = recipes(source.recipes),
+    mode = ns.Modes.isValid(source.mode) and source.mode or defaults.mode,
+    expiry = expiry(source.expiry),
   }
 end
 

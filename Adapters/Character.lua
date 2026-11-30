@@ -60,6 +60,16 @@ function Character.talentTabs(class)
   return tabs
 end
 
+---@class ElixiraIdentity
+---@field name string|nil
+---@field level number
+
+---Lee el nombre y el nivel del personaje para el título del panel (RF11).
+---@return ElixiraIdentity
+function Character.identity()
+  return { name = UnitName("player"), level = UnitLevel("player") }
+end
+
 ---Construye el perfil del jugador con los datos actuales del cliente (RF1).
 ---Una especialización elegida que no es de su clase se ignora.
 ---@param options { forcedSpec: string|nil }|nil Ajustes del jugador.

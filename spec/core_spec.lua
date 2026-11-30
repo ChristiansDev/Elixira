@@ -9,6 +9,7 @@ local function loadWithCharacter(overrides)
   local values = {
     UnitClass = function() return "Mago", "MAGE" end,
     UnitLevel = function() return 20 end,
+    UnitName = function() return "Jaina" end,
     UnitFactionGroup = function() return "Horde" end,
     GetNumTalentTabs = function() return 0 end,
     GetNumSkillLines = function() return 0 end,
@@ -116,7 +117,7 @@ describe("Core", function()
     local pending, timers = {}, {}
     local ns, _, api = loadWithCharacter({
       InCombatLockdown = function() return false end,
-      C_Timer = { After = function(_, callback) timers[#timers + 1] = callback end },
+      C_Timer = { After = function(_, callback) timers[#timers + 1] = callback end, NewTicker = function() end },
       C_Item = { GetItemIconByID = function() return 1 end },
       UIParent = {},
       UISpecialFrames = {},
@@ -150,7 +151,10 @@ describe("Core", function()
   it("al cambiar de especialización repinta al momento y otra vez cuando el cliente aplica los talentos", function()
     local timers = {}
     local ns, _, api = loadWithCharacter({
-      C_Timer = { After = function(delay, callback) timers[#timers + 1] = { delay = delay, run = callback } end },
+      C_Timer = {
+        After = function(delay, callback) timers[#timers + 1] = { delay = delay, run = callback } end,
+        NewTicker = function() end,
+      },
     })
     api.__fire("ADDON_LOADED", "Elixira")
     local refreshes = 0
@@ -173,7 +177,7 @@ describe("Core", function()
     local ns, _, api = loadWithCharacter({
       InCombatLockdown = function() return false end,
       C_Item = { GetItemIconByID = function() return 1 end },
-      C_Timer = { After = function(_, callback) timers[#timers + 1] = callback end },
+      C_Timer = { After = function(_, callback) timers[#timers + 1] = callback end, NewTicker = function() end },
       UIParent = {},
       UISpecialFrames = {},
       Item = {
@@ -201,5 +205,72 @@ describe("Core", function()
     timers[1]()
     assert.are.equal(1, refreshes)
     assert.are.equal(1, #timers)
+  end)
+
+  it("CA12.4: registra la entrada en combate y cierra el panel", function()
+    local ns, _, api = loadWithCharacter()
+    api.__fire("ADDON_LOADED", "Elixira")
+    local hidden = 0
+    ns.Panel.hide = function()
+      hidden = hidden + 1
+    end
+    assert.is_true(api.__events.PLAYER_REGEN_DISABLED)
+    api.__fire("PLAYER_REGEN_DISABLED")
+    assert.are.equal(1, hidden)
+  end)
+
+  it("CA11.2: al subir de nivel repinta al momento y otra vez un momento después", function()
+    local ns, _, api = loadWithCharacter()
+    api.__fire("ADDON_LOADED", "Elixira")
+    local refreshes = 0
+    ns.Panel.refresh = function()
+      refreshes = refreshes + 1
+    end
+    api.__fire("PLAYER_LEVEL_UP", 21)
+    assert.are.equal(1, refreshes)
+    assert.are.equal(1, #api.__timers)
+    api.__timers[1].run()
+    assert.are.equal(2, refreshes)
+  end)
+
+  it("CA13.5: /elx warn cambia el umbral, rechaza valores fuera de rango y off lo desactiva", function()
+    local _, env, api = loadWithCharacter()
+    api.__fire("ADDON_LOADED", "Elixira")
+    api.SlashCmdList.ELIXIRA("warn 10")
+    assert.are.same({ enabled = true, seconds = 10 }, env.ElixiraDB.expiry)
+    api.SlashCmdList.ELIXIRA("warn 90")
+    assert.are.equal(10, env.ElixiraDB.expiry.seconds)
+    assert.are.equal("Elixira: pick between 5 and 60 seconds.", api.__printed[2])
+    api.SlashCmdList.ELIXIRA("warn off")
+    assert.is_false(env.ElixiraDB.expiry.enabled)
+  end)
+
+  it("CA13.4: cada segundo revisa los efectos y avisa una vez en el chat y en pantalla", function()
+    local shown = {}
+    local _, _, api = loadWithCharacter({
+      GetTime = function() return 0 end,
+      C_UnitAuras = { GetBuffDataByIndex = function() return nil end },
+      GetWeaponEnchantInfo = function() return true, 9500 end,
+      UIErrorsFrame = { AddMessage = function(_, text) shown[#shown + 1] = text end },
+    })
+    api.__fire("ADDON_LOADED", "Elixira")
+    local ticker = assert(api.__tickers[1])
+    assert.are.equal(1, ticker.seconds)
+    ticker.run()
+    ticker.run()
+    assert.are.same({ "Elixira: Main hand enhancement expires in 10 s" }, api.__printed)
+    assert.are.same(api.__printed, shown)
+  end)
+
+  it("CA13.5: con el aviso desactivado no revisa los efectos", function()
+    local _, env, api = loadWithCharacter({
+      GetTime = function() return 0 end,
+      C_UnitAuras = { GetBuffDataByIndex = function() return nil end },
+      GetWeaponEnchantInfo = function() return true, 9500 end,
+    })
+    api.__fire("ADDON_LOADED", "Elixira")
+    env.ElixiraDB.expiry.enabled = false
+    api.__tickers[1].run()
+    assert.are.same({}, api.__printed)
   end)
 end)

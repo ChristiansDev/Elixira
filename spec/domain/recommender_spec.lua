@@ -193,6 +193,19 @@ describe("Recommender", function()
 end)
 
 describe("Catalog", function()
+  it("CA14.2: acepta la categoría de pergaminos", function()
+    assert.is_true(loader.loadFiles(FILES).Catalog.CATEGORIES.scroll)
+  end)
+
+  it("CA13.2: reúne los hechizos de buff del catálogo con el nombre de su consumible", function()
+    local spells = loader.loadFiles(FILES).Catalog.buffSpells({
+      { id = 1, category = "elixir", buff = 100 },
+      { id = 2, category = "potion" },
+      { id = 3, category = "scroll", buff = 300 },
+    })
+    assert.are.same({ [100] = 1, [300] = 3 }, spells)
+  end)
+
   it("indexa por id y agrupa por slot", function()
     local Catalog = loader.loadFiles(FILES).Catalog
     assert.are.equal(1002, Catalog.byId(catalog)[1002].id)

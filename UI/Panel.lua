@@ -8,8 +8,9 @@ local COLUMNS = 2
 local COLUMN_GAP = 16
 local COLUMN_WIDTH = (WIDTH - PADDING * 2 - COLUMN_GAP * (COLUMNS - 1)) / COLUMNS
 local ROW_HEIGHT = 30
-local HEADER_HEIGHT = 86
+local HEADER_HEIGHT = 110
 local ICON_SIZE = 24
+local EXPAND_SIZE = 20
 local QUESTION_ICON = 134400
 local CRAFT_COLOR = "|cff20ff20%s|r"
 local BEST_MARK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t "
@@ -17,7 +18,7 @@ local BEST_MARK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t "
 local FRAME_NAME = addonName .. "Panel"
 
 local DETAIL_HEIGHT = 16
-local DETAIL_INDENT = ICON_SIZE + 8
+local DETAIL_INDENT = EXPAND_SIZE + 4 + ICON_SIZE + 8
 local FOOTER_HEIGHT = 48
 local BUTTON_HEIGHT = 22
 local REFRESH_WIDTH = 96
@@ -25,6 +26,8 @@ local SEARCH_WIDTH = 200
 local FILTER_SPACING = 160
 local PAGE_BUTTON_WIDTH = 32
 local TAB_WIDTH = 72
+local MODE_LABEL_WIDTH = 48
+local MODE_WIDTH = 124
 local FILTERS = {
   { key = "onlyBest", label = "FILTER_BEST" },
   { key = "craftable", label = "FILTER_CRAFTABLE" },
@@ -37,6 +40,7 @@ local detailFrames = {}
 local expanded = {}
 local allRows = {}
 local onRefresh
+local bindings
 local state = ns.PanelView.defaultState()
 
 local render
@@ -71,14 +75,21 @@ local function handleModifiedClick(owner)
   return true
 end
 
----Un clic modificado enlaza el objeto; un clic normal despliega o pliega el detalle de la fila.
+---Tras el clic seguro de una celda, un clic modificado enlaza el objeto; solo al soltar, para no hacerlo dos veces.
 ---@param row table
----@param button string
-local function onRowClick(row, button)
-  if handleModifiedClick(row) or button ~= "LeftButton" then
-    return
+---@param _ string Botón del ratón.
+---@param down boolean true al pulsar, false al soltar.
+local function onRowPostClick(row, _, down)
+  if not down then
+    handleModifiedClick(row)
   end
-  expanded[row.itemId] = not expanded[row.itemId] or nil
+end
+
+---Despliega o pliega el detalle de fabricación de la celda del botón +.
+---@param expand table Botón + de una celda.
+local function onExpandClick(expand)
+  local itemId = expand.row.itemId
+  expanded[itemId] = not expanded[itemId] or nil
   render()
 end
 
@@ -91,15 +102,22 @@ local function setState(key, value)
   render()
 end
 
----Crea una celda del panel: icono, nombre y debajo nivel, bolsas y fabricación, recortados al ancho de la columna.
+---Crea una celda del panel: botón +, icono, nombre y debajo nivel, bolsas y fabricación, recortados al ancho.
+---La celda es un botón seguro para usar el objeto con un clic (RF12); sus atributos solo cambian fuera de combate.
 ---@param parent table Marco del panel.
 ---@return table row
 local function createRow(parent)
-  local row = CreateFrame("Frame", nil, parent)
+  local row = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
   row:SetSize(COLUMN_WIDTH, ROW_HEIGHT)
+  row:RegisterForClicks("AnyUp", "AnyDown")
+  row.expand = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+  row.expand.row = row
+  row.expand:SetSize(EXPAND_SIZE, EXPAND_SIZE)
+  row.expand:SetPoint("LEFT")
+  row.expand:SetScript("OnClick", onExpandClick)
   row.icon = row:CreateTexture(nil, "ARTWORK")
   row.icon:SetSize(ICON_SIZE, ICON_SIZE)
-  row.icon:SetPoint("LEFT")
+  row.icon:SetPoint("LEFT", row.expand, "RIGHT", 4, 0)
   row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 8, 1)
   row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -109,10 +127,9 @@ local function createRow(parent)
     text:SetJustifyH("LEFT")
     text:SetWordWrap(false)
   end
-  row:EnableMouse(true)
   row:SetScript("OnEnter", showItemTooltip)
   row:SetScript("OnLeave", hideItemTooltip)
-  row:SetScript("OnMouseUp", onRowClick)
+  row:SetScript("PostClick", onRowPostClick)
   return row
 end
 
@@ -206,6 +223,31 @@ local function createTabs(panel)
   end
 end
 
+---Cambia el modo de juego, lo guarda y repinta desde la primera página (RF10).
+---@param mode string
+local function setMode(mode)
+  if bindings then
+    bindings.setMode(mode)
+  end
+  setState("mode", mode)
+end
+
+---Crea la fila de modos de juego: Todo, Subir de nivel, JcJ y Mazmorras y bandas.
+---@param panel table
+local function createModes(panel)
+  local label = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  label:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -88)
+  label:SetText(ns.L.MODE_LABEL)
+  panel.modes = {}
+  for index, mode in ipairs(ns.Modes.LIST) do
+    local button = createButton(panel, "mode:" .. mode, ns.L["MODE_" .. mode], MODE_WIDTH, function()
+      setMode(mode)
+    end)
+    button:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING + MODE_LABEL_WIDTH + (index - 1) * MODE_WIDTH, -82)
+    panel.modes[mode] = button
+  end
+end
+
 ---Crea los botones de página y el texto de página actual.
 ---@param panel table
 local function createPager(panel)
@@ -250,6 +292,7 @@ local function ensureFrame()
   frame.refresh:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -30)
   createSearch(frame)
   createFilters(frame)
+  createModes(frame)
   createTabs(frame)
   createPager(frame)
   frame.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
@@ -266,6 +309,15 @@ end
 ---@return number
 local function columnLeft(gridColumn)
   return PADDING + (gridColumn - 1) * (COLUMN_WIDTH + COLUMN_GAP)
+end
+
+---Prepara el clic izquierdo de una celda para usar el objeto si hay alguno en las bolsas (RF12).
+---@param row table
+---@param data ElixiraPanelRow
+local function setUseAction(row, data)
+  local owned = (data.ownedCount or 0) > 0
+  row:SetAttribute("type1", owned and "item" or nil)
+  row:SetAttribute("item", owned and ("item:" .. data.itemId) or nil)
 end
 
 ---Pinta una celda en la fila y columna dadas de la rejilla; el mejor de cada slot lleva una marca.
@@ -289,6 +341,8 @@ local function paintRow(panel, index, data, gridRow, gridColumn, offset)
     detail = detail .. "  ·  " .. CRAFT_COLOR:format(data.craft)
   end
   row.detail:SetText(detail)
+  row.expand:SetText(expanded[data.itemId] and "-" or "+")
+  setUseAction(row, data)
   row:Show()
 end
 
@@ -320,17 +374,28 @@ local function hideUnused(pool, used)
   end
 end
 
----Refleja el estado en los controles: pestaña elegida, casillas y botones de página.
+---Marca el botón elegido de un grupo de botones.
+---@param buttons table<string, table>
+---@param selected string
+local function highlight(buttons, selected)
+  for key, button in pairs(buttons) do
+    if key == selected then
+      button:LockHighlight()
+    else
+      button:UnlockHighlight()
+    end
+  end
+end
+
+---Refleja el estado en los controles: título, modo y pestaña elegidos, casillas y botones de página.
 ---@param panel table
 ---@param view ElixiraPanelPage
 local function paintControls(panel, view)
-  for category, tab in pairs(panel.tabs) do
-    if category == state.category then
-      tab:LockHighlight()
-    else
-      tab:UnlockHighlight()
-    end
+  if bindings then
+    panel.title:SetText(ns.Format.panelTitle(bindings.character()))
   end
+  highlight(panel.tabs, state.category)
+  highlight(panel.modes, state.mode)
   for key, check in pairs(panel.filters) do
     check:SetChecked(state[key])
   end
@@ -378,6 +443,17 @@ function render()
   panel:SetSize(WIDTH, offset + FOOTER_HEIGHT + PADDING)
 end
 
+---@class ElixiraPanelBindings
+---@field character fun(): ElixiraIdentity Nombre y nivel del personaje para el título (RF11).
+---@field mode fun(): string Modo de juego guardado.
+---@field setMode fun(mode: string) Guarda el modo elegido en el panel.
+
+---Conecta el panel con el personaje y el modo de juego guardado.
+---@param panelBindings ElixiraPanelBindings
+function Panel.configure(panelBindings)
+  bindings = panelBindings
+end
+
 ---Abre el panel con las filas actuales, o lo cierra si ya está abierto (RF5). No se abre en combate.
 ---@param rows fun(): ElixiraPanelRow[] Calcula las filas solo si el panel se va a mostrar.
 ---@param refresh fun()|nil Lo llama el botón de refrescar para volver a leer el personaje y repintar.
@@ -391,17 +467,28 @@ function Panel.toggle(rows, refresh)
     return
   end
   onRefresh = refresh
+  if bindings then
+    state.mode = bindings.mode()
+  end
   allRows = rows()
   render()
   frame:Show()
 end
 
 ---Vuelve a pintar el panel si está abierto, por ejemplo tras cambiar las bolsas.
+---En combate no hace nada: los atributos de las celdas seguras no se pueden cambiar (RF12).
 ---@param rows fun(): ElixiraPanelRow[]
 function Panel.refresh(rows)
-  if frame and frame:IsShown() then
+  if frame and frame:IsShown() and not InCombatLockdown() then
     allRows = rows()
     render()
+  end
+end
+
+---Cierra el panel; se llama al entrar en combate, antes de que el cliente bloquee los marcos seguros (RF12).
+function Panel.hide()
+  if frame then
+    frame:Hide()
   end
 end
 

@@ -16,13 +16,17 @@ local TALENT_EVENTS = {
   "TRAIT_CONFIG_UPDATED",
   "TRAIT_TREE_CHANGED",
 }
-local TALENT_SETTLE_SECONDS = 1
+local SETTLE_SECONDS = 1
+local EXPIRY_TICK_SECONDS = 1
+local WARNING_COLOR = { 1, 0.82, 0 }
 
 local session
 local invalidate
 local requestedNames = {}
 local refreshQueued = false
-local talentRefreshQueued = false
+local settleRefreshQueued = false
+local buffSpells = {}
+local warnedEffects = {}
 
 ---Programa un único repintado para el siguiente fotograma, aunque lleguen muchos nombres a la vez.
 ---El cliente entrega al momento los objetos que ya tiene, en medio del cálculo de las filas;
@@ -75,6 +79,9 @@ local function newSession()
     recipes = function()
       return ElixiraDB.recipes
     end,
+    mode = function()
+      return ElixiraDB.mode
+    end,
     names = { item = itemName, profession = ns.Professions.localizedName },
   })
 end
@@ -85,22 +92,38 @@ function invalidate()
   ns.Panel.refresh(session.panelRows)
 end
 
----Vuelve a leer el personaje al cambiar de especialización, y otra vez un momento después.
----El cliente avisa del cambio antes de terminar de aplicar los talentos nuevos, así que la primera lectura
----puede ver todavía los anteriores; la segunda, programada una sola vez aunque lleguen varios avisos, ya ve los nuevos.
-local function onTalentsChanged()
+---Vuelve a leer el personaje al momento y otra vez un segundo después.
+---El cliente avisa de un cambio de especialización o de nivel antes de aplicarlo, así que la primera lectura
+---puede ver todavía el valor anterior; la segunda, programada una sola vez aunque lleguen varios avisos,
+---ya ve el nuevo.
+local function invalidateNowAndSoon()
   if not session then
     return
   end
   invalidate()
-  if talentRefreshQueued then
+  if settleRefreshQueued then
     return
   end
-  talentRefreshQueued = true
-  C_Timer.After(TALENT_SETTLE_SECONDS, function()
-    talentRefreshQueued = false
+  settleRefreshQueued = true
+  C_Timer.After(SETTLE_SECONDS, function()
+    settleRefreshQueued = false
     invalidate()
   end)
+end
+
+---Avisa en el chat y en el centro de la pantalla de los buffs de consumibles a punto de expirar (RF13).
+local function checkExpiry()
+  local settings = ElixiraDB.expiry
+  if not settings.enabled then
+    return
+  end
+  for _, expiring in ipairs(ns.Expiry.due(ns.Auras.active(buffSpells), settings.seconds, warnedEffects)) do
+    local text = ns.L.EXPIRY_WARNING:format(expiring.name, expiring.seconds)
+    print(text)
+    if UIErrorsFrame then
+      UIErrorsFrame:AddMessage(text, unpack(WARNING_COLOR))
+    end
+  end
 end
 
 ---Abre o cierra el panel de recomendaciones; su botón de refrescar vuelve a leer el personaje.
@@ -117,6 +140,15 @@ local function onAddonLoaded()
   end, function()
     return ElixiraDB.tooltip
   end)
+  ns.Panel.configure({
+    character = ns.Character.identity,
+    mode = function()
+      return ElixiraDB.mode
+    end,
+    setMode = function(mode)
+      ElixiraDB.mode = mode
+    end,
+  })
   ns.Minimap.install(ElixiraDB.minimap, togglePanel)
   ns.Options.install({
     db = function()
@@ -124,6 +156,8 @@ local function onAddonLoaded()
     end,
     onMinimapChanged = ns.Minimap.setHidden,
   })
+  buffSpells = ns.Catalog.buffSpells(ns.Consumables)
+  C_Timer.NewTicker(EXPIRY_TICK_SECONDS, checkExpiry)
 end
 
 ---Guarda las recetas de la ventana de profesión abierta y vacía la caché.
@@ -142,7 +176,10 @@ local handlers = {
     if ElixiraDB.notifier then
       printLines(session.upgradeLines(newLevel))
     end
-    invalidate()
+    invalidateNowAndSoon()
+  end,
+  PLAYER_REGEN_DISABLED = function()
+    ns.Panel.hide()
   end,
   TRADE_SKILL_SHOW = scanTradeSkill,
   TRADE_SKILL_LIST_UPDATE = scanTradeSkill,
@@ -178,6 +215,24 @@ local function setSpec(spec)
   print(spec and ns.L.SPEC_SET:format(spec) or ns.L.SPEC_AUTO)
 end
 
+---Cambia el umbral del aviso de expiración o lo desactiva (RF13).
+---@param command ElixiraCommand
+local function setWarning(command)
+  local settings = ElixiraDB.expiry
+  if command.off then
+    settings.enabled = false
+    print(ns.L.WARN_OFF)
+    return
+  end
+  local seconds = ns.Settings.expirySeconds(command.seconds)
+  if not seconds then
+    print(ns.L.WARN_RANGE)
+    return
+  end
+  settings.enabled, settings.seconds = true, seconds
+  print(ns.L.WARN_SET:format(seconds))
+end
+
 local commands = {
   toggle = togglePanel,
   list = function()
@@ -189,6 +244,7 @@ local commands = {
   spec = function(command)
     setSpec(command.spec)
   end,
+  warn = setWarning,
   help = function()
     print(ns.L.HELP)
   end,
@@ -219,7 +275,7 @@ for _, event in ipairs(INVALIDATING_EVENTS) do
   registerEvent(event)
 end
 for _, event in ipairs(TALENT_EVENTS) do
-  handlers[event] = onTalentsChanged
+  handlers[event] = invalidateNowAndSoon
   registerEvent(event)
 end
 

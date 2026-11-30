@@ -14,17 +14,56 @@ stubMeta.__index = function()
   end
 end
 
----Crea un marco simulado que guarda sus eventos y su manejador.
+---Crea un texto simulado que recuerda lo último que se le escribió.
+---@return table text
+local function newText()
+  local text = setmetatable({}, stubMeta)
+  function text:SetText(value)
+    self.text = value
+  end
+  function text:GetText()
+    return self.text
+  end
+  return text
+end
+
+---Crea un marco simulado que guarda sus eventos, su manejador, sus atributos seguros, su texto y si se ve.
 ---@param events table<string, boolean> Eventos registrados; se modifica.
 ---@param frames table[] Marcos creados; se modifica.
+---@param kind string|nil Tipo de marco, por ejemplo "Button".
+---@param template string|nil Plantilla, por ejemplo "SecureActionButtonTemplate".
 ---@return table frame
-local function newFrame(events, frames)
-  local frame = setmetatable({ scripts = {} }, stubMeta)
+local function newFrame(events, frames, kind, template)
+  local frame = setmetatable({ scripts = {}, attributes = {}, kind = kind, template = template }, stubMeta)
   function frame.RegisterEvent(_, event)
     events[event] = true
   end
   function frame:SetScript(name, handler)
     self.scripts[name] = handler
+  end
+  function frame:SetAttribute(name, value)
+    self.attributes[name] = value
+  end
+  function frame:GetAttribute(name)
+    return self.attributes[name]
+  end
+  function frame:SetText(value)
+    self.text = value
+  end
+  function frame:GetText()
+    return self.text
+  end
+  function frame:Show()
+    self.shown = true
+  end
+  function frame:Hide()
+    self.shown = false
+  end
+  function frame:IsShown()
+    return self.shown == true
+  end
+  function frame.CreateFontString()
+    return newText()
   end
   frames[#frames + 1] = frame
   return frame
@@ -46,7 +85,7 @@ end
 ---@param overrides table|nil Funciones o valores que reemplazan a los simulados por defecto.
 ---@return table api Tabla con las funciones globales simuladas.
 function M.new(overrides)
-  local printed, events, frames = {}, {}, {}
+  local printed, events, frames, timers, tickers = {}, {}, {}, {}, {}
   local api = {
     SlashCmdList = {},
     GetLocale = function()
@@ -55,14 +94,24 @@ function M.new(overrides)
     print = function(...)
       printed[#printed + 1] = table.concat({ ... }, " ")
     end,
-    CreateFrame = function()
-      return newFrame(events, frames)
+    CreateFrame = function(kind, _, _, template)
+      return newFrame(events, frames, kind, template)
     end,
+    C_Timer = {
+      After = function(delay, callback)
+        timers[#timers + 1] = { delay = delay, run = callback }
+      end,
+      NewTicker = function(seconds, callback)
+        tickers[#tickers + 1] = { seconds = seconds, run = callback }
+      end,
+    },
     GameTooltip = newTooltip(),
     ItemRefTooltip = newTooltip(),
     __printed = printed,
     __events = events,
     __frames = frames,
+    __timers = timers,
+    __tickers = tickers,
   }
   ---Dispara un evento en todos los marcos creados, como hace el cliente.
   ---@param event string

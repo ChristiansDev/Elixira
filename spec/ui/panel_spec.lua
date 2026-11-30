@@ -1,6 +1,9 @@
 local loader = require("spec.support.loader")
 
-local FILES = { "Locales/enUS.lua", "Adapters/Items.lua", "UI/Format.lua", "UI/PanelView.lua", "UI/Panel.lua" }
+local FILES = {
+  "Locales/enUS.lua", "Domain/Catalog.lua", "Domain/Modes.lua", "Adapters/Items.lua", "UI/Format.lua",
+  "UI/PanelView.lua", "UI/Panel.lua",
+}
 local LINK = "|cffffffff|Hitem:118::::::::1:::::::|h[Minor Healing Potion]|h|r"
 
 ---Carga el panel con una API simulada que registra el tooltip del juego y los clics modificados.
@@ -10,7 +13,7 @@ local LINK = "|cffffffff|Hitem:118::::::::1:::::::|h[Minor Healing Potion]|h|r"
 local function loadPanel()
   local calls = {}
   local api = require("spec.support.wow_api").new({
-    InCombatLockdown = function() return false end,
+    InCombatLockdown = function() return calls.combat == true end,
     UIParent = {},
     UISpecialFrames = {},
     C_Item = { GetItemIconByID = function() return 1 end },
@@ -113,22 +116,91 @@ describe("Panel", function()
     ns.Panel.toggle(function() return ROWS end)
     local row = assert(rowFor(api, 118))
     calls.modified = true
-    row.scripts.OnMouseUp(row, "LeftButton")
+    row.scripts.PostClick(row, "LeftButton", false)
     assert.are.equal(LINK, calls.linked)
     assert.is_nil(rowFor(api, 2447, true))
   end)
 
-  it("un clic normal despliega el detalle de la fila y otro lo pliega", function()
+  it("CA12.2: el botón + a la izquierda del icono despliega el detalle y con - lo pliega", function()
     local ns, api = loadPanel()
     local rows = function() return ROWS end
     ns.Panel.toggle(rows)
     local row = assert(rowFor(api, 118))
+    assert.are.equal("+", row.expand:GetText())
     assert.is_nil(rowFor(api, 2447, true))
-    row.scripts.OnMouseUp(row, "LeftButton")
+    row.expand.scripts.OnClick(row.expand)
     local line = assert(rowFor(api, 2447, true))
     assert.are.equal("1/1 Peacebloom", line.lineText)
-    row.scripts.OnMouseUp(row, "LeftButton")
+    assert.are.equal("-", row.expand:GetText())
+    row.expand.scripts.OnClick(row.expand)
     assert.is_nil(rowFor(api, 2447, true))
+  end)
+
+  it("CA12.1: cada celda es un botón seguro que usa el objeto con clic izquierdo si está en las bolsas", function()
+    local ns, api = loadPanel()
+    local rows = manyRows(1, 2, "food", true)
+    rows[1].ownedCount = 3
+    ns.Panel.toggle(function() return rows end)
+    local owned, missing = assert(rowFor(api, 1)), assert(rowFor(api, 2))
+    assert.are.equal("SecureActionButtonTemplate", owned.template)
+    assert.are.equal("item", owned:GetAttribute("type1"))
+    assert.are.equal("item:1", owned:GetAttribute("item"))
+    assert.is_nil(missing:GetAttribute("type1"))
+  end)
+
+  it("CA12.4: no repinta en combate y se puede cerrar al entrar en combate", function()
+    local ns, _, calls = loadPanel()
+    local reads = 0
+    local rows = function()
+      reads = reads + 1
+      return ROWS
+    end
+    ns.Panel.toggle(rows)
+    calls.combat = true
+    ns.Panel.refresh(rows)
+    assert.are.equal(1, reads)
+    ns.Panel.hide()
+    calls.combat = false
+    ns.Panel.refresh(rows)
+    assert.are.equal(1, reads)
+  end)
+
+  it("CA10.4: los botones de modo filtran las filas, guardan el modo y vuelven a la primera página", function()
+    local ns, api = loadPanel()
+    local saved
+    ns.Panel.configure({
+      character = function() return { name = "Thrall", level = 12 } end,
+      mode = function() return "all" end,
+      setMode = function(mode) saved = mode end,
+    })
+    local rows = manyRows(1, 1, "bandage", true)
+    rows[2] = manyRows(10, 1, "flask", true)[1]
+    ns.Panel.toggle(function() return rows end)
+    local button = assert(byRole(api, "mode:instances"))
+    button.scripts.OnClick(button)
+    assert.are.equal("instances", saved)
+    assert.is_nil(rowFor(api, 1))
+    assert.truthy(rowFor(api, 10))
+  end)
+
+  it("CA11.1: el título muestra el nombre y el nivel del personaje", function()
+    local ns, api = loadPanel()
+    local level = 12
+    ns.Panel.configure({
+      character = function() return { name = "Thrall", level = level } end,
+      mode = function() return "all" end,
+      setMode = function() end,
+    })
+    ns.Panel.toggle(function() return ROWS end)
+    local panel
+    for _, frame in ipairs(api.__frames) do
+      panel = rawget(frame, "title") and frame or panel
+    end
+    assert.truthy(panel)
+    assert.are.equal("Elixira · Thrall (level 12)", panel.title:GetText())
+    level = 13
+    ns.Panel.refresh(function() return ROWS end)
+    assert.are.equal("Elixira · Thrall (level 13)", panel.title:GetText())
   end)
 
   it("el detalle desplegado se mantiene al repintar el panel", function()
@@ -136,7 +208,7 @@ describe("Panel", function()
     local rows = function() return ROWS end
     ns.Panel.toggle(rows)
     local row = assert(rowFor(api, 118))
-    row.scripts.OnMouseUp(row, "LeftButton")
+    row.expand.scripts.OnClick(row.expand)
     ns.Panel.refresh(rows)
     assert.truthy(rowFor(api, 2447, true))
   end)
@@ -145,7 +217,7 @@ describe("Panel", function()
     local ns, api, calls = loadPanel()
     ns.Panel.toggle(function() return ROWS end)
     local row = assert(rowFor(api, 118))
-    row.scripts.OnMouseUp(row, "LeftButton")
+    row.expand.scripts.OnClick(row.expand)
     local line = assert(rowFor(api, 2447, true))
     line.scripts.OnEnter(line)
     assert.are.equal(2447, calls.tooltip)
@@ -169,7 +241,7 @@ describe("Panel", function()
     local row = assert(rowFor(api, 999))
     calls.modified = true
     assert.has_no.errors(function()
-      row.scripts.OnMouseUp(row, "LeftButton")
+      row.scripts.PostClick(row, "LeftButton", false)
     end)
     assert.is_nil(calls.linked)
   end)

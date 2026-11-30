@@ -13,6 +13,10 @@ const MOD_POWER_REGEN = 85;
 const MOD_REGEN = 84;
 const PERIODIC_TRIGGER_SPELL = 23;
 const TRIGGER_SPELL = 64;
+const PERIODIC_TRIGGER_SPELL_WITH_VALUE = 227;
+const MOD_ATTACK_POWER = 99;
+const MOD_RANGED_ATTACK_POWER = 124;
+const MOD_BONUS_ARMOR = 465;
 const ALCHEMY = 171;
 const FIRST_AID = 129;
 
@@ -182,6 +186,62 @@ describe("buildCatalog", () => {
     expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
       { id: 3220, category: "food", group: "wellFed", minLevel: 15, effects: { spirit: 6, stamina: 6 }, restore: { health: 61 } },
       { id: 13931, category: "food", group: "wellFed", minLevel: 45, effects: { mp5: 8 }, restore: { health: 61 } },
+    ]);
+  });
+
+  it("una comida de Forever lanza el hechizo de comer y pasa el valor de Bien alimentado al buff", () => {
+    const data = merge(
+      consumable(16766, 5, 35, 1248394),
+      consumable(13934, 5, 45, 1249515),
+      consumable(286152, 5, 35, 1319311),
+      {
+        spellEffect: [
+          { ...effect(1248394, TRIGGER_SPELL, 0, 0), EffectTriggerSpell: "1129" },
+          { ...effect(1248394, APPLY_AURA, PERIODIC_TRIGGER_SPELL_WITH_VALUE, 15, 0, 10000), EffectTriggerSpell: "1248406" },
+          effect(1129, APPLY_AURA, MOD_REGEN, 232, 0),
+          effect(1248406, APPLY_AURA, MOD_STAT, 1, 2),
+          { ...effect(1249515, TRIGGER_SPELL, 0, 0), EffectTriggerSpell: "1129" },
+          { ...effect(1249515, APPLY_AURA, PERIODIC_TRIGGER_SPELL_WITH_VALUE, 40, 0, 10000), EffectTriggerSpell: "1249519" },
+          effect(1249519, APPLY_AURA, MOD_ATTACK_POWER, 1, 0),
+          effect(1249519, APPLY_AURA, MOD_RANGED_ATTACK_POWER, 1, 0),
+          { ...effect(1319311, TRIGGER_SPELL, 0, 0), EffectTriggerSpell: "1129" },
+          { ...effect(1319311, APPLY_AURA, PERIODIC_TRIGGER_SPELL_WITH_VALUE, 150, 0, 10000), EffectTriggerSpell: "1319310" },
+          effect(1319310, APPLY_AURA, MOD_BONUS_ARMOR, 0, 0),
+        ],
+        spellMisc: [
+          { SpellID: "1248394", DurationIndex: "1" },
+          { SpellID: "1249515", DurationIndex: "1" },
+          { SpellID: "1319311", DurationIndex: "1" },
+          { SpellID: "1129", DurationIndex: "2" },
+          { SpellID: "1248406", DurationIndex: "3" },
+          { SpellID: "1249519", DurationIndex: "3" },
+          { SpellID: "1319310", DurationIndex: "3" },
+        ],
+        spellDuration: [
+          { ID: "1", Duration: "10000" },
+          { ID: "2", Duration: "30000" },
+          { ID: "3", Duration: "900000" },
+        ],
+      },
+    );
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 13934, category: "food", group: "wellFed", minLevel: 45, effects: { attackPower: 40 }, restore: { health: 1392 } },
+      { id: 16766, category: "food", group: "wellFed", minLevel: 35, effects: { stamina: 15 }, restore: { health: 1392 } },
+      { id: 286152, category: "food", group: "wellFed", minLevel: 35, effects: { armor: 150 }, restore: { health: 1392 } },
+    ]);
+  });
+
+  it("una bebida que lanza el hechizo de beber recupera maná en vez de dar mp5", () => {
+    const data = merge(consumable(13724, 5, 45, 18125), {
+      spellEffect: [
+        { ...effect(18125, TRIGGER_SPELL, 0, 0), EffectTriggerSpell: "18124" },
+        effect(18124, APPLY_AURA, MOD_POWER_REGEN, 735, 0),
+      ],
+      spellMisc: [{ SpellID: "18125", DurationIndex: "1" }, { SpellID: "18124", DurationIndex: "2" }],
+      spellDuration: [{ ID: "1", Duration: "10000" }, { ID: "2", Duration: "30000" }],
+    });
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 13724, category: "food", group: "mana", minLevel: 45, restore: { mana: 4410 } },
     ]);
   });
 

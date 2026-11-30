@@ -25,7 +25,7 @@ Los frascos quedan fuera de Subir de nivel por precio y nivel; en JcJ solo cuent
 
 ## RF11. Nombre y nivel del personaje
 
-- CA11.1 El título del panel dice `Elixira · <nombre> (nivel <n>)`, leído de `UnitName` y `UnitLevel` en `Adapters/Character.lua`.
+- CA11.1 El título del panel dice `Elixira · <nombre> <apellido> (nivel <n>)`, leído en `Adapters/Character.lua`. El nombre con apellido sale de `UnitPVPName` si `C_PlayerInfo.ShouldDisplaySurname()` es verdadero; si no, de `UnitName`.
 - CA11.2 Se repinta con los eventos que ya refrescan el panel. Al subir de nivel el cliente todavía informa el nivel anterior en `PLAYER_LEVEL_UP`, así que se repinta otra vez un segundo después.
 
 ## RF12. Usar con un clic y desplegar con `+`

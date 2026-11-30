@@ -48,6 +48,18 @@ describe("Character", function()
     assert.are.same({ name = "Garrosh", level = 24 }, Character.identity())
   end)
 
+  it("CA11.1: en Forever muestra el nombre con el apellido si el jugador no lo ocultó", function()
+    local api = characterApi({ class = "WARRIOR", level = 24, faction = "Horde", groups = { { 0, 0, 0 } } })
+    local display = true
+    api.UnitName = function() return "El" end
+    api.UnitPVPName = function() return "El Apice" end
+    api.C_PlayerInfo = { ShouldDisplaySurname = function() return display end }
+    local Character = loader.loadFiles(FILES, api).Character
+    assert.are.equal("El Apice", Character.identity().name)
+    display = false
+    assert.are.equal("El", Character.identity().name)
+  end)
+
   it("RF1: un guerrero nivel 24 con 15 puntos en Armas es Guerrero / Armas / 24", function()
     local api = characterApi({ class = "WARRIOR", level = 24, faction = "Horde", groups = { { 15, 0, 0 } } })
     local profile = loader.loadFiles(FILES, api).Character.profile()

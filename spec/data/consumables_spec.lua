@@ -112,6 +112,12 @@ describe("Data/StatWeights.lua", function()
     assert.is_nil(statWeights.PALADIN.holy.holyPower)
   end)
 
+  it("los tanques con arma valoran las piedras de afilar y de peso: su daño también genera amenaza", function()
+    for _, class in ipairs({ "WARRIOR", "PALADIN" }) do
+      assert.is_true((statWeights[class].protection.weaponDamage or 0) > 0, class .. ".protection.weaponDamage")
+    end
+  end)
+
   it("solo usa estadísticas conocidas con pesos entre 0 y 1", function()
     for class, specs in pairs(statWeights) do
       for spec, weights in pairs(specs) do

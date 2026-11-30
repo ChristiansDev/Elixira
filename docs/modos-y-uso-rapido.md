@@ -54,4 +54,10 @@ Hasta que el flujo de datos vuelva a generar `Data/Consumables.lua`, solo avisa 
 - CA14.2 `Catalog.CATEGORIES`, la validación de datos y las pestañas del panel aceptan `scroll`.
 - CA14.3 Los pergaminos entran en los modos Subir de nivel, JcJ y Mazmorras y bandas.
 
+## RF15. Piedras de arma para tanques
+
+El daño de un tanque también genera amenaza, así que los tanques que pegan con arma valoran las piedras de afilar y de peso de Herrería.
+
+- CA15.1 Guerrero Protección y Paladín Protección tienen peso `weaponDamage` mayor que 0, así que reciben su piedra recomendada. El druida feral no, porque en forma de oso no usa el arma.
+
 Fuera de alcance: detectar si el jugador ya tiene el buff de clase equivalente (Intelecto Arcano, Palabra de poder: entereza) para bajar el peso del pergamino.

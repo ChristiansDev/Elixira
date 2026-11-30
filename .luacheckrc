@@ -13,6 +13,7 @@ read_globals = {
   "C_ClassTalents",
   "C_Container",
   "C_Item",
+  "C_Map",
   "C_Spell",
   "C_Timer",
   "C_TradeSkillUI",
@@ -54,6 +55,7 @@ read_globals = {
   "UnitClass",
   "UnitFactionGroup",
   "UnitLevel",
+  "time",
 }
 
 files["spec/"] = {

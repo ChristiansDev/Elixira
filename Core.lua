@@ -1,7 +1,6 @@
 local addonName, ns = ...
 
 local INVALIDATING_EVENTS = {
-  "PLAYER_ENTERING_WORLD",
   "CHARACTER_POINTS_CHANGED",
   "SKILL_LINES_CHANGED",
   "BAG_UPDATE_DELAYED",
@@ -17,12 +16,16 @@ local TALENT_EVENTS = {
   "TRAIT_TREE_CHANGED",
 }
 local TALENT_SETTLE_SECONDS = 1
+local ARRIVAL_SETTLE_SECONDS = 3
 
 local session
 local invalidate
 local requestedNames = {}
 local refreshQueued = false
 local talentRefreshQueued = false
+local lastMapId
+local auctionVisitPending = false
+local names
 
 ---Programa un único repintado para el siguiente fotograma, aunque lleguen muchos nombres a la vez.
 ---El cliente entrega al momento los objetos que ya tiene, en medio del cálculo de las filas;
@@ -62,6 +65,8 @@ local function printLines(lines)
   end
 end
 
+names = { item = itemName, profession = ns.Professions.localizedName }
+
 ---Crea la sesión con los datos del juego y los ajustes guardados.
 ---@return ElixiraSession
 local function newSession()
@@ -75,7 +80,7 @@ local function newSession()
     recipes = function()
       return ElixiraDB.recipes
     end,
-    names = { item = itemName, profession = ns.Professions.localizedName },
+    names = names,
   })
 end
 
@@ -111,6 +116,7 @@ end
 ---Prepara el addon cuando el cliente carga sus SavedVariables.
 local function onAddonLoaded()
   ElixiraDB = ns.Settings.sanitize(ElixiraDB)
+  ns.AuctionReminder.prune(ElixiraDB.auction.snoozed, time())
   session = newSession()
   ns.Tooltip.install(function(itemId)
     return session.linesFor(itemId)
@@ -124,6 +130,60 @@ local function onAddonLoaded()
     end,
     onMinimapChanged = ns.Minimap.setHidden,
   })
+end
+
+---Muestra el aviso de subasta si el jugador acaba de llegar a una ciudad con subasta y le falta algún consumible.
+---Al salir de la ciudad cierra el aviso y olvida la visita pendiente (AR1, AR4, AR5).
+local function checkArrival()
+  local auction, AuctionReminder = ElixiraDB.auction, ns.AuctionReminder
+  local previous, mapId = lastMapId, ns.Location.mapId()
+  lastMapId = mapId
+  local faction = UnitFactionGroup("player")
+  if not AuctionReminder.isAuctionMap(mapId, faction, auction.maps) then
+    auctionVisitPending = false
+    if ns.AuctionPrompt.mode() == "reminder" then
+      ns.AuctionPrompt.hide()
+    end
+    return
+  end
+  local now = time()
+  local ready = auction.enabled and not InCombatLockdown() and AuctionReminder.canRemind(auction.remindedAt, now)
+  if not ready or not AuctionReminder.isArrival(previous, mapId, faction, auction.maps) then
+    return
+  end
+  local items = session.auctionMissing(auction.snoozed, now)
+  if #items == 0 then
+    return
+  end
+  auction.remindedAt = now
+  auctionVisitPending = true
+  ns.AuctionPrompt.showReminder(items, names, function()
+    auctionVisitPending = false
+  end)
+end
+
+---Al abrir la subasta aprende el mapa y cierra el aviso, sin dar la visita por terminada (AR2, AR5).
+local function onAuctionShow()
+  ns.AuctionReminder.learn(ElixiraDB.auction.maps, ns.Location.mapId())
+  if ns.AuctionPrompt.mode() == "reminder" then
+    ns.AuctionPrompt.hide()
+  end
+end
+
+---Al cerrar la subasta tras un aviso, pregunta qué consumibles no encontró para posponerlos (AR6).
+local function onAuctionClosed()
+  if not auctionVisitPending then
+    return
+  end
+  auctionVisitPending = false
+  local auction = ElixiraDB.auction
+  invalidate()
+  local items = session.auctionMissing(auction.snoozed, time())
+  if #items > 0 then
+    ns.AuctionPrompt.showFollowUp(items, names, function(itemIds)
+      ns.AuctionReminder.snooze(auction.snoozed, itemIds, time())
+    end)
+  end
 end
 
 ---Guarda las recetas de la ventana de profesión abierta y vacía la caché.
@@ -144,6 +204,20 @@ local handlers = {
     end
     invalidate()
   end,
+  PLAYER_ENTERING_WORLD = function()
+    if not session then
+      return
+    end
+    invalidate()
+    C_Timer.After(ARRIVAL_SETTLE_SECONDS, checkArrival)
+  end,
+  ZONE_CHANGED_NEW_AREA = function()
+    if session then
+      checkArrival()
+    end
+  end,
+  AUCTION_HOUSE_SHOW = onAuctionShow,
+  AUCTION_HOUSE_CLOSED = onAuctionClosed,
   TRADE_SKILL_SHOW = scanTradeSkill,
   TRADE_SKILL_LIST_UPDATE = scanTradeSkill,
   CRAFT_SHOW = function()

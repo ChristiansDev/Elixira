@@ -48,4 +48,25 @@ describe("Settings.sanitize", function()
     })
     assert.are.same({ alchemy = { [118] = true } }, db.recipes)
   end)
+
+  it("AR8: guarda el aviso de subasta con mapas y aplazamientos válidos", function()
+    local db = Settings.sanitize({
+      auction = {
+        enabled = false,
+        maps = { [1446] = true, [-3] = true, [2.5] = true, nombre = true, [1452] = "sí" },
+        snoozed = { [929] = 1700000000, [118] = "mañana", [-1] = 5, [858] = -4 },
+        remindedAt = 1699999000,
+      },
+    })
+    assert.are.same({
+      enabled = false,
+      maps = { [1446] = true },
+      snoozed = { [929] = 1700000000 },
+      remindedAt = 1699999000,
+    }, db.auction)
+  end)
+
+  it("AR8: sin datos el aviso de subasta está activado y vacío", function()
+    assert.are.same({ enabled = true, maps = {}, snoozed = {} }, Settings.sanitize({ auction = "roto" }).auction)
+  end)
 end)

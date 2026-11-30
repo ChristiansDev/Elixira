@@ -4,7 +4,7 @@ local weights = require("spec.fixtures.weights")
 
 local FILES = {
   "Locales/enUS.lua", "Domain/Profile.lua", "Domain/Catalog.lua", "Domain/Recommender.lua", "Domain/Crafting.lua",
-  "UI/Format.lua", "UI/Session.lua",
+  "Domain/AuctionReminder.lua", "UI/Format.lua", "UI/Session.lua",
 }
 
 describe("Session", function()
@@ -97,5 +97,17 @@ describe("Session", function()
     })
     assert.are.equal("alchemy (skill 100)", row.details[1].text)
   end)
-end)
 
+  it("AR3: lista las recomendaciones que faltan en las bolsas y no están pospuestas", function()
+    local session = newSession()
+    local all = session.auctionMissing({}, 0)
+    assert.is_true(#all > 0)
+    local first = all[1].id
+    inventory[first] = 1
+    session.invalidate()
+    for _, item in ipairs(session.auctionMissing({ [all[2].id] = 10 }, 0)) do
+      assert.are_not.equal(first, item.id)
+      assert.are_not.equal(all[2].id, item.id)
+    end
+  end)
+end)

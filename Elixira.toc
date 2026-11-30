@@ -27,11 +27,13 @@ Domain\Profile.lua
 Domain\Catalog.lua
 Domain\Recommender.lua
 Domain\Crafting.lua
+Domain\AuctionReminder.lua
 
 Adapters\Professions.lua
 Adapters\Character.lua
 Adapters\Inventory.lua
 Adapters\Items.lua
+Adapters\Location.lua
 
 UI\Settings.lua
 UI\Format.lua
@@ -42,5 +44,6 @@ UI\PanelView.lua
 UI\Panel.lua
 UI\Options.lua
 UI\Minimap.lua
+UI\AuctionPrompt.lua
 
 Core.lua

@@ -65,6 +65,12 @@ npm test
 npm run typecheck
 ```
 
+### Test builds
+
+To try a branch in game before merging it, for example the branch of a pending pull request, run the **Test build** workflow from the Actions tab and type the branch name (a tag or commit also works). It lints and tests that branch, packages it with the same packager as a release, and uploads the result as a workflow artifact. Nothing is published to GitHub Releases or CurseForge.
+
+When the run finishes, download the `Elixira-test-<commit>` artifact from the run summary, unzip it and copy the `Elixira` folder into your WoW Forever client's `Interface/AddOns` folder, replacing the old one. The in-game version shows the commit it was built from. Artifacts expire after 14 days.
+
 ### Releasing
 
 Pushing a tag like `v1.0.0` runs `.github/workflows/release.yml`. It lints and tests the addon, then packages it with the [BigWigsMods packager](https://github.com/BigWigsMods/packager) and creates a GitHub release. It also uploads to CurseForge when the `CF_API_KEY` repository secret and the `## X-Curse-Project-ID` line in `Elixira.toc` are set.

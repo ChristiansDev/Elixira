@@ -28,10 +28,10 @@ Método: Spec Driven Development + TDD. Cada criterio Dado/Cuando/Entonces se es
 ## 3. Reglas de recomendación (del capítulo de la spec)
 
 1. **Elegibilidad (RF3):** `minLevel <= level`, clase incluida si `classes` existe, facción coincidente si `faction` existe, y los slots de maná solo para clases con maná.
-2. **Puntuación de estadística:** `Σ peso[stat] × cantidad`. Un consumible con puntuación 0 para el perfil es `notUseful`.
+2. **Puntuación de estadística:** `Σ peso[stat] × cantidad`. Un consumible con puntuación 0 para todas las especializaciones de la clase es `notUseful` (RF18, [consumibles-de-clase.md](consumibles-de-clase.md)).
 3. **Puntuación de recuperación:** el mayor valor de `restore` del slot.
 4. **Empate:** gana el de menor `minLevel`, y si sigue empatado, el `id` menor (orden estable y determinista).
-5. **Pesos:** `StatWeights[class][spec]`, y si falta, `StatWeights[class].leveling`.
+5. **Pesos:** `StatWeights[class][spec]`, y si falta, `StatWeights[class].leveling`, para ordenar. Para decidir qué se muestra se usa la unión de todos los perfiles de la clase (RF18).
 6. **Aviso al subir de nivel (RF6):** `Recommender.upgrades(profile, oldLevel, newLevel, ...)` compara recomendaciones de los dos niveles y devuelve solo los slots que mejoraron.
 7. **Profesión (RF9):** si el consumible recomendado tiene `craft = { profession, skill, recipe, reagents }`, se calcula `CraftStatus` con las recetas conocidas y el inventario.
 

@@ -153,7 +153,7 @@ describe("Recommender", function()
       assert.are.equal(1002, verdict.by.id)
     end)
 
-    it("marca como no útil lo que no aporta a la especialización", function()
+    it("marca como no útil lo que no aporta a ninguna especialización de la clase", function()
       local verdict = Recommender.verdict(1020, armsWarrior(24), catalog, weights)
       assert.are.equal("notUseful", verdict.kind)
     end)
@@ -189,6 +189,64 @@ describe("Recommender", function()
       assert.are.equal("weaponBuff/sharpening", upgrades[1].slot)
       assert.is_nil(upgrades[1].previous)
     end)
+  end)
+end)
+
+describe("Recommender RF18: consumibles de toda la clase", function()
+  local Profile, Recommender
+
+  before_each(function()
+    local ns = loader.loadFiles(FILES)
+    Profile, Recommender = ns.Profile, ns.Recommender
+  end)
+
+  local paladinWeights = {
+    PALADIN = {
+      retribution = { strength = 1.0, stamina = 0.2 },
+      protection = { stamina = 1.0, armor = 0.05, strength = 0.3 },
+      leveling = { strength = 1.0, stamina = 0.4 },
+    },
+  }
+
+  local items = {
+    { id = 7001, category = "elixir", group = "defense", minLevel = 16, effects = { armor = 150 } },
+    { id = 7002, category = "elixir", group = "defense", minLevel = 1, effects = { armor = 50 } },
+    { id = 7010, category = "elixir", group = "strength", minLevel = 1, effects = { strength = 8 } },
+    { id = 7011, category = "elixir", group = "strength", minLevel = 1, effects = { stamina = 30 } },
+    { id = 7020, category = "elixir", group = "intellect", minLevel = 1, effects = { intellect = 6 } },
+  }
+
+  ---Crea un paladín de Reprensión de nivel 60.
+  ---@return table
+  local function retribution()
+    local tabs = { { key = "retribution", points = 31 } }
+    return Profile.new({ class = "PALADIN", level = 60, faction = "Alliance", tabs = tabs })
+  end
+
+  it("CA18.1: muestra lo que solo sirve a otra especialización de la clase", function()
+    local recs = Recommender.recommend(retribution(), items, paladinWeights)
+    assert.are.equal(7001, recs["elixir/defense"].item.id)
+  end)
+
+  it("CA18.2: en cada slot ordena primero por la especialización activa y luego por la clase", function()
+    local ids = {}
+    for index, entry in ipairs(Recommender.ranked(retribution(), items, paladinWeights)) do
+      ids[index] = entry.item.id
+    end
+    assert.are.same({ 7001, 7002, 7010, 7011 }, ids)
+  end)
+
+  it("CA18.3: el tooltip solo marca no útil lo que no sirve a ninguna especialización de la clase", function()
+    assert.are.equal("recommended", Recommender.verdict(7001, retribution(), items, paladinWeights).kind)
+    assert.are.equal("outclassed", Recommender.verdict(7002, retribution(), items, paladinWeights).kind)
+    assert.are.equal("outclassed", Recommender.verdict(7011, retribution(), items, paladinWeights).kind)
+    assert.are.equal("notUseful", Recommender.verdict(7020, retribution(), items, paladinWeights).kind)
+  end)
+
+  it("CA18.4: los pesos de clase toman el mayor peso de cada estadística entre todos sus perfiles", function()
+    local classWeights = Recommender.classWeightsFor(paladinWeights, "PALADIN")
+    assert.are.same({ strength = 1.0, stamina = 1.0, armor = 0.05 }, classWeights)
+    assert.are.same({}, Recommender.classWeightsFor(paladinWeights, "ROGUE"))
   end)
 end)
 

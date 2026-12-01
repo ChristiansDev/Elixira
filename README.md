@@ -7,14 +7,14 @@ A World of Warcraft addon for **WoW Forever** that recommends the right consumab
 ## Features
 
 - **One recommendation per slot.** You get the best health potion, mana potion, elixir of each kind, flask, scroll, food, bandage and weapon buff you can use right now.
-- **Tooltips.** Item tooltips get one extra line: recommended, outclassed (and by what), not useful for your spec, or not usable. Nothing in the original tooltip is replaced.
+- **Tooltips.** Item tooltips get one extra line: recommended, outclassed (and by what), not useful for your class, or not usable. Nothing in the original tooltip is replaced.
 - **Professions.** If one of your professions makes the recommended item, Elixira says so. When you know the recipe it also lists the materials missing from your bags. When you don't know it yet, it tells you the recipe is available for your skill.
 - **Level-up notice.** When you level up, a chat message lists any new recommendations. Nothing is printed if there are none.
 - **Panel and minimap icon.** A dark, flat panel with a section sidebar (Recommendations, Sets and Settings). Recommendations are grouped by category in a scrolling list; click a category header to fold or unfold it (remembered per character). Each row shows level, how many you carry and crafting status, and filter chips narrow the list. The header shows your character's name and level.
 - **Use with one click.** Click an item in the panel to use it from your bags. The `+` button at the end of the row shows its reagents and recipe. The panel closes when you enter combat, because the game blocks these buttons in combat.
 - **Drinkable sets.** Group elixirs, flasks and buff potions into named sets (Leveling, Raid, Dungeon, Battleground...) to drink before you start. Health and mana potions are left out. Each set becomes a character macro (`ELX <name>`) that you drop on your action bar and bind to a key. The macro is a queue: each key press drinks the next item, and one on cooldown waits until you press again. Potions always go last so a shared potion cooldown never blocks your elixirs. The queue restarts when you leave combat. Macros can't be changed in combat, so edit sets out of combat.
 - **Expiry warning.** A chat and on-screen warning when an elixir, flask, scroll, food buff or weapon enhancement is about to run out (20 seconds by default, adjustable with a slider in Settings or with `/elx warn <seconds>`).
-- **Spec-aware.** Your spec is detected from your talents, including dual spec. You can also set it by hand.
+- **Whole class, sorted by spec.** You see every consumable that helps any spec of your class, so a Retribution paladin still finds the defense elixir. Your current spec decides the order and the top pick of each slot. It is detected from your talents, including dual spec, and you can also set it by hand.
 - **Localized.** English and Spanish (Spain and Latin America) for now. Other languages fall back to English.
 
 ## Usage
@@ -24,7 +24,7 @@ A World of Warcraft addon for **WoW Forever** that recommends the right consumab
 | `/elixira` or `/elx` | Open or close the panel |
 | `/elx list` | Print your recommendations in chat |
 | `/elx config` | Open the settings |
-| `/elx spec <name>` | Use a spec by hand, for example `/elx spec frost` |
+| `/elx spec <name>` | Sort by a spec of your choice, for example `/elx spec frost` |
 | `/elx spec auto` | Detect your spec from your talents again |
 | `/elx warn <seconds>` | Warn this many seconds (5 to 60) before a consumable buff expires |
 | `/elx warn off` | Turn the expiry warning off |

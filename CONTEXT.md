@@ -9,7 +9,7 @@ Lenguaje del dominio y convenciones. El plan del MVP está en [docs/plan-mvp.md]
 | Profile | Clase, especialización, rol, nivel, facción y profesiones del personaje. |
 | Consumable | Registro de `Data/Consumables.lua`: id, categoría, nivel mínimo, restricciones, efectos, recuperación, grupo y receta. |
 | Slot | Unidad de recomendación: categoría + grupo (por ejemplo `potion/health`). Se recomienda uno por slot. |
-| Recommendation | La mejor opción de un slot para un perfil. |
+| Recommendation | La mejor opción de un slot para un perfil. Entra todo lo útil para la clase; la especialización activa solo decide el orden (RF18). |
 | Verdict | Lo que dice el tooltip de un objeto: `recommended`, `outclassed`, `notUseful` o `unusable`. |
 | Buff | Hechizo del aura que da las estadísticas de un consumible; con él se avisa antes de que expire. |
 | Set | Lista con nombre de bebibles para antes de empezar (elixir, frasco, poción de buff; sin pociones de vida ni maná) que se usan en cola, uno por pulsación, desde una macro de personaje `ELX <nombre>`. |

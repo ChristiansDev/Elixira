@@ -55,14 +55,14 @@ describe("Settings.sanitize", function()
     assert.are.equal("all", Settings.sanitize({ mode = "raro" }).mode)
   end)
 
-  it("CA13.5: el aviso de expiración está activo a 15 s y acepta de 5 a 60 s enteros", function()
-    assert.are.same({ enabled = true, seconds = 15 }, Settings.defaults().expiry)
+  it("CA13.5: el aviso de expiración está activo a 20 s y acepta de 5 a 60 s enteros", function()
+    assert.are.same({ enabled = true, seconds = 20 }, Settings.defaults().expiry)
     local saved = Settings.sanitize({ expiry = { enabled = false, seconds = 30 } })
     assert.are.same({ enabled = false, seconds = 30 }, saved.expiry)
     for _, wrong in ipairs({ 4, 61, 7.5, "10" }) do
-      assert.are.equal(15, Settings.sanitize({ expiry = { seconds = wrong } }).expiry.seconds)
+      assert.are.equal(20, Settings.sanitize({ expiry = { seconds = wrong } }).expiry.seconds)
     end
-    assert.are.same({ enabled = true, seconds = 15 }, Settings.sanitize({ expiry = "roto" }).expiry)
+    assert.are.same({ enabled = true, seconds = 20 }, Settings.sanitize({ expiry = "roto" }).expiry)
     assert.are.equal(5, Settings.expirySeconds(5))
     assert.is_nil(Settings.expirySeconds(90))
   end)

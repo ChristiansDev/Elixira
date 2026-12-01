@@ -66,3 +66,4 @@ L.WARN_SET = "Elixira: te avisaré %d s antes de que expire el buff de un consum
 L.WARN_OFF = "Elixira: avisos de expiración desactivados."
 L.WARN_RANGE = "Elixira: elige entre 5 y 60 segundos."
 L.OPTION_EXPIRY = "Avisar antes de que expire el buff de un consumible (/elx warn <segundos>)"
+L.OPTION_EXPIRY_SECONDS = "Avisar %d s antes de que expire"

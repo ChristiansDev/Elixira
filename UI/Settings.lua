@@ -24,7 +24,7 @@ Settings.VERSION = 1
 
 local MAX_SPEC_LENGTH = 32
 local FULL_CIRCLE = 360
-local EXPIRY_DEFAULT, EXPIRY_MIN, EXPIRY_MAX = 15, 5, 60
+local EXPIRY_DEFAULT, EXPIRY_MIN, EXPIRY_MAX = 20, 5, 60
 
 ---Crea los ajustes por defecto en una tabla nueva.
 ---@return ElixiraSettings

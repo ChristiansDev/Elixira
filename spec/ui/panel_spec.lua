@@ -2,7 +2,7 @@ local loader = require("spec.support.loader")
 
 local FILES = {
   "Locales/enUS.lua", "Domain/Catalog.lua", "Domain/Modes.lua", "Adapters/Items.lua", "UI/Format.lua",
-  "UI/PanelView.lua", "UI/Panel.lua",
+  "UI/Theme.lua", "UI/PanelView.lua", "UI/Panel.lua",
 }
 local LINK = "|cffffffff|Hitem:118::::::::1:::::::|h[Minor Healing Potion]|h|r"
 
@@ -42,6 +42,12 @@ local function loadPanel()
   api.GameTooltip.Hide = function() calls.hidden = true end
   local env = loader.sandbox(api)
   local ns = loader.load(FILES, env)
+  ns.Options = {
+    build = function(parent)
+      calls.settings = parent
+      calls.builds = (calls.builds or 0) + 1
+    end,
+  }
   return ns, api, calls
 end
 
@@ -165,7 +171,7 @@ describe("Panel", function()
     assert.are.equal(1, reads)
   end)
 
-  it("CA10.4: los botones de modo filtran las filas, guardan el modo y vuelven a la primera página", function()
+  it("CA10.4: los botones de modo filtran las filas y guardan el modo", function()
     local ns, api = loadPanel()
     local saved
     ns.Panel.configure({
@@ -183,7 +189,7 @@ describe("Panel", function()
     assert.truthy(rowFor(api, 10))
   end)
 
-  it("CA11.1: el título muestra el nombre y el nivel del personaje", function()
+  it("CA14.1: la cabecera muestra el nombre y el nivel del personaje y se actualiza", function()
     local ns, api = loadPanel()
     local level = 12
     ns.Panel.configure({
@@ -194,13 +200,31 @@ describe("Panel", function()
     ns.Panel.toggle(function() return ROWS end)
     local panel
     for _, frame in ipairs(api.__frames) do
-      panel = rawget(frame, "title") and frame or panel
+      panel = rawget(frame, "character") and frame or panel
     end
     assert.truthy(panel)
-    assert.are.equal("Elixira · Thrall (level 12)", panel.title:GetText())
+    assert.are.equal("Elixira", panel.title:GetText())
+    assert.are.equal("Thrall · Level 12", panel.character:GetText())
     level = 13
     ns.Panel.refresh(function() return ROWS end)
-    assert.are.equal("Elixira · Thrall (level 13)", panel.title:GetText())
+    assert.are.equal("Thrall · Level 13", panel.character:GetText())
+  end)
+
+  it("CA14.2: la barra lateral cambia de sección y construye Ajustes una sola vez", function()
+    local ns, api, calls = loadPanel()
+    ns.Panel.toggle(function() return ROWS end)
+    local row = assert(rowFor(api, 118))
+    local recommendations = row.parent.parent.parent
+    local settings = assert(byRole(api, "section:settings"))
+    settings.scripts.OnClick(settings)
+    assert.truthy(calls.settings)
+    assert.is_true(calls.settings:IsShown())
+    assert.is_false(recommendations:IsShown())
+    assert.is_true(settings.selected)
+    local back = assert(byRole(api, "section:recommendations"))
+    back.scripts.OnClick(back)
+    settings.scripts.OnClick(settings)
+    assert.are.equal(1, calls.builds)
   end)
 
   it("el detalle desplegado se mantiene al repintar el panel", function()
@@ -258,7 +282,7 @@ describe("Panel", function()
     assert.is_nil(rowFor(api, 3))
   end)
 
-  it("las pestañas filtran por categoría y la casilla 'solo lo mejor' muestra todas las opciones", function()
+  it("CA15.1: las chips de categoría filtran y la chip 'solo lo mejor' muestra todas las opciones", function()
     local ns, api = loadPanel()
     local rows = manyRows(1, 2, "food", true)
     rows[3] = manyRows(10, 1, "potion", true)[1]
@@ -270,33 +294,41 @@ describe("Panel", function()
     assert.is_nil(rowFor(api, 1))
     assert.is_nil(rowFor(api, 20))
     local onlyBest = assert(byRole(api, "filter:onlyBest"))
-    onlyBest.scripts.OnClick({ GetChecked = function() return false end })
+    assert.is_true(onlyBest.selected)
+    onlyBest.scripts.OnClick(onlyBest)
+    assert.is_false(onlyBest.selected)
     assert.truthy(rowFor(api, 20))
   end)
 
-  it("muestra 20 filas por página y los botones pasan de página", function()
+  it("CA15.2: sin páginas, todas las filas van en la lista desplazable", function()
     local ns, api = loadPanel()
-    local rows = manyRows(1, 25, "food", true)
+    ns.Panel.toggle(function() return manyRows(1, 25, "food", true) end)
+    local first, last = assert(rowFor(api, 1)), assert(rowFor(api, 25))
+    assert.is_true(last.shown)
+    assert.are.equal(first.parent, last.parent)
+    assert.are.equal("ScrollFrame", first.parent.parent.kind)
+    assert.is_true(first.parent.height > 25 * 40)
+    assert.is_nil(byRole(api, "next"))
+  end)
+
+  it("CA15.3: agrupa las filas por categoría con un encabezado que dice cuántas hay", function()
+    local ns, api = loadPanel()
+    local rows = manyRows(1, 2, "food", true)
+    rows[3] = manyRows(10, 1, "potion", true)[1]
     ns.Panel.toggle(function() return rows end)
-    assert.truthy(rowFor(api, 20))
-    assert.is_nil(rowFor(api, 21))
-    local nextButton = assert(byRole(api, "next"))
-    nextButton.scripts.OnClick(nextButton)
-    assert.truthy(rowFor(api, 25))
-    assert.is_nil(rowFor(api, 1))
-    local prev = assert(byRole(api, "prev"))
-    prev.scripts.OnClick(prev)
-    assert.truthy(rowFor(api, 1))
+    local potions, food = assert(byRole(api, "header:potion")), assert(byRole(api, "header:food"))
+    assert.are.equal("Potions", potions.label:GetText())
+    assert.are.equal(1, potions.count:GetText())
+    assert.are.equal(2, food.count:GetText())
   end)
 
-  it("reparte los objetos en dos columnas para que el panel sea más bajo", function()
+  it("CA15.5: el pie muestra el total de recomendaciones visibles", function()
     local ns, api = loadPanel()
-    ns.Panel.toggle(function() return manyRows(1, 5, "food", true) end)
-    local cells = {}
-    for id = 1, 5 do
-      local row = assert(rowFor(api, id))
-      cells[id] = { row.gridRow, row.gridColumn }
+    ns.Panel.toggle(function() return manyRows(1, 3, "food", true) end)
+    local total
+    for _, frame in ipairs(api.__frames) do
+      total = rawget(frame, "total") or total
     end
-    assert.are.same({ { 1, 1 }, { 1, 2 }, { 2, 1 }, { 2, 2 }, { 3, 1 } }, cells)
+    assert.are.equal("3 recommendations", total:GetText())
   end)
 end)

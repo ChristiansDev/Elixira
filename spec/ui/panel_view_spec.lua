@@ -19,13 +19,15 @@ local function row(id, name, category, options)
   }
 end
 
----Devuelve los ids de las filas visibles de una vista.
+---Devuelve los ids de las filas visibles de una vista, sección por sección.
 ---@param view table
 ---@return number[]
 local function ids(view)
   local result = {}
-  for index, entry in ipairs(view.rows) do
-    result[index] = entry.itemId
+  for _, section in ipairs(view.sections) do
+    for _, entry in ipairs(section.rows) do
+      result[#result + 1] = entry.itemId
+    end
   end
   return result
 end
@@ -46,8 +48,6 @@ describe("PanelView", function()
   it("por defecto muestra todas las categorías pero solo lo mejor de cada slot", function()
     local view = PanelView.view(ROWS, PanelView.defaultState())
     assert.are.same({ 1, 3, 4 }, ids(view))
-    assert.are.equal(1, view.page)
-    assert.are.equal(1, view.pages)
   end)
 
   it("la pestaña filtra por categoría y sin 'solo lo mejor' muestra todas las opciones", function()
@@ -72,20 +72,21 @@ describe("PanelView", function()
     assert.are.same({ 3 }, ids(PanelView.view(ROWS, state)))
   end)
 
-  it("pagina de a 20 y corrige una página fuera de rango", function()
-    local many = {}
-    for id = 1, 45 do
-      many[id] = row(id, "Item " .. id, "food")
+  it("CA15.3: agrupa por categoría en el orden de las chips y cuenta el total", function()
+    local rows = {
+      row(1, "Linen Bandage", "bandage", { best = true }),
+      row(2, "Minor Healing Potion", "potion", { best = true }),
+      row(3, "Strange Item", "other", { best = true }),
+      row(4, "Lesser Healing Potion", "potion", { best = true }),
+    }
+    local view = PanelView.view(rows, PanelView.defaultState())
+    local order = {}
+    for index, section in ipairs(view.sections) do
+      order[index] = section.category
     end
-    local state = PanelView.defaultState()
-    state.onlyBest, state.page = false, 3
-    local view = PanelView.view(many, state)
-    assert.are.same({ 41, 42, 43, 44, 45 }, ids(view))
-    assert.are.equal(3, view.pages)
-    state.page = 9
-    assert.are.equal(3, PanelView.view(many, state).page)
-    state.page = 0
-    assert.are.equal(1, PanelView.view(many, state).page)
+    assert.are.same({ "potion", "bandage", "other" }, order)
+    assert.are.same({ 2, 4, 1, 3 }, ids(view))
+    assert.are.equal(4, view.total)
   end)
 
   it("CA10.4: el modo de juego filtra las filas; por defecto es 'all'", function()
@@ -95,11 +96,11 @@ describe("PanelView", function()
     assert.are.same({ 1, 3 }, ids(PanelView.view(ROWS, state)))
   end)
 
-  it("sin resultados hay una página vacía", function()
+  it("sin resultados no hay secciones", function()
     local state = PanelView.defaultState()
     state.query = "nada"
     local view = PanelView.view(ROWS, state)
-    assert.are.same({}, view.rows)
-    assert.are.equal(1, view.pages)
+    assert.are.same({}, view.sections)
+    assert.are.equal(0, view.total)
   end)
 end)

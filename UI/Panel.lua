@@ -2,32 +2,31 @@ local addonName, ns = ...
 
 local Panel = {}
 
+local WIDTH, HEIGHT = 820, 560
+local HEADER_HEIGHT = 44
+local SIDEBAR_WIDTH = 168
+local FOOTER_HEIGHT = 28
 local PADDING = 12
-local WIDTH = 640
-local COLUMNS = 2
-local COLUMN_GAP = 16
-local COLUMN_WIDTH = (WIDTH - PADDING * 2 - COLUMN_GAP * (COLUMNS - 1)) / COLUMNS
-local ROW_HEIGHT = 30
-local HEADER_HEIGHT = 110
-local ICON_SIZE = 24
-local EXPAND_SIZE = 20
+local GAP = 6
+local CONTENT_WIDTH = WIDTH - SIDEBAR_WIDTH
+local SCROLLBAR_WIDTH = 26
+local LIST_WIDTH = CONTENT_WIDTH - PADDING - SCROLLBAR_WIDTH
+local ROW_HEIGHT = 40
+local ROW_GAP = 4
+local SECTION_HEIGHT = 26
+local SECTION_GAP = 8
+local ICON_SIZE = 30
+local EXPAND_SIZE = 24
+local DETAIL_HEIGHT = 16
+local DETAIL_INDENT = 6 + ICON_SIZE + 10
+local SEARCH_WIDTH = 170
+local NAV_HEIGHT = 32
 local QUESTION_ICON = 134400
-local CRAFT_COLOR = "|cff20ff20%s|r"
+local LOGO = "Interface\\AddOns\\Elixira\\Media\\icon"
+local CRAFT_COLOR = "|cff7fe3a1%s|r"
 local BEST_MARK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t "
-
 local FRAME_NAME = addonName .. "Panel"
 
-local DETAIL_HEIGHT = 16
-local DETAIL_INDENT = EXPAND_SIZE + 4 + ICON_SIZE + 8
-local FOOTER_HEIGHT = 48
-local BUTTON_HEIGHT = 22
-local REFRESH_WIDTH = 96
-local SEARCH_WIDTH = 200
-local FILTER_SPACING = 160
-local PAGE_BUTTON_WIDTH = 32
-local TAB_WIDTH = 72
-local MODE_LABEL_WIDTH = 48
-local MODE_WIDTH = 124
 local FILTERS = {
   { key = "onlyBest", label = "FILTER_BEST" },
   { key = "craftable", label = "FILTER_CRAFTABLE" },
@@ -35,15 +34,17 @@ local FILTERS = {
 }
 
 local frame
-local rowFrames = {}
-local detailFrames = {}
+local rowFrames, detailFrames, headerFrames = {}, {}, {}
 local expanded = {}
 local allRows = {}
 local onRefresh
 local bindings
 local state = ns.PanelView.defaultState()
+local current = "recommendations"
 
 local render
+local Theme = ns.Theme
+local COLORS = Theme.COLORS
 
 ---Muestra el tooltip del juego del objeto de una fila o línea, con las líneas de Elixira incluidas.
 ---@param owner table Fila o línea de detalle con itemId.
@@ -75,7 +76,7 @@ local function handleModifiedClick(owner)
   return true
 end
 
----Tras el clic seguro de una celda, un clic modificado enlaza el objeto; solo al soltar, para no hacerlo dos veces.
+---Tras el clic seguro de una fila, un clic modificado enlaza el objeto; solo al soltar, para no hacerlo dos veces.
 ---@param row table
 ---@param _ string Botón del ratón.
 ---@param down boolean true al pulsar, false al soltar.
@@ -85,45 +86,49 @@ local function onRowPostClick(row, _, down)
   end
 end
 
----Despliega o pliega el detalle de fabricación de la celda del botón +.
----@param expand table Botón + de una celda.
+---Despliega o pliega el detalle de fabricación de la fila del botón +.
+---@param expand table Botón + de una fila.
 local function onExpandClick(expand)
   local itemId = expand.row.itemId
   expanded[itemId] = not expanded[itemId] or nil
   render()
 end
 
----Cambia el estado de la vista, vuelve a la primera página y repinta.
+---Cambia el estado de la vista y repinta.
 ---@param key string Campo del estado.
 ---@param value any
 local function setState(key, value)
   state[key] = value
-  state.page = 1
   render()
 end
 
----Crea una celda del panel: botón +, icono, nombre y debajo nivel, bolsas y fabricación, recortados al ancho.
----La celda es un botón seguro para usar el objeto con un clic (RF12); sus atributos solo cambian fuera de combate.
----@param parent table Marco del panel.
+---Crea una fila: icono con la cantidad en bolsas, nombre, nivel y fabricación, y el botón + a la derecha (CA15.4).
+---La fila es un botón seguro para usar el objeto con un clic (RF12); sus atributos solo cambian fuera de combate.
+---@param parent table Contenido desplazable de la lista.
 ---@return table row
 local function createRow(parent)
   local row = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
-  row:SetSize(COLUMN_WIDTH, ROW_HEIGHT)
+  row:SetSize(LIST_WIDTH, ROW_HEIGHT)
   row:RegisterForClicks("AnyUp", "AnyDown")
-  row.expand = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
-  row.expand.row = row
-  row.expand:SetSize(EXPAND_SIZE, EXPAND_SIZE)
-  row.expand:SetPoint("LEFT")
-  row.expand:SetScript("OnClick", onExpandClick)
+  Theme.fill(row, COLORS.card)
+  Theme.border(row, COLORS.divider)
+  Theme.fill(row, COLORS.hover, "HIGHLIGHT")
   row.icon = row:CreateTexture(nil, "ARTWORK")
   row.icon:SetSize(ICON_SIZE, ICON_SIZE)
-  row.icon:SetPoint("LEFT", row.expand, "RIGHT", 4, 0)
-  row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 8, 1)
+  row.icon:SetPoint("LEFT", row, "LEFT", 6, 0)
+  row.count = row:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+  row.count:SetPoint("BOTTOMRIGHT", row.icon, "BOTTOMRIGHT", 2, -2)
+  row.expand = Theme.button(row, "plain", "expand", "+", onExpandClick)
+  row.expand.row = row
+  row.expand:SetSize(EXPAND_SIZE, EXPAND_SIZE)
+  row.expand:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+  row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, -1)
   row.detail = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  row.detail:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 8, -1)
+  row.detail:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 10, 1)
+  row.detail:SetTextColor(unpack(COLORS.muted))
   for _, text in ipairs({ row.name, row.detail }) do
-    text:SetWidth(COLUMN_WIDTH - DETAIL_INDENT)
+    text:SetWidth(LIST_WIDTH - DETAIL_INDENT - EXPAND_SIZE - 16)
     text:SetJustifyH("LEFT")
     text:SetWordWrap(false)
   end
@@ -134,15 +139,15 @@ local function createRow(parent)
 end
 
 ---Crea una línea de detalle: un texto que, si nombra un objeto, muestra su tooltip y se enlaza.
----@param parent table Marco del panel.
+---@param parent table Contenido desplazable de la lista.
 ---@return table line
 local function createDetailLine(parent)
   local line = CreateFrame("Frame", nil, parent)
-  line:SetSize(COLUMN_WIDTH - DETAIL_INDENT, DETAIL_HEIGHT)
+  line:SetSize(LIST_WIDTH - DETAIL_INDENT, DETAIL_HEIGHT)
   line.isDetail = true
   line.text = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   line.text:SetPoint("LEFT")
-  line.text:SetWidth(COLUMN_WIDTH - DETAIL_INDENT)
+  line.text:SetWidth(LIST_WIDTH - DETAIL_INDENT)
   line.text:SetJustifyH("LEFT")
   line.text:SetWordWrap(false)
   line:EnableMouse(true)
@@ -152,78 +157,23 @@ local function createDetailLine(parent)
   return line
 end
 
----Crea un botón estándar del juego con su rol, texto y acción.
----@param parent table
----@param role string Nombre con el que se reconoce el botón.
----@param text string
----@param width number
----@param onClick fun()
----@return table button
-local function createButton(parent, role, text, width, onClick)
-  local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-  button.role = role
-  button:SetSize(width, BUTTON_HEIGHT)
-  button:SetText(text)
-  button:SetScript("OnClick", onClick)
-  return button
+---Crea el encabezado de una categoría: su nombre en dorado, cuántos objetos tiene y una línea (CA15.3).
+---@param parent table Contenido desplazable de la lista.
+---@return table header
+local function createSectionHeader(parent)
+  local header = CreateFrame("Frame", nil, parent)
+  header:SetSize(LIST_WIDTH, SECTION_HEIGHT)
+  header.label = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  header.label:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 2, 6)
+  header.label:SetTextColor(unpack(COLORS.gold))
+  header.count = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  header.count:SetPoint("LEFT", header.label, "RIGHT", 8, 0)
+  header.count:SetTextColor(unpack(COLORS.muted))
+  Theme.line(header, COLORS.divider, "BOTTOM")
+  return header
 end
 
----Crea el buscador: filtra por nombre mientras se escribe.
----@param panel table
-local function createSearch(panel)
-  local label = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  label:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -34)
-  label:SetText(ns.L.PANEL_SEARCH)
-  local box = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
-  box.role = "search"
-  box:SetSize(SEARCH_WIDTH, BUTTON_HEIGHT - 2)
-  box:SetPoint("LEFT", label, "RIGHT", 10, 0)
-  box:SetAutoFocus(false)
-  box:SetScript("OnTextChanged", function(self)
-    setState("query", self:GetText() or "")
-  end)
-  box:SetScript("OnEscapePressed", function(self)
-    self:ClearFocus()
-  end)
-  box:SetScript("OnEnterPressed", function(self)
-    self:ClearFocus()
-  end)
-  panel.search = box
-end
-
----Crea las casillas de filtro: solo lo mejor, lo que sé fabricar y lo que tengo en bolsas.
----@param panel table
-local function createFilters(panel)
-  panel.filters = {}
-  for index, filter in ipairs(FILTERS) do
-    local check = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-    check.role = "filter:" .. filter.key
-    check:SetSize(BUTTON_HEIGHT + 2, BUTTON_HEIGHT + 2)
-    check:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING + (index - 1) * FILTER_SPACING, -56)
-    check:SetScript("OnClick", function(self)
-      setState(filter.key, self:GetChecked() == true)
-    end)
-    local label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    label:SetPoint("LEFT", check, "RIGHT", 2, 0)
-    label:SetText(ns.L[filter.label])
-    panel.filters[filter.key] = check
-  end
-end
-
----Crea las pestañas de categoría debajo del panel, como las de la ventana de personaje.
----@param panel table
-local function createTabs(panel)
-  panel.tabs = {}
-  for index, category in ipairs(ns.PanelView.CATEGORIES) do
-    local tab = createButton(panel, "tab:" .. category, ns.L["TAB_" .. category], TAB_WIDTH, function()
-      setState("category", category)
-    end)
-    tab:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 4 + (index - 1) * TAB_WIDTH, 2)
-    panel.tabs[category] = tab
-  end
-end
-
----Cambia el modo de juego, lo guarda y repinta desde la primera página (RF10).
+---Cambia el modo de juego, lo guarda y repinta (RF10).
 ---@param mode string
 local function setMode(mode)
   if bindings then
@@ -232,86 +182,129 @@ local function setMode(mode)
   setState("mode", mode)
 end
 
----Crea la fila de modos de juego: Todo, Subir de nivel, JcJ y Mazmorras y bandas.
----@param panel table
-local function createModes(panel)
-  local label = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-  label:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING, -88)
-  label:SetText(ns.L.MODE_LABEL)
-  panel.modes = {}
-  for index, mode in ipairs(ns.Modes.LIST) do
-    local button = createButton(panel, "mode:" .. mode, ns.L["MODE_" .. mode], MODE_WIDTH, function()
+---Crea el selector segmentado de modos de juego (CA15.1).
+---@param content table
+local function createModes(content)
+  local group = CreateFrame("Frame", nil, content)
+  group:SetPoint("TOPLEFT", content, "TOPLEFT", PADDING, -PADDING)
+  Theme.fill(group, COLORS.sidebar)
+  Theme.border(group, COLORS.border)
+  content.modes = {}
+  local x = 3
+  for _, mode in ipairs(ns.Modes.LIST) do
+    local button = Theme.button(group, "segment", "mode:" .. mode, ns.L["MODE_" .. mode], function()
       setMode(mode)
     end)
-    button:SetPoint("TOPLEFT", panel, "TOPLEFT", PADDING + MODE_LABEL_WIDTH + (index - 1) * MODE_WIDTH, -82)
-    panel.modes[mode] = button
+    button:SetPoint("TOPLEFT", group, "TOPLEFT", x, -3)
+    x = x + button:GetWidth() + 2
+    content.modes[mode] = button
   end
+  group:SetSize(x + 1, 30)
 end
 
----Crea los botones de página y el texto de página actual.
----@param panel table
-local function createPager(panel)
-  panel.prev = createButton(panel, "prev", "<", PAGE_BUTTON_WIDTH, function()
-    state.page = state.page - 1
-    render()
+---Crea el buscador a la derecha de los modos: filtra por nombre mientras se escribe.
+---@param content table
+local function createSearch(content)
+  local box = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
+  box.role = "search"
+  box:SetSize(SEARCH_WIDTH, 22)
+  box:SetPoint("TOPRIGHT", content, "TOPRIGHT", -PADDING - 4, -PADDING - 4)
+  box:SetAutoFocus(false)
+  box.placeholder = box:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  box.placeholder:SetPoint("LEFT", box, "LEFT", 2, 0)
+  box.placeholder:SetText(ns.L.PANEL_SEARCH)
+  box:SetScript("OnTextChanged", function(self)
+    local text = self:GetText() or ""
+    box.placeholder:SetShown(text == "")
+    setState("query", text)
   end)
-  panel.prev:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", PADDING, PADDING + 16)
-  panel.next = createButton(panel, "next", ">", PAGE_BUTTON_WIDTH, function()
-    state.page = state.page + 1
-    render()
+  box:SetScript("OnEscapePressed", function(self)
+    self:ClearFocus()
   end)
-  panel.next:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -PADDING, PADDING + 16)
-  panel.pageText = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  panel.pageText:SetPoint("BOTTOM", panel, "BOTTOM", 0, PADDING + 21)
+  box:SetScript("OnEnterPressed", function(self)
+    self:ClearFocus()
+  end)
+  content.search = box
 end
 
----Crea el marco del panel la primera vez que se abre, con la plantilla estándar del juego.
----@return table
-local function ensureFrame()
-  if frame then
-    return frame
+---Crea las chips de categoría y de filtro, en líneas que se parten si no caben (CA15.1).
+---@param content table
+---@return number bottom Distancia desde arriba hasta debajo de las chips.
+local function createChips(content)
+  local chips = {}
+  content.tabs, content.filters = {}, {}
+  for _, category in ipairs(ns.PanelView.CATEGORIES) do
+    local chip = Theme.button(content, "chip", "tab:" .. category, ns.L["TAB_" .. category], function()
+      setState("category", category)
+    end)
+    content.tabs[category] = chip
+    chips[#chips + 1] = chip
   end
-  frame = CreateFrame("Frame", FRAME_NAME, UIParent, "BasicFrameTemplateWithInset")
-  frame:Hide()
-  frame:SetPoint("CENTER")
-  frame:SetMovable(true)
-  frame:SetClampedToScreen(true)
-  frame:EnableMouse(true)
-  frame:RegisterForDrag("LeftButton")
-  frame:SetScript("OnDragStart", frame.StartMoving)
-  frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-  frame:SetFrameStrata("DIALOG")
-  frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  frame.title:SetPoint("TOP", frame, "TOP", 0, -5)
-  frame.title:SetText(ns.L.PANEL_TITLE)
-  frame.refresh = createButton(frame, "refresh", ns.L.PANEL_REFRESH, REFRESH_WIDTH, function()
-    if onRefresh then
-      onRefresh()
-    end
-  end)
-  frame.refresh:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -30)
-  createSearch(frame)
-  createFilters(frame)
-  createModes(frame)
-  createTabs(frame)
-  createPager(frame)
-  frame.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-  frame.empty:SetPoint("TOP", frame, "TOP", 0, -HEADER_HEIGHT - 8)
-  frame.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  frame.hint:SetPoint("BOTTOM", frame, "BOTTOM", 0, PADDING)
-  frame.hint:SetText(ns.L.PANEL_HINT)
-  table.insert(UISpecialFrames, FRAME_NAME)
-  return frame
+  for _, filter in ipairs(FILTERS) do
+    local chip = Theme.button(content, "chip", "filter:" .. filter.key, ns.L[filter.label], function()
+      setState(filter.key, not state[filter.key])
+    end)
+    content.filters[filter.key] = chip
+    chips[#chips + 1] = chip
+  end
+  return Theme.flow(chips, content, PADDING, PADDING + 30 + 10, CONTENT_WIDTH - PADDING * 2, GAP)
 end
 
----Devuelve la distancia desde el borde izquierdo del panel hasta una columna de la rejilla.
----@param gridColumn number Columna, desde 1.
----@return number
-local function columnLeft(gridColumn)
-  return PADDING + (gridColumn - 1) * (COLUMN_WIDTH + COLUMN_GAP)
+---Crea la lista desplazable con la rueda del ratón donde van las secciones y las filas (CA15.2).
+---@param content table
+---@param top number Distancia desde arriba del contenido.
+local function createList(content, top)
+  local scroll = CreateFrame("ScrollFrame", nil, content, "UIPanelScrollFrameTemplate")
+  scroll:SetPoint("TOPLEFT", content, "TOPLEFT", PADDING, -top)
+  scroll:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT", -SCROLLBAR_WIDTH, FOOTER_HEIGHT + 4)
+  local list = CreateFrame("Frame", nil, scroll)
+  list:SetSize(LIST_WIDTH, 1)
+  scroll:SetScrollChild(list)
+  list.empty = list:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+  list.empty:SetPoint("TOP", list, "TOP", 0, -24)
+  content.scroll, content.list = scroll, list
 end
 
----Prepara el clic izquierdo de una celda para usar el objeto si hay alguno en las bolsas (RF12).
+---Crea el pie con la ayuda de uso y el total de recomendaciones visibles (CA15.5).
+---@param content table
+local function createFooter(content)
+  local footer = CreateFrame("Frame", nil, content)
+  footer:SetPoint("BOTTOMLEFT", content, "BOTTOMLEFT")
+  footer:SetPoint("BOTTOMRIGHT", content, "BOTTOMRIGHT")
+  footer:SetHeight(FOOTER_HEIGHT)
+  Theme.fill(footer, COLORS.header)
+  Theme.line(footer, COLORS.divider, "TOP")
+  footer.hint = footer:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  footer.hint:SetPoint("LEFT", footer, "LEFT", PADDING, 0)
+  footer.hint:SetTextColor(unpack(COLORS.muted))
+  footer.hint:SetText(ns.L.PANEL_HINT)
+  footer.total = footer:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  footer.total:SetPoint("RIGHT", footer, "RIGHT", -PADDING, 0)
+  footer.total:SetTextColor(unpack(COLORS.muted))
+  content.footer = footer
+end
+
+---Construye la sección de recomendaciones: modos, buscador, chips, lista y pie.
+---@param content table
+local function buildRecommendations(content)
+  createModes(content)
+  createSearch(content)
+  createList(content, createChips(content) + 10)
+  createFooter(content)
+end
+
+---Construye la sección de ajustes con los mismos controles que el menú de opciones del juego (RF16).
+---@param content table
+local function buildSettings(content)
+  ns.Options.build(content)
+end
+
+Panel.SECTIONS = {
+  { key = "recommendations", build = buildRecommendations },
+  { key = "settings", build = buildSettings },
+}
+
+---Prepara el clic izquierdo de una fila para usar el objeto si hay alguno en las bolsas (RF12).
 ---@param row table
 ---@param data ElixiraPanelRow
 local function setUseAction(row, data)
@@ -320,25 +313,25 @@ local function setUseAction(row, data)
   row:SetAttribute("item", owned and ("item:" .. data.itemId) or nil)
 end
 
----Pinta una celda en la fila y columna dadas de la rejilla; el mejor de cada slot lleva una marca.
----@param panel table
----@param index number Posición en la reserva de celdas.
+---Pinta una fila a la altura dada de la lista; el mejor de cada slot lleva una marca.
+---@param list table
+---@param index number Posición en la reserva de filas.
 ---@param data ElixiraPanelRow
----@param gridRow number Fila de la rejilla, desde 1.
----@param gridColumn number Columna de la rejilla, desde 1.
----@param offset number Distancia desde el borde superior del panel.
-local function paintRow(panel, index, data, gridRow, gridColumn, offset)
-  local row = rowFrames[index] or createRow(panel)
+---@param offset number Distancia desde arriba de la lista.
+local function paintRow(list, index, data, offset)
+  local row = rowFrames[index] or createRow(list)
   rowFrames[index] = row
   row.itemId = data.itemId
-  row.gridRow, row.gridColumn = gridRow, gridColumn
   row:ClearAllPoints()
-  row:SetPoint("TOPLEFT", panel, "TOPLEFT", columnLeft(gridColumn), -offset)
+  row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -offset)
+  local owned = data.ownedCount or 0
   row.icon:SetTexture(ns.Items.icon(data.itemId) or QUESTION_ICON)
+  row.icon:SetDesaturated(owned == 0)
+  row.count:SetText(owned > 0 and owned or "")
   row.name:SetText((data.best and BEST_MARK or "") .. data.name)
-  local detail = data.level .. "  ·  " .. data.owned
+  local detail = data.level
   if data.craft and data.craft ~= "" then
-    detail = detail .. "  ·  " .. CRAFT_COLOR:format(data.craft)
+    detail = detail .. "  ·  " .. (data.craftable and CRAFT_COLOR:format(data.craft) or data.craft)
   end
   row.detail:SetText(detail)
   row.expand:SetText(expanded[data.itemId] and "-" or "+")
@@ -346,105 +339,216 @@ local function paintRow(panel, index, data, gridRow, gridColumn, offset)
   row:Show()
 end
 
----Pinta una línea de detalle con su color debajo de su celda.
----@param panel table
+---Pinta una línea de detalle con su color debajo de su fila.
+---@param list table
 ---@param index number Posición en la reserva de líneas.
 ---@param data ElixiraDetailLine
----@param gridColumn number Columna de la celda que la despliega.
 ---@param offset number
-local function paintDetailLine(panel, index, data, gridColumn, offset)
-  local line = detailFrames[index] or createDetailLine(panel)
+local function paintDetailLine(list, index, data, offset)
+  local line = detailFrames[index] or createDetailLine(list)
   detailFrames[index] = line
   line.itemId = data.itemId
   line.lineText = data.text
   line:ClearAllPoints()
-  line:SetPoint("TOPLEFT", panel, "TOPLEFT", columnLeft(gridColumn) + DETAIL_INDENT, -offset)
+  line:SetPoint("TOPLEFT", list, "TOPLEFT", DETAIL_INDENT, -offset)
   line.text:SetText(data.text)
   line.text:SetTextColor(unpack(ns.Format.COLORS[data.color] or ns.Format.COLORS.muted))
   line:Show()
 end
 
----Oculta los marcos sobrantes de una reserva y les quita el objeto.
+---Pinta el encabezado de una categoría.
+---@param list table
+---@param index number Posición en la reserva de encabezados.
+---@param section ElixiraPanelSection
+---@param offset number
+local function paintHeader(list, index, section, offset)
+  local header = headerFrames[index] or createSectionHeader(list)
+  headerFrames[index] = header
+  header.role = "header:" .. section.category
+  header:ClearAllPoints()
+  header:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -offset)
+  header.label:SetText(ns.L["TAB_" .. section.category])
+  header.count:SetText(#section.rows)
+  header:Show()
+end
+
+---Oculta los marcos sobrantes de una reserva y les quita el objeto y el rol.
 ---@param pool table[]
 ---@param used number Marcos en uso.
 local function hideUnused(pool, used)
   for index = used + 1, #pool do
     pool[index].itemId = nil
+    pool[index].role = nil
     pool[index]:Hide()
   end
 end
 
----Marca el botón elegido de un grupo de botones.
+---Marca el botón elegido de un grupo de botones planos.
 ---@param buttons table<string, table>
----@param selected string
+---@param selected fun(key: string): boolean
 local function highlight(buttons, selected)
   for key, button in pairs(buttons) do
-    if key == selected then
-      button:LockHighlight()
-    else
-      button:UnlockHighlight()
-    end
+    Theme.select(button, selected(key))
   end
 end
 
----Refleja el estado en los controles: título, modo y pestaña elegidos, casillas y botones de página.
----@param panel table
----@param view ElixiraPanelPage
-local function paintControls(panel, view)
+---Refleja el estado en los controles: cabecera, modo, chips y total.
+---@param content table
+---@param total number
+local function paintControls(content, total)
   if bindings then
-    panel.title:SetText(ns.Format.panelTitle(bindings.character()))
+    frame.character:SetText(ns.Format.characterLabel(bindings.character()))
   end
-  highlight(panel.tabs, state.category)
-  highlight(panel.modes, state.mode)
-  for key, check in pairs(panel.filters) do
-    check:SetChecked(state[key])
-  end
-  panel.pageText:SetText(ns.L.PANEL_PAGE:format(view.page, view.pages))
-  panel.prev:SetEnabled(view.page > 1)
-  panel.next:SetEnabled(view.page < view.pages)
+  highlight(content.tabs, function(key) return key == state.category end)
+  highlight(content.modes, function(key) return key == state.mode end)
+  highlight(content.filters, function(key) return state[key] == true end)
+  content.footer.total:SetText(ns.L.PANEL_TOTAL:format(total))
 end
 
----Pinta la página visible en una rejilla de dos columnas según la pestaña, el buscador y los filtros.
----El detalle desplegado de una celda va debajo de ella; la fila de la rejilla crece lo que pida la más larga.
+---Pinta las recomendaciones agrupadas por categoría, con el detalle desplegado debajo de su fila (RF15).
 function render()
-  local panel = ensureFrame()
+  local content = frame and frame.contents.recommendations
+  if not content then
+    return
+  end
+  local list = content.list
   local view = ns.PanelView.view(allRows, state)
-  state.page = view.page
-  local offset, lines = HEADER_HEIGHT, 0
-  for first = 1, #view.rows, COLUMNS do
-    local gridRow = (first - 1) / COLUMNS + 1
-    local tallest = 0
-    for gridColumn = 1, COLUMNS do
-      local index = first + gridColumn - 1
-      local data = view.rows[index]
-      if data then
-        paintRow(panel, index, data, gridRow, gridColumn, offset)
-        local below = offset + ROW_HEIGHT
-        local details = expanded[data.itemId] and data.details or {}
-        for position, detail in ipairs(details) do
-          lines = lines + 1
-          paintDetailLine(panel, lines, detail, gridColumn, below + (position - 1) * DETAIL_HEIGHT)
-        end
-        if #details > 0 then
-          tallest = math.max(tallest, #details * DETAIL_HEIGHT + DETAIL_HEIGHT / 2)
-        end
+  local offset, rows, lines = 0, 0, 0
+  for index, section in ipairs(view.sections) do
+    paintHeader(list, index, section, offset)
+    offset = offset + SECTION_HEIGHT + GAP
+    for _, data in ipairs(section.rows) do
+      rows = rows + 1
+      paintRow(list, rows, data, offset)
+      offset = offset + ROW_HEIGHT
+      local details = expanded[data.itemId] and data.details or {}
+      for position, detail in ipairs(details) do
+        lines = lines + 1
+        paintDetailLine(list, lines, detail, offset + (position - 1) * DETAIL_HEIGHT + 4)
       end
+      if #details > 0 then
+        offset = offset + #details * DETAIL_HEIGHT + 8
+      end
+      offset = offset + ROW_GAP
     end
-    offset = offset + ROW_HEIGHT + tallest
+    offset = offset + SECTION_GAP
   end
-  hideUnused(rowFrames, #view.rows)
+  hideUnused(headerFrames, #view.sections)
+  hideUnused(rowFrames, rows)
   hideUnused(detailFrames, lines)
-  panel.empty:SetText(#allRows == 0 and ns.L.PANEL_EMPTY or ns.L.PANEL_NO_MATCH)
-  panel.empty:SetShown(#view.rows == 0)
-  if #view.rows == 0 then
-    offset = offset + ROW_HEIGHT
+  list.empty:SetText(#allRows == 0 and ns.L.PANEL_EMPTY or ns.L.PANEL_NO_MATCH)
+  list.empty:SetShown(rows == 0)
+  list:SetSize(LIST_WIDTH, math.max(offset, 1))
+  paintControls(content, view.total)
+end
+
+---Muestra una sección y oculta las demás; construye su contenido la primera vez (CA14.2, CA14.3).
+---@param key string
+local function showSection(key)
+  current = key
+  for _, section in ipairs(Panel.SECTIONS) do
+    local content = frame.contents[section.key]
+    if section.key == key and not content then
+      content = CreateFrame("Frame", nil, frame)
+      content:SetPoint("TOPLEFT", frame, "TOPLEFT", SIDEBAR_WIDTH, -HEADER_HEIGHT)
+      content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
+      content.section = section.key
+      content:Hide()
+      frame.contents[section.key] = content
+      section.build(content)
+    end
+    if content then
+      content:SetShown(section.key == key)
+    end
+    Theme.select(frame.nav[section.key], section.key == key)
   end
-  paintControls(panel, view)
-  panel:SetSize(WIDTH, offset + FOOTER_HEIGHT + PADDING)
+  render()
+end
+
+---Crea la cabecera: icono, nombre del addon, etiqueta del personaje, refrescar y cerrar (CA14.1).
+---@param panel table
+local function createHeader(panel)
+  local header = CreateFrame("Frame", nil, panel)
+  header:SetPoint("TOPLEFT", panel, "TOPLEFT")
+  header:SetPoint("TOPRIGHT", panel, "TOPRIGHT")
+  header:SetHeight(HEADER_HEIGHT)
+  header:EnableMouse(true)
+  header:RegisterForDrag("LeftButton")
+  header:SetScript("OnDragStart", function() panel:StartMoving() end)
+  header:SetScript("OnDragStop", function() panel:StopMovingOrSizing() end)
+  Theme.fill(header, COLORS.header)
+  Theme.line(header, COLORS.border, "BOTTOM")
+  local logo = header:CreateTexture(nil, "ARTWORK")
+  logo:SetSize(24, 24)
+  logo:SetPoint("LEFT", header, "LEFT", PADDING + 2, 0)
+  logo:SetTexture(LOGO)
+  panel.title = header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  panel.title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
+  panel.title:SetTextColor(unpack(COLORS.gold))
+  panel.title:SetText(ns.L.PANEL_TITLE)
+  panel.character = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  panel.character:SetPoint("LEFT", panel.title, "RIGHT", 14, -1)
+  panel.character:SetTextColor(unpack(COLORS.muted))
+  local close = Theme.button(header, "plain", "close", "X", function()
+    panel:Hide()
+  end)
+  close:SetSize(26, 26)
+  close:SetPoint("RIGHT", header, "RIGHT", -PADDING + 2, 0)
+  panel.refresh = Theme.button(header, "plain", "refresh", ns.L.PANEL_REFRESH, function()
+    if onRefresh then
+      onRefresh()
+    end
+  end)
+  panel.refresh:SetHeight(26)
+  panel.refresh:SetPoint("RIGHT", close, "LEFT", -GAP, 0)
+end
+
+---Crea la barra lateral con un botón por sección registrada (CA14.2).
+---@param panel table
+local function createSidebar(panel)
+  local sidebar = CreateFrame("Frame", nil, panel)
+  sidebar:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -HEADER_HEIGHT)
+  sidebar:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT")
+  sidebar:SetWidth(SIDEBAR_WIDTH)
+  Theme.fill(sidebar, COLORS.sidebar)
+  Theme.line(sidebar, COLORS.border, "RIGHT")
+  panel.nav = {}
+  for index, section in ipairs(Panel.SECTIONS) do
+    local button = Theme.button(sidebar, "nav", "section:" .. section.key, ns.L["SECTION_" .. section.key], function()
+      showSection(section.key)
+    end)
+    button:SetSize(SIDEBAR_WIDTH - 16, NAV_HEIGHT)
+    button:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 8, -PADDING - (index - 1) * (NAV_HEIGHT + 2))
+    panel.nav[section.key] = button
+  end
+end
+
+---Crea el marco del panel la primera vez que se abre: plano, oscuro y con borde fino (CA14.4).
+---@return table
+local function ensureFrame()
+  if frame then
+    return frame
+  end
+  frame = CreateFrame("Frame", FRAME_NAME, UIParent)
+  frame:Hide()
+  frame:SetSize(WIDTH, HEIGHT)
+  frame:SetPoint("CENTER")
+  frame:SetMovable(true)
+  frame:SetClampedToScreen(true)
+  frame:EnableMouse(true)
+  frame:SetFrameStrata("DIALOG")
+  Theme.fill(frame, COLORS.background)
+  Theme.border(frame, COLORS.border)
+  frame.contents = {}
+  createHeader(frame)
+  createSidebar(frame)
+  table.insert(UISpecialFrames, FRAME_NAME)
+  showSection(current)
+  return frame
 end
 
 ---@class ElixiraPanelBindings
----@field character fun(): ElixiraIdentity Nombre y nivel del personaje para el título (RF11).
+---@field character fun(): ElixiraIdentity Nombre y nivel del personaje para la cabecera (RF11).
 ---@field mode fun(): string Modo de juego guardado.
 ---@field setMode fun(mode: string) Guarda el modo elegido en el panel.
 
@@ -471,12 +575,13 @@ function Panel.toggle(rows, refresh)
     state.mode = bindings.mode()
   end
   allRows = rows()
+  ensureFrame()
   render()
   frame:Show()
 end
 
 ---Vuelve a pintar el panel si está abierto, por ejemplo tras cambiar las bolsas.
----En combate no hace nada: los atributos de las celdas seguras no se pueden cambiar (RF12).
+---En combate no hace nada: los atributos de las filas seguras no se pueden cambiar (RF12).
 ---@param rows fun(): ElixiraPanelRow[]
 function Panel.refresh(rows)
   if frame and frame:IsShown() and not InCombatLockdown() then

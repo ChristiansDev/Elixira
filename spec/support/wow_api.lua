@@ -24,6 +24,9 @@ local function newText()
   function text:GetText()
     return self.text
   end
+  function text:GetStringWidth()
+    return #(rawget(self, "text") or "") * 6
+  end
   return text
 end
 
@@ -32,9 +35,11 @@ end
 ---@param frames table[] Marcos creados; se modifica.
 ---@param kind string|nil Tipo de marco, por ejemplo "Button".
 ---@param template string|nil Plantilla, por ejemplo "SecureActionButtonTemplate".
+---@param parent table|nil Marco padre.
 ---@return table frame
-local function newFrame(events, frames, kind, template)
-  local frame = setmetatable({ scripts = {}, attributes = {}, kind = kind, template = template }, stubMeta)
+local function newFrame(events, frames, kind, template, parent)
+  local fields = { scripts = {}, attributes = {}, kind = kind, template = template, parent = parent }
+  local frame = setmetatable(fields, stubMeta)
   function frame.RegisterEvent(_, event)
     events[event] = true
   end
@@ -53,8 +58,20 @@ local function newFrame(events, frames, kind, template)
   function frame:GetText()
     return self.text
   end
+  function frame:SetSize(width, height)
+    self.width, self.height = width, height
+  end
+  function frame:GetWidth()
+    return self.width or 0
+  end
+  function frame:GetHeight()
+    return self.height or 0
+  end
   function frame:Show()
     self.shown = true
+  end
+  function frame:SetShown(shown)
+    self.shown = shown == true
   end
   function frame:Hide()
     self.shown = false
@@ -94,8 +111,8 @@ function M.new(overrides)
     print = function(...)
       printed[#printed + 1] = table.concat({ ... }, " ")
     end,
-    CreateFrame = function(kind, _, _, template)
-      return newFrame(events, frames, kind, template)
+    CreateFrame = function(kind, _, parent, template)
+      return newFrame(events, frames, kind, template, parent)
     end,
     C_Timer = {
       After = function(delay, callback)

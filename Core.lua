@@ -80,9 +80,6 @@ local function newSession()
     recipes = function()
       return ElixiraDB.recipes
     end,
-    mode = function()
-      return ElixiraDB.mode
-    end,
     names = { item = itemName, profession = ns.Professions.localizedName },
   })
 end
@@ -155,11 +152,8 @@ local function onAddonLoaded()
   end)
   ns.Panel.configure({
     character = ns.Character.identity,
-    mode = function()
-      return ElixiraDB.mode
-    end,
-    setMode = function(mode)
-      ElixiraDB.mode = mode
+    collapsed = function()
+      return ElixiraDB.collapsed
     end,
   })
   ns.SetsSection.configure({

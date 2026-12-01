@@ -24,6 +24,45 @@ local function checkbox(parent, label, offsetY, get, set)
   end)
 end
 
+---Crea un deslizador de segundos enteros con su etiqueta, que lee y escribe un ajuste numérico.
+---Los valores que `accept` rechaza no se guardan.
+---@param parent table
+---@param format string Texto traducido con un %d para los segundos.
+---@param offsetY number Posición vertical.
+---@param range number[] Mínimo y máximo.
+---@param get fun(): number
+---@param accept fun(value: number): number|nil Devuelve el valor válido o nil.
+---@param set fun(value: number)
+local function slider(parent, format, offsetY, range, get, accept, set)
+  local bar = CreateFrame("Slider", nil, parent)
+  bar:SetPoint("TOPLEFT", parent, "TOPLEFT", 24, offsetY)
+  bar:SetSize(220, 16)
+  bar:SetOrientation("HORIZONTAL")
+  bar:SetMinMaxValues(range[1], range[2])
+  bar:SetValueStep(1)
+  bar:SetObeyStepOnDrag(true)
+  bar:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+  local track = bar:CreateTexture(nil, "BACKGROUND")
+  track:SetPoint("LEFT", bar, "LEFT", 0, 0)
+  track:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
+  track:SetHeight(6)
+  track:SetColorTexture(0, 0, 0, 0.6)
+  bar.label = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  bar.label:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, 4)
+  bar:SetScript("OnShow", function(self)
+    local value = get()
+    self:SetValue(value)
+    self.label:SetText(format:format(value))
+  end)
+  bar:SetScript("OnValueChanged", function(self, value)
+    local seconds = accept(math.floor(value + 0.5))
+    if seconds then
+      set(seconds)
+      self.label:SetText(format:format(seconds))
+    end
+  end)
+end
+
 ---@class ElixiraOptionBindings
 ---@field db fun(): ElixiraSettings Ajustes actuales.
 ---@field onMinimapChanged fun(hidden: boolean)
@@ -52,6 +91,11 @@ function Options.install(bindings)
     return bindings.db().expiry.enabled
   end, function(value)
     bindings.db().expiry.enabled = value
+  end)
+  slider(panel, L.OPTION_EXPIRY_SECONDS, -196, { 5, 60 }, function()
+    return bindings.db().expiry.seconds
+  end, ns.Settings.expirySeconds, function(value)
+    bindings.db().expiry.seconds = value
   end)
   checkbox(panel, L.OPTION_MINIMAP, -112, function()
     return not bindings.db().minimap.hide

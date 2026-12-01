@@ -13,7 +13,7 @@ A World of Warcraft addon for **WoW Forever** that recommends the right consumab
 - **Panel and minimap icon.** The panel shows the full list with level, how many you carry and crafting status. Its title shows your character's name and level.
 - **Game modes.** Pick All, Leveling, PvP or Dungeons & Raids in the panel to see only the consumables that matter there. `/elx list` follows the same mode.
 - **Use with one click.** Click an item in the panel to use it from your bags. The `+` button next to the icon shows its reagents and recipe. The panel closes when you enter combat, because the game blocks these buttons in combat.
-- **Expiry warning.** A chat and on-screen warning when an elixir, flask, scroll, food buff or weapon enhancement is about to run out (15 seconds by default).
+- **Expiry warning.** A chat and on-screen warning when an elixir, flask, scroll, food buff or weapon enhancement is about to run out (20 seconds by default, adjustable with a slider in the options or with `/elx warn <seconds>`).
 - **Spec-aware.** Your spec is detected from your talents, including dual spec. You can also set it by hand.
 - **Localized.** English and Spanish (Spain and Latin America) for now. Other languages fall back to English.
 

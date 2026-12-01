@@ -62,6 +62,7 @@ ns.L = setmetatable({
   WARN_OFF = "Elixira: expiry warnings are off.",
   WARN_RANGE = "Elixira: pick between 5 and 60 seconds.",
   OPTION_EXPIRY = "Warn before a consumable buff expires (/elx warn <seconds>)",
+  OPTION_EXPIRY_SECONDS = "Warn %d s before it expires",
 }, {
   __index = function(_, key)
     return key

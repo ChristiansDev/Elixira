@@ -8,6 +8,7 @@ ns.StatWeightsMeta = {
   scale = "Peso por punto de estadística, de 0 a 1. Solo compara consumibles del mismo slot. health = stamina / 10.",
   schools = "holyPower, firePower, etc. pesan como spellPower en la escuela principal y menos en las demás.",
   leveling = "Perfil de subida: la especialización de daño más usada al subir, con más aguante.",
+  tanks = "Los tanques con arma valoran weaponDamage: su daño también genera amenaza.",
 }
 
 ns.StatWeights = {
@@ -35,6 +36,7 @@ ns.StatWeights = {
       agility = 0.5,
       strength = 0.3,
       intellect = 0.2,
+      weaponDamage = 0.5,
       health = 0.1,
     },
     retribution = {

@@ -2,7 +2,7 @@ local _, ns = ...
 
 ---@class ElixiraConsumable
 ---@field id number Id del objeto; el nombre lo da el cliente ya traducido.
----@field category string "potion", "elixir", "flask", "food", "bandage" o "weaponBuff".
+---@field category string "potion", "elixir", "flask", "scroll", "food", "bandage" o "weaponBuff".
 ---@field group string|nil Grupo de efectos que no se acumulan, por ejemplo "health" o "agility".
 ---@field minLevel number Nivel requerido.
 ---@field classes table<string, boolean>|nil Clases que pueden usarlo; nil significa todas.
@@ -10,6 +10,7 @@ local _, ns = ...
 ---@field requires { profession: string, skill: number }|nil Habilidad de profesión que pide para usarlo.
 ---@field effects table<string, number>|nil Estadísticas que sube y cuánto.
 ---@field restore table<string, number>|nil Vida o maná que recupera.
+---@field buff number|nil Hechizo del buff que da sus estadísticas, para el aviso de expiración.
 ---@field crafts ElixiraCraft[]|nil Recetas que lo fabrican, una por profesión.
 
 local Catalog = {}
@@ -18,6 +19,7 @@ Catalog.CATEGORIES = {
   potion = true,
   elixir = true,
   flask = true,
+  scroll = true,
   food = true,
   bandage = true,
   weaponBuff = true,
@@ -85,6 +87,19 @@ function Catalog.byId(catalog)
     index[consumable.id] = consumable
   end
   return index
+end
+
+---Reúne los hechizos de buff del catálogo con el id del consumible que los da (RF13).
+---@param catalog ElixiraConsumable[]
+---@return table<number, number> items Id de objeto por id de hechizo.
+function Catalog.buffSpells(catalog)
+  local spells = {}
+  for _, consumable in ipairs(catalog) do
+    if consumable.buff then
+      spells[consumable.buff] = consumable.id
+    end
+  end
+  return spells
 end
 
 ---Indica si el personaje puede usar el consumible por clase, facción, maná, nivel y habilidad de profesión (RF3).

@@ -15,6 +15,7 @@ local function row(id, name, category, options)
     best = options.best == true,
     ownedCount = options.ownedCount or 0,
     craftable = options.craftable == true,
+    group = options.group,
   }
 end
 
@@ -39,7 +40,7 @@ describe("PanelView", function()
   }
 
   before_each(function()
-    PanelView = loader.loadFiles({ "UI/PanelView.lua" }).PanelView
+    PanelView = loader.loadFiles({ "Domain/Catalog.lua", "Domain/Modes.lua", "UI/PanelView.lua" }).PanelView
   end)
 
   it("por defecto muestra todas las categorías pero solo lo mejor de cada slot", function()
@@ -85,6 +86,13 @@ describe("PanelView", function()
     assert.are.equal(3, PanelView.view(many, state).page)
     state.page = 0
     assert.are.equal(1, PanelView.view(many, state).page)
+  end)
+
+  it("CA10.4: el modo de juego filtra las filas; por defecto es 'all'", function()
+    local state = PanelView.defaultState()
+    assert.are.equal("all", state.mode)
+    state.mode = "instances"
+    assert.are.same({ 1, 3 }, ids(PanelView.view(ROWS, state)))
   end)
 
   it("sin resultados hay una página vacía", function()

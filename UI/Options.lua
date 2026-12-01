@@ -48,6 +48,11 @@ function Options.install(bindings)
   end, function(value)
     bindings.db().notifier = value
   end)
+  checkbox(panel, L.OPTION_EXPIRY, -144, function()
+    return bindings.db().expiry.enabled
+  end, function(value)
+    bindings.db().expiry.enabled = value
+  end)
   checkbox(panel, L.OPTION_MINIMAP, -112, function()
     return not bindings.db().minimap.hide
   end, function(value)

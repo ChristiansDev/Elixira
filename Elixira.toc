@@ -27,11 +27,14 @@ Domain\Profile.lua
 Domain\Catalog.lua
 Domain\Recommender.lua
 Domain\Crafting.lua
+Domain\Modes.lua
+Domain\Expiry.lua
 
 Adapters\Professions.lua
 Adapters\Character.lua
 Adapters\Inventory.lua
 Adapters\Items.lua
+Adapters\Auras.lua
 
 UI\Settings.lua
 UI\Format.lua

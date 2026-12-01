@@ -6,11 +6,14 @@ A World of Warcraft addon for **WoW Forever** that recommends the right consumab
 
 ## Features
 
-- **One recommendation per slot.** You get the best health potion, mana potion, elixir of each kind, flask, food, bandage and weapon buff you can use right now.
+- **One recommendation per slot.** You get the best health potion, mana potion, elixir of each kind, flask, scroll, food, bandage and weapon buff you can use right now.
 - **Tooltips.** Item tooltips get one extra line: recommended, outclassed (and by what), not useful for your spec, or not usable. Nothing in the original tooltip is replaced.
 - **Professions.** If one of your professions makes the recommended item, Elixira says so. When you know the recipe it also lists the materials missing from your bags. When you don't know it yet, it tells you the recipe is available for your skill.
 - **Level-up notice.** When you level up, a chat message lists any new recommendations. Nothing is printed if there are none.
-- **Panel and minimap icon.** The panel shows the full list with level, how many you carry and crafting status.
+- **Panel and minimap icon.** The panel shows the full list with level, how many you carry and crafting status. Its title shows your character's name and level.
+- **Game modes.** Pick All, Leveling, PvP or Dungeons & Raids in the panel to see only the consumables that matter there. `/elx list` follows the same mode.
+- **Use with one click.** Click an item in the panel to use it from your bags. The `+` button next to the icon shows its reagents and recipe. The panel closes when you enter combat, because the game blocks these buttons in combat.
+- **Expiry warning.** A chat and on-screen warning when an elixir, flask, scroll, food buff or weapon enhancement is about to run out (15 seconds by default).
 - **Spec-aware.** Your spec is detected from your talents, including dual spec. You can also set it by hand.
 - **Localized.** English and Spanish (Spain and Latin America) for now. Other languages fall back to English.
 
@@ -23,6 +26,8 @@ A World of Warcraft addon for **WoW Forever** that recommends the right consumab
 | `/elx config` | Open the settings |
 | `/elx spec <name>` | Use a spec by hand, for example `/elx spec frost` |
 | `/elx spec auto` | Detect your spec from your talents again |
+| `/elx warn <seconds>` | Warn this many seconds (5 to 60) before a consumable buff expires |
+| `/elx warn off` | Turn the expiry warning off |
 
 Elixira can only read the recipes you know while a profession window is open. Open each crafting profession once so it can remember them.
 
@@ -41,7 +46,7 @@ busted
 luacheck .
 ```
 
-The code is split into `Domain/` (pure Lua, no game API), `Adapters/` (game API), `UI/` and `Data/`. See [CONTEXT.md](CONTEXT.md) for the domain language and conventions, and [docs/plan-mvp.md](docs/plan-mvp.md) for the MVP plan (in Spanish).
+The code is split into `Domain/` (pure Lua, no game API), `Adapters/` (game API), `UI/` and `Data/`. See [CONTEXT.md](CONTEXT.md) for the domain language and conventions, [docs/plan-mvp.md](docs/plan-mvp.md) for the MVP plan and [docs/modos-y-uso-rapido.md](docs/modos-y-uso-rapido.md) for game modes, one-click use, expiry warnings and scrolls (both in Spanish).
 
 To try the addon in game without packaging, put LibStub, CallbackHandler-1.0, LibDataBroker-1.1 and LibDBIcon-1.0 in `Libs/`. They are not committed. Without them the addon still works, just without the minimap icon. The in-game test list is in [docs/checklist-juego.md](docs/checklist-juego.md).
 

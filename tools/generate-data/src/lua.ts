@@ -69,6 +69,7 @@ function consumableToLua(consumable: Consumable): string {
   }
   if (consumable.effects) fields.push(`effects = ${sortedTable(consumable.effects)}`);
   if (consumable.restore) fields.push(`restore = ${sortedTable(consumable.restore)}`);
+  if (consumable.buff) fields.push(`buff = ${consumable.buff}`);
   if (consumable.crafts) fields.push(`crafts = ${list(consumable.crafts.map(craftTable))}`);
   return `{ ${fields.join(", ")} }`;
 }

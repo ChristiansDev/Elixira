@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { toLuaModule } from "../src/lua.ts";
 
 describe("toLuaModule", () => {
+  it("escribe el hechizo del buff después de los efectos", () => {
+    const lua = toLuaModule([{ id: 3012, category: "scroll", group: "agility", minLevel: 10, effects: { agility: 5 }, buff: 8115 }]);
+    expect(lua).toContain('{ id = 3012, category = "scroll", group = "agility", minLevel = 10, effects = { agility = 5 }, buff = 8115 }');
+  });
+
   it("escribe los consumibles ordenados y con claves en orden estable", () => {
     const lua = toLuaModule([
       { id: 20, category: "potion", group: "health", minLevel: 5, restore: { health: 90 } },

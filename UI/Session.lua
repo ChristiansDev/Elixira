@@ -6,6 +6,7 @@ local _, ns = ...
 ---@field profile fun(): ElixiraProfile Lee el perfil actual del jugador.
 ---@field inventory fun(): table<number, number> Cuenta los objetos de las bolsas.
 ---@field recipes fun(): table<string, table<number, boolean>> Recetas conocidas guardadas.
+---@field mode fun(): string Modo de juego guardado (RF10).
 ---@field names ElixiraNames
 
 ---@class ElixiraSession
@@ -70,7 +71,13 @@ function Session.new(deps)
 
   function session.summaryLines()
     ensure()
-    return Format.summaryLines(recommendations, deps.names)
+    local mode, shown = deps.mode(), {}
+    for slot, recommendation in pairs(recommendations) do
+      if ns.Modes.includes(mode, recommendation.item) then
+        shown[slot] = recommendation
+      end
+    end
+    return Format.summaryLines(shown, deps.names)
   end
 
   function session.panelRows()

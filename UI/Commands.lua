@@ -1,8 +1,10 @@
 local _, ns = ...
 
 ---@class ElixiraCommand
----@field action "toggle"|"list"|"config"|"spec"|"help"
+---@field action "toggle"|"list"|"config"|"spec"|"warn"|"help"
 ---@field spec string|nil Especialización elegida; nil con "spec auto" para volver a la detección.
+---@field seconds number|nil Umbral del aviso de expiración pedido con "warn <segundos>".
+---@field off boolean|nil true con "warn off" para desactivar el aviso.
 
 local Commands = {}
 
@@ -20,6 +22,13 @@ function Commands.parse(message)
   end
   if SIMPLE[text] then
     return { action = text }
+  end
+  if text == "warn off" then
+    return { action = "warn", off = true }
+  end
+  local seconds = text:match("^warn%s+(%d%d?%d?)$")
+  if seconds then
+    return { action = "warn", seconds = tonumber(seconds) }
   end
   local spec = text:match("^spec%s+(%a+)$")
   if spec == "auto" then

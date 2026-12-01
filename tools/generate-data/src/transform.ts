@@ -6,7 +6,7 @@ import type { Tables } from "./db2.ts";
 export type { Tables } from "./db2.ts";
 
 const CONSUMABLE_CLASS_ID = 0;
-const CATEGORY_BY_SUBCLASS: Record<number, Category> = { 1: "potion", 2: "elixir", 3: "flask", 5: "food", 7: "bandage" };
+const CATEGORY_BY_SUBCLASS: Record<number, Category> = { 1: "potion", 2: "elixir", 3: "flask", 4: "scroll", 5: "food", 7: "bandage" };
 const ON_USE_TRIGGER = 0;
 const LEARN_SPELL_TRIGGER = 6;
 const RECIPE_CLASS_ID = 9;
@@ -78,6 +78,7 @@ const NO_BITS = BigInt(0);
 interface Gains {
   effects: Record<string, number>;
   restore: Record<string, number>;
+  buff?: number;
 }
 
 /**
@@ -312,6 +313,7 @@ function toConsumable(id: number, category: Category, sparse: Row, gains: Gains)
   if (requires) consumable.requires = requires;
   if (Object.keys(gains.effects).length > 0) consumable.effects = gains.effects;
   if (Object.keys(gains.restore).length > 0) consumable.restore = gains.restore;
+  if (consumable.effects && gains.buff) consumable.buff = gains.buff;
   return consumable;
 }
 
@@ -512,6 +514,7 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
       const duration = durationOf(spell);
       for (const row of spellEffects.get(spell) ?? []) {
         applyEffect(row, category, duration, gains, value);
+        if (!gains.buff && Object.keys(gains.effects).length > 0) gains.buff = spell;
         const next = triggeredSpell(row);
         if (next) collect(next);
       }

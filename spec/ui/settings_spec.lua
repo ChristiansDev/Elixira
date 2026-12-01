@@ -4,7 +4,7 @@ describe("Settings.sanitize", function()
   local Settings
 
   before_each(function()
-    Settings = loader.loadFiles({ "UI/Settings.lua" }).Settings
+    Settings = loader.loadFiles({ "Domain/Modes.lua", "UI/Settings.lua" }).Settings
   end)
 
   it("sin datos guardados devuelve los valores por defecto en una tabla nueva", function()
@@ -47,5 +47,23 @@ describe("Settings.sanitize", function()
       },
     })
     assert.are.same({ alchemy = { [118] = true } }, db.recipes)
+  end)
+
+  it("CA10.3: guarda el modo de juego y vuelve a 'all' si no es válido", function()
+    assert.are.equal("all", Settings.defaults().mode)
+    assert.are.equal("pvp", Settings.sanitize({ mode = "pvp" }).mode)
+    assert.are.equal("all", Settings.sanitize({ mode = "raro" }).mode)
+  end)
+
+  it("CA13.5: el aviso de expiración está activo a 15 s y acepta de 5 a 60 s enteros", function()
+    assert.are.same({ enabled = true, seconds = 15 }, Settings.defaults().expiry)
+    local saved = Settings.sanitize({ expiry = { enabled = false, seconds = 30 } })
+    assert.are.same({ enabled = false, seconds = 30 }, saved.expiry)
+    for _, wrong in ipairs({ 4, 61, 7.5, "10" }) do
+      assert.are.equal(15, Settings.sanitize({ expiry = { seconds = wrong } }).expiry.seconds)
+    end
+    assert.are.same({ enabled = true, seconds = 15 }, Settings.sanitize({ expiry = "roto" }).expiry)
+    assert.are.equal(5, Settings.expirySeconds(5))
+    assert.is_nil(Settings.expirySeconds(90))
   end)
 end)

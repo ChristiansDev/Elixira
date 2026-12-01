@@ -45,6 +45,8 @@ describe("Data/Consumables.lua", function()
       ok, unknown = keysIn(item.classes, Catalog.CLASSES)
       assert.is_true(ok, label .. ": clase desconocida " .. tostring(unknown))
       assert.is_true(item.faction == nil or Catalog.FACTIONS[item.faction] == true, label .. ": facción")
+      assert.is_true(item.buff == nil or (type(item.buff) == "number" and item.buff > 0 and item.buff % 1 == 0),
+        label .. ": buff")
       local requires = item.requires
       assert.is_true(requires == nil or (type(requires.profession) == "string" and requires.skill >= 1
         and requires.skill <= MAX_SKILL), label .. ": habilidad requerida")
@@ -108,6 +110,12 @@ describe("Data/StatWeights.lua", function()
       assert.is_true((statWeights[class][spec][stat] or 0) > 0, class .. "." .. spec .. "." .. stat)
     end
     assert.is_nil(statWeights.PALADIN.holy.holyPower)
+  end)
+
+  it("los tanques con arma valoran las piedras de afilar y de peso: su daño también genera amenaza", function()
+    for _, class in ipairs({ "WARRIOR", "PALADIN" }) do
+      assert.is_true((statWeights[class].protection.weaponDamage or 0) > 0, class .. ".protection.weaponDamage")
+    end
   end)
 
   it("solo usa estadísticas conocidas con pesos entre 0 y 1", function()

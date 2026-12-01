@@ -4,15 +4,15 @@ local weights = require("spec.fixtures.weights")
 
 local FILES = {
   "Locales/enUS.lua", "Domain/Profile.lua", "Domain/Catalog.lua", "Domain/Recommender.lua", "Domain/Crafting.lua",
-  "UI/Format.lua", "UI/Session.lua",
+  "Domain/Modes.lua", "UI/Format.lua", "UI/Session.lua",
 }
 
 describe("Session", function()
-  local ns, profileCalls, level, recipes, inventory
+  local ns, profileCalls, level, recipes, inventory, mode
 
   before_each(function()
     ns = loader.loadFiles(FILES, { GetLocale = function() return "enUS" end })
-    profileCalls, level, recipes, inventory = 0, 20, {}, {}
+    profileCalls, level, recipes, inventory, mode = 0, 20, {}, {}, "all"
   end)
 
   ---Crea una sesión de mago con un catálogo que incluye un elixir fabricable.
@@ -35,6 +35,9 @@ describe("Session", function()
       end,
       recipes = function()
         return recipes
+      end,
+      mode = function()
+        return mode
       end,
       names = {
         item = function(id)
@@ -97,5 +100,14 @@ describe("Session", function()
     })
     assert.are.equal("alchemy (skill 100)", row.details[1].text)
   end)
-end)
 
+  it("CA10.5: /elx list solo lista las recomendaciones del modo guardado", function()
+    local all = newSession().summaryLines()
+    mode = "instances"
+    local instances = newSession().summaryLines()
+    assert.is_true(#instances < #all)
+    for _, line in ipairs(instances) do
+      assert.are_not.equal("  #4001", line)
+    end
+  end)
+end)

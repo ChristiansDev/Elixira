@@ -1,6 +1,6 @@
 local loader = require("spec.support.loader")
 
-local FILES = { "Locales/enUS.lua", "Domain/Modes.lua", "UI/Settings.lua", "UI/Options.lua" }
+local FILES = { "Locales/enUS.lua", "UI/Settings.lua", "UI/Options.lua" }
 
 ---Instala el panel de opciones con unos ajustes en memoria.
 ---@return table api

@@ -2,7 +2,6 @@ local _, ns = ...
 
 ---@class ElixiraPanelState
 ---@field category string "all" o una categoría del catálogo.
----@field mode string Modo de juego (RF10).
 ---@field query string Texto del buscador.
 ---@field onlyBest boolean Muestra solo el mejor de cada slot.
 ---@field inBags boolean Muestra solo lo que hay en las bolsas.
@@ -20,22 +19,19 @@ local PanelView = {}
 
 PanelView.CATEGORIES = { "all", "potion", "elixir", "flask", "scroll", "food", "bandage", "weaponBuff" }
 
----Devuelve el estado con el que se abre el panel: todos los modos y categorías, y solo lo mejor.
+---Devuelve el estado con el que se abre el panel: todas las categorías y solo lo mejor.
 ---@return ElixiraPanelState
 function PanelView.defaultState()
-  return { category = "all", mode = "all", query = "", onlyBest = true, inBags = false, craftable = false }
+  return { category = "all", query = "", onlyBest = true, inBags = false, craftable = false }
 end
 
----Dice si una fila pasa el modo, la pestaña, el buscador y los filtros del estado.
+---Dice si una fila pasa la pestaña, el buscador y los filtros del estado.
 ---@param row ElixiraPanelRow
 ---@param state ElixiraPanelState
 ---@param query string Texto buscado ya en minúsculas.
 ---@return boolean
 local function matches(row, state, query)
   if state.category ~= "all" and row.category ~= state.category then
-    return false
-  end
-  if not ns.Modes.includes(state.mode, row) then
     return false
   end
   if state.onlyBest and not row.best then

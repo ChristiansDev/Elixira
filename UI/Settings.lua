@@ -11,7 +11,7 @@ local _, ns = ...
 ---@field forcedSpec string|nil Especialización elegida a mano.
 ---@field minimap ElixiraMinimapSettings
 ---@field recipes table<string, table<number, boolean>> Objetos fabricables conocidos por profesión.
----@field mode string Modo de juego elegido en el panel (RF10).
+---@field collapsed table<string, boolean> Categorías plegadas en Recomendaciones (CA15.6).
 ---@field expiry ElixiraExpirySettings Aviso de buffs por expirar (RF13).
 ---@field sets ElixiraSet[] Sets de bebibles (RF17).
 
@@ -23,7 +23,7 @@ local Settings = {}
 
 Settings.VERSION = 1
 
-local MAX_SPEC_LENGTH = 32
+local MAX_KEY_LENGTH = 32
 local FULL_CIRCLE = 360
 local EXPIRY_DEFAULT, EXPIRY_MIN, EXPIRY_MAX = 20, 5, 60
 
@@ -36,7 +36,7 @@ function Settings.defaults()
     notifier = true,
     minimap = { hide = false },
     recipes = {},
-    mode = "all",
+    collapsed = {},
     expiry = { enabled = true, seconds = EXPIRY_DEFAULT },
     sets = {},
   }
@@ -53,11 +53,11 @@ local function boolean(value, default)
   return default
 end
 
----Acepta solo claves de especialización cortas y alfabéticas.
+---Acepta solo claves cortas y alfabéticas, como una especialización o una categoría.
 ---@param value any
 ---@return string|nil
-local function specKey(value)
-  if type(value) == "string" and #value <= MAX_SPEC_LENGTH and value:match("^%a+$") then
+local function alphaKey(value)
+  if type(value) == "string" and #value <= MAX_KEY_LENGTH and value:match("^%a+$") then
     return value
   end
   return nil
@@ -123,6 +123,22 @@ local function expiry(value)
   }
 end
 
+---Limpia las categorías plegadas: claves cortas y alfabéticas con valor true.
+---@param value any
+---@return table<string, boolean>
+local function collapsed(value)
+  local result = {}
+  if type(value) ~= "table" then
+    return result
+  end
+  for category, folded in pairs(value) do
+    if folded == true and alphaKey(category) then
+      result[category] = true
+    end
+  end
+  return result
+end
+
 ---Limpia los ids de un set: enteros positivos, sin repetir y como máximo Sets.MAX_ITEMS.
 ---@param value any
 ---@return number[]
@@ -169,10 +185,10 @@ function Settings.sanitize(saved)
     version = Settings.VERSION,
     tooltip = boolean(source.tooltip, defaults.tooltip),
     notifier = boolean(source.notifier, defaults.notifier),
-    forcedSpec = specKey(source.forcedSpec),
+    forcedSpec = alphaKey(source.forcedSpec),
     minimap = minimap(source.minimap),
     recipes = recipes(source.recipes),
-    mode = ns.Modes.isValid(source.mode) and source.mode or defaults.mode,
+    collapsed = collapsed(source.collapsed),
     expiry = expiry(source.expiry),
     sets = sets(source.sets),
   }

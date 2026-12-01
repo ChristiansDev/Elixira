@@ -2,26 +2,13 @@
 
 Especificación de la primera entrega de la fase 2. Cada criterio de aceptación (CA) es un caso de `busted` o de `vitest`.
 
-## RF10. Modo de juego
+## RF10. Modo de juego (retirado)
 
-El jugador elige en el panel para qué juega ahora: **Todo**, **Subir de nivel**, **JcJ** o **Mazmorras y bandas**. El modo filtra qué slots muestran el panel y `/elx list`. El tooltip y el aviso de subida de nivel no cambian.
+Retirado el 2026-12-01 a pedido de Chris: la barra de modos (Todo, Subir de nivel, JcJ, Mazmorras y bandas) repetía lo que ya hacen las chips de categoría. Se quitan `Domain/Modes.lua`, `ElixiraDB.mode` y los textos `MODE_*`.
 
-Cada modo es una lista de categorías o slots (`Domain/Modes.lua`):
-
-| Modo | Clave | Incluye |
-|---|---|---|
-| Todo | `all` | todo |
-| Subir de nivel | `leveling` | `food`, `bandage`, `potion`, `elixir`, `scroll`, `weaponBuff` |
-| JcJ | `pvp` | `potion`, `bandage`, `elixir`, `flask`, `scroll`, `weaponBuff`, `food/wellFed` |
-| Mazmorras y bandas | `instances` | `potion`, `elixir`, `flask`, `scroll`, `weaponBuff`, `food` |
-
-Los frascos quedan fuera de Subir de nivel por precio y nivel; en JcJ solo cuenta la comida con Bien alimentado, porque comer para recuperar vida no es práctico entre combates.
-
-- CA10.1 `Modes.includes(mode, consumable)` acepta un consumible si su categoría o su slot está en la lista del modo; `all` acepta todo.
-- CA10.2 Un modo desconocido se trata como `all`.
-- CA10.3 El modo se guarda por personaje en `ElixiraDB.mode` (por defecto `all`); un valor no válido vuelve a `all`.
-- CA10.4 El panel tiene un botón por modo; al pulsarlo filtra las filas y guarda el modo.
-- CA10.5 `/elx list` solo lista las recomendaciones del modo guardado.
+- CA10.3 `ElixiraDB` ya no guarda modo; el que quedara de versiones anteriores se descarta al cargar.
+- CA10.4 Recomendaciones no tiene selector de modo y muestra todas las categorías.
+- CA10.5 `/elx list` lista todas las recomendaciones.
 
 ## RF11. Nombre y nivel del personaje
 

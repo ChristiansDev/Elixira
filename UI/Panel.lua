@@ -36,6 +36,7 @@ local FILTERS = {
 local frame
 local rowFrames, detailFrames, headerFrames = {}, {}, {}
 local expanded = {}
+local collapsedFallback = {}
 local allRows = {}
 local onRefresh
 local bindings
@@ -158,11 +159,27 @@ local function createDetailLine(parent)
   return line
 end
 
+---Devuelve las categorías plegadas: las guardadas si hay enlace, o unas de la sesión si no.
+---@return table<string, boolean>
+local function collapsedCategories()
+  return bindings and bindings.collapsed and bindings.collapsed() or collapsedFallback
+end
+
+---Pliega o despliega la categoría de un encabezado y repinta (CA15.6).
+---@param header table
+local function toggleSection(header)
+  local collapsed = collapsedCategories()
+  collapsed[header.category] = not collapsed[header.category] or nil
+  render()
+end
+
 ---Crea el encabezado de una categoría: su nombre en dorado, cuántos objetos tiene y una línea (CA15.3).
+---Es un botón que pliega o despliega la categoría (CA15.6).
 ---@param parent table Contenido desplazable de la lista.
 ---@return table header
 local function createSectionHeader(parent)
-  local header = CreateFrame("Frame", nil, parent)
+  local header = CreateFrame("Button", nil, parent)
+  header:SetScript("OnClick", toggleSection)
   header:SetSize(LIST_WIDTH, SECTION_HEIGHT)
   header.label = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   header.label:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 2, 6)
@@ -174,36 +191,7 @@ local function createSectionHeader(parent)
   return header
 end
 
----Cambia el modo de juego, lo guarda y repinta (RF10).
----@param mode string
-local function setMode(mode)
-  if bindings then
-    bindings.setMode(mode)
-  end
-  setState("mode", mode)
-end
-
----Crea el selector segmentado de modos de juego (CA15.1).
----@param content table
-local function createModes(content)
-  local group = CreateFrame("Frame", nil, content)
-  group:SetPoint("TOPLEFT", content, "TOPLEFT", PADDING, -PADDING)
-  Theme.fill(group, COLORS.sidebar)
-  Theme.border(group, COLORS.border)
-  content.modes = {}
-  local x = 3
-  for _, mode in ipairs(ns.Modes.LIST) do
-    local button = Theme.button(group, "segment", "mode:" .. mode, ns.L["MODE_" .. mode], function()
-      setMode(mode)
-    end)
-    button:SetPoint("TOPLEFT", group, "TOPLEFT", x, -3)
-    x = x + button:GetWidth() + 2
-    content.modes[mode] = button
-  end
-  group:SetSize(x + 1, 30)
-end
-
----Crea el buscador a la derecha de los modos: filtra por nombre mientras se escribe.
+---Crea el buscador arriba a la derecha: filtra por nombre mientras se escribe.
 ---@param content table
 local function createSearch(content)
   local box = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
@@ -248,7 +236,7 @@ local function createChips(content)
     content.filters[filter.key] = chip
     chips[#chips + 1] = chip
   end
-  return Theme.flow(chips, content, PADDING, PADDING + 30 + 10, CONTENT_WIDTH - PADDING * 2, GAP)
+  return Theme.flow(chips, content, PADDING, PADDING + 4, CONTENT_WIDTH - PADDING * 3 - SEARCH_WIDTH, GAP)
 end
 
 ---Crea la lista desplazable con la rueda del ratón donde van las secciones y las filas (CA15.2).
@@ -285,10 +273,9 @@ local function createFooter(content)
   content.footer = footer
 end
 
----Construye la sección de recomendaciones: modos, buscador, chips, lista y pie.
+---Construye la sección de recomendaciones: buscador, chips, lista y pie.
 ---@param content table
 local function buildRecommendations(content)
-  createModes(content)
   createSearch(content)
   createList(content, createChips(content) + 10)
   createFooter(content)
@@ -374,13 +361,15 @@ end
 ---@param index number Posición en la reserva de encabezados.
 ---@param section ElixiraPanelSection
 ---@param offset number
-local function paintHeader(list, index, section, offset)
+---@param collapsed boolean
+local function paintHeader(list, index, section, offset, collapsed)
   local header = headerFrames[index] or createSectionHeader(list)
   headerFrames[index] = header
   header.role = "header:" .. section.category
+  header.category = section.category
   header:ClearAllPoints()
   header:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -offset)
-  header.label:SetText(ns.L["TAB_" .. section.category])
+  header.label:SetText((collapsed and "+ " or "- ") .. ns.L["TAB_" .. section.category])
   header.count:SetText(#section.rows)
   header:Show()
 end
@@ -405,7 +394,7 @@ local function highlight(buttons, selected)
   end
 end
 
----Refleja el estado en los controles: cabecera, modo, chips y total.
+---Refleja el estado en los controles: cabecera, chips y total.
 ---@param content table
 ---@param total number
 local function paintControls(content, total)
@@ -413,7 +402,6 @@ local function paintControls(content, total)
     frame.character:SetText(ns.Format.characterLabel(bindings.character()))
   end
   highlight(content.tabs, function(key) return key == state.category end)
-  highlight(content.modes, function(key) return key == state.mode end)
   highlight(content.filters, function(key) return state[key] == true end)
   content.footer.total:SetText(ns.L.PANEL_TOTAL:format(total))
 end
@@ -426,11 +414,13 @@ function render()
   end
   local list = content.list
   local view = ns.PanelView.view(allRows, state)
+  local collapsed = collapsedCategories()
   local offset, rows, lines = 0, 0, 0
   for index, section in ipairs(view.sections) do
-    paintHeader(list, index, section, offset)
+    local folded = collapsed[section.category] == true
+    paintHeader(list, index, section, offset, folded)
     offset = offset + SECTION_HEIGHT + GAP
-    for _, data in ipairs(section.rows) do
+    for _, data in ipairs(folded and {} or section.rows) do
       rows = rows + 1
       paintRow(list, rows, data, offset)
       offset = offset + ROW_HEIGHT
@@ -450,7 +440,7 @@ function render()
   hideUnused(rowFrames, rows)
   hideUnused(detailFrames, lines)
   list.empty:SetText(#allRows == 0 and ns.L.PANEL_EMPTY or ns.L.PANEL_NO_MATCH)
-  list.empty:SetShown(rows == 0)
+  list.empty:SetShown(#view.sections == 0)
   list:SetSize(LIST_WIDTH, math.max(offset, 1))
   paintControls(content, view.total)
 end
@@ -572,10 +562,9 @@ end
 
 ---@class ElixiraPanelBindings
 ---@field character fun(): ElixiraIdentity Nombre y nivel del personaje para la cabecera (RF11).
----@field mode fun(): string Modo de juego guardado.
----@field setMode fun(mode: string) Guarda el modo elegido en el panel.
+---@field collapsed fun(): table<string, boolean> Categorías plegadas guardadas; el panel las cambia (CA15.6).
 
----Conecta el panel con el personaje y el modo de juego guardado.
+---Conecta el panel con el personaje y las categorías plegadas guardadas.
 ---@param panelBindings ElixiraPanelBindings
 function Panel.configure(panelBindings)
   bindings = panelBindings
@@ -594,9 +583,6 @@ function Panel.toggle(rows, refresh)
     return
   end
   onRefresh = refresh
-  if bindings then
-    state.mode = bindings.mode()
-  end
   allRows = rows()
   ensureFrame()
   render()

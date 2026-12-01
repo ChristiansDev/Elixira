@@ -4,7 +4,7 @@ describe("Settings.sanitize", function()
   local Settings
 
   before_each(function()
-    Settings = loader.loadFiles({ "Domain/Modes.lua", "Domain/Sets.lua", "UI/Settings.lua" }).Settings
+    Settings = loader.loadFiles({ "Domain/Sets.lua", "UI/Settings.lua" }).Settings
   end)
 
   it("sin datos guardados devuelve los valores por defecto en una tabla nueva", function()
@@ -49,10 +49,15 @@ describe("Settings.sanitize", function()
     assert.are.same({ alchemy = { [118] = true } }, db.recipes)
   end)
 
-  it("CA10.3: guarda el modo de juego y vuelve a 'all' si no es válido", function()
-    assert.are.equal("all", Settings.defaults().mode)
-    assert.are.equal("pvp", Settings.sanitize({ mode = "pvp" }).mode)
-    assert.are.equal("all", Settings.sanitize({ mode = "raro" }).mode)
+  it("CA15.6: guarda las categorías plegadas y descarta valores no válidos", function()
+    assert.are.same({}, Settings.defaults().collapsed)
+    assert.are.same({ potion = true }, Settings.sanitize({ collapsed = { potion = true, food = false, [3] = true } }).collapsed)
+    assert.are.same({}, Settings.sanitize({ collapsed = "roto" }).collapsed)
+  end)
+
+  it("CA10.3: no guarda modo de juego y descarta el que quedara de versiones anteriores", function()
+    assert.is_nil(Settings.defaults().mode)
+    assert.is_nil(Settings.sanitize({ mode = "pvp" }).mode)
   end)
 
   it("CA13.5: el aviso de expiración está activo a 20 s y acepta de 5 a 60 s enteros", function()

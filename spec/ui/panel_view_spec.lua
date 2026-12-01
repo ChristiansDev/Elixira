@@ -42,7 +42,7 @@ describe("PanelView", function()
   }
 
   before_each(function()
-    PanelView = loader.loadFiles({ "Domain/Catalog.lua", "Domain/Modes.lua", "UI/PanelView.lua" }).PanelView
+    PanelView = loader.loadFiles({ "Domain/Catalog.lua", "UI/PanelView.lua" }).PanelView
   end)
 
   it("por defecto muestra todas las categorías pero solo lo mejor de cada slot", function()
@@ -89,11 +89,11 @@ describe("PanelView", function()
     assert.are.equal(4, view.total)
   end)
 
-  it("CA10.4: el modo de juego filtra las filas; por defecto es 'all'", function()
+  it("CA10.4: el estado no tiene modo de juego y no filtra por modo", function()
     local state = PanelView.defaultState()
-    assert.are.equal("all", state.mode)
-    state.mode = "instances"
-    assert.are.same({ 1, 3 }, ids(PanelView.view(ROWS, state)))
+    assert.is_nil(state.mode)
+    state.onlyBest = false
+    assert.are.same({ 1, 2, 3, 4 }, ids(PanelView.view(ROWS, state)))
   end)
 
   it("sin resultados no hay secciones", function()

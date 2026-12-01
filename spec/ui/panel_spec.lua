@@ -1,7 +1,7 @@
 local loader = require("spec.support.loader")
 
 local FILES = {
-  "Locales/enUS.lua", "Domain/Catalog.lua", "Domain/Modes.lua", "Adapters/Items.lua", "UI/Format.lua",
+  "Locales/enUS.lua", "Domain/Catalog.lua", "Adapters/Items.lua", "UI/Format.lua",
   "UI/Theme.lua", "UI/PanelView.lua", "UI/Panel.lua",
 }
 local LINK = "|cffffffff|Hitem:118::::::::1:::::::|h[Minor Healing Potion]|h|r"
@@ -179,21 +179,16 @@ describe("Panel", function()
     assert.are.equal(1, reads)
   end)
 
-  it("CA10.4: los botones de modo filtran las filas y guardan el modo", function()
+  it("CA10.4: Recomendaciones no tiene selector de modo y muestra todas las categorías", function()
     local ns, api = loadPanel()
-    local saved
-    ns.Panel.configure({
-      character = function() return { name = "Thrall", level = 12 } end,
-      mode = function() return "all" end,
-      setMode = function(mode) saved = mode end,
-    })
+    ns.Panel.configure({ character = function() return { name = "Thrall", level = 12 } end })
     local rows = manyRows(1, 1, "bandage", true)
     rows[2] = manyRows(10, 1, "flask", true)[1]
     ns.Panel.toggle(function() return rows end)
-    local button = assert(byRole(api, "mode:instances"))
-    button.scripts.OnClick(button)
-    assert.are.equal("instances", saved)
-    assert.is_nil(rowFor(api, 1))
+    for _, mode in ipairs({ "all", "leveling", "pvp", "instances" }) do
+      assert.is_nil(byRole(api, "mode:" .. mode))
+    end
+    assert.truthy(rowFor(api, 1))
     assert.truthy(rowFor(api, 10))
   end)
 
@@ -202,8 +197,6 @@ describe("Panel", function()
     local level = 12
     ns.Panel.configure({
       character = function() return { name = "Thrall", level = level } end,
-      mode = function() return "all" end,
-      setMode = function() end,
     })
     ns.Panel.toggle(function() return ROWS end)
     local panel
@@ -344,6 +337,40 @@ describe("Panel", function()
     assert.are.equal("Potions", potions.label:GetText())
     assert.are.equal(1, potions.count:GetText())
     assert.are.equal(2, food.count:GetText())
+  end)
+
+  it("CA15.6: al pulsar el encabezado se pliega o despliega su categoría y se guarda", function()
+    local ns, api = loadPanel()
+    local collapsed = {}
+    ns.Panel.configure({
+      character = function() return { name = "Thrall", level = 12 } end,
+      collapsed = function() return collapsed end,
+    })
+    local rows = manyRows(1, 2, "food", true)
+    rows[3] = manyRows(10, 1, "potion", true)[1]
+    ns.Panel.toggle(function() return rows end)
+    local potions = assert(byRole(api, "header:potion"))
+    assert.are.equal("- Potions", potions.label:GetText())
+    potions.scripts.OnClick(potions)
+    assert.are.same({ potion = true }, collapsed)
+    assert.is_nil(rowFor(api, 10))
+    assert.truthy(rowFor(api, 1))
+    assert.are.equal("+ Potions", potions.label:GetText())
+    assert.are.equal(1, potions.count:GetText())
+    potions.scripts.OnClick(potions)
+    assert.are.same({}, collapsed)
+    assert.truthy(rowFor(api, 10))
+  end)
+
+  it("CA15.6: una categoría plegada sigue plegada al volver a abrir el panel", function()
+    local ns, api = loadPanel()
+    ns.Panel.configure({
+      character = function() return { name = "Thrall", level = 12 } end,
+      collapsed = function() return { food = true } end,
+    })
+    ns.Panel.toggle(function() return manyRows(1, 2, "food", true) end)
+    assert.truthy(byRole(api, "header:food"))
+    assert.is_nil(rowFor(api, 1))
   end)
 
   it("CA15.5: el pie muestra el total de recomendaciones visibles", function()

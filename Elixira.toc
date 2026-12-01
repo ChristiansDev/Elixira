@@ -27,7 +27,6 @@ Domain\Profile.lua
 Domain\Catalog.lua
 Domain\Recommender.lua
 Domain\Crafting.lua
-Domain\Modes.lua
 Domain\Expiry.lua
 Domain\Sets.lua
 

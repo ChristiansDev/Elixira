@@ -10,8 +10,7 @@ A World of Warcraft addon for **WoW Forever** that recommends the right consumab
 - **Tooltips.** Item tooltips get one extra line: recommended, outclassed (and by what), not useful for your spec, or not usable. Nothing in the original tooltip is replaced.
 - **Professions.** If one of your professions makes the recommended item, Elixira says so. When you know the recipe it also lists the materials missing from your bags. When you don't know it yet, it tells you the recipe is available for your skill.
 - **Level-up notice.** When you level up, a chat message lists any new recommendations. Nothing is printed if there are none.
-- **Panel and minimap icon.** A dark, flat panel with a section sidebar (Recommendations, Sets and Settings). Recommendations are grouped by category in a scrolling list, with filter chips, level, how many you carry and crafting status. The header shows your character's name and level.
-- **Game modes.** Pick All, Leveling, PvP or Dungeons & Raids in the panel to see only the consumables that matter there. `/elx list` follows the same mode.
+- **Panel and minimap icon.** A dark, flat panel with a section sidebar (Recommendations, Sets and Settings). Recommendations are grouped by category in a scrolling list; click a category header to fold or unfold it (remembered per character). Each row shows level, how many you carry and crafting status, and filter chips narrow the list. The header shows your character's name and level.
 - **Use with one click.** Click an item in the panel to use it from your bags. The `+` button at the end of the row shows its reagents and recipe. The panel closes when you enter combat, because the game blocks these buttons in combat.
 - **Drinkable sets.** Group elixirs, flasks and buff potions into named sets (Leveling, Raid, Dungeon, Battleground...) to drink before you start. Health and mana potions are left out. Each set becomes a character macro (`ELX <name>`) that you drop on your action bar and bind to a key. The macro is a queue: each key press drinks the next item, and one on cooldown waits until you press again. Potions always go last so a shared potion cooldown never blocks your elixirs. The queue restarts when you leave combat. Macros can't be changed in combat, so edit sets out of combat.
 - **Expiry warning.** A chat and on-screen warning when an elixir, flask, scroll, food buff or weapon enhancement is about to run out (20 seconds by default, adjustable with a slider in Settings or with `/elx warn <seconds>`).
@@ -47,7 +46,7 @@ busted
 luacheck .
 ```
 
-The code is split into `Domain/` (pure Lua, no game API), `Adapters/` (game API), `UI/` and `Data/`. See [CONTEXT.md](CONTEXT.md) for the domain language and conventions, [docs/plan-mvp.md](docs/plan-mvp.md) for the MVP plan and [docs/modos-y-uso-rapido.md](docs/modos-y-uso-rapido.md) for game modes, one-click use, expiry warnings and scrolls (both in Spanish).
+The code is split into `Domain/` (pure Lua, no game API), `Adapters/` (game API), `UI/` and `Data/`. See [CONTEXT.md](CONTEXT.md) for the domain language and conventions, [docs/plan-mvp.md](docs/plan-mvp.md) for the MVP plan and [docs/modos-y-uso-rapido.md](docs/modos-y-uso-rapido.md) for one-click use, expiry warnings and scrolls (both in Spanish).
 
 To try the addon in game without packaging, put LibStub, CallbackHandler-1.0, LibDataBroker-1.1 and LibDBIcon-1.0 in `Libs/`. They are not committed. Without them the addon still works, just without the minimap icon. The in-game test list is in [docs/checklist-juego.md](docs/checklist-juego.md).
 

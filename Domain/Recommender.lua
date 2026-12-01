@@ -3,7 +3,8 @@ local _, ns = ...
 ---@class ElixiraRecommendation
 ---@field slot string
 ---@field item ElixiraConsumable
----@field score number
+---@field score number Puntuación para la especialización activa.
+---@field classScore number Puntuación para cualquier especialización de la clase.
 ---@field best boolean|nil true si es el mejor de su slot; solo lo rellena Recommender.ranked.
 
 ---@class ElixiraVerdict
@@ -47,7 +48,22 @@ function Recommender.score(consumable, weights, profile)
   return score
 end
 
----Indica si a es mejor candidato que b: más puntuación, luego menor nivel requerido, luego menor id.
+---Une los pesos de todos los perfiles de la clase tomando el mayor peso de cada estadística (RF18).
+---@param statWeights table<string, table<string, table<string, number>>>
+---@param class string
+---@return table<string, number>
+function Recommender.classWeightsFor(statWeights, class)
+  local merged = {}
+  for _, weights in pairs(statWeights[class] or {}) do
+    for stat, weight in pairs(weights) do
+      merged[stat] = math.max(merged[stat] or 0, weight)
+    end
+  end
+  return merged
+end
+
+---Indica si a es mejor candidato que b: más puntuación de la especialización, luego de la clase,
+---luego menor nivel requerido, luego menor id.
 ---@param a ElixiraRecommendation
 ---@param b ElixiraRecommendation|nil
 ---@return boolean
@@ -58,47 +74,61 @@ local function isBetter(a, b)
   if a.score ~= b.score then
     return a.score > b.score
   end
+  if a.classScore ~= b.classScore then
+    return a.classScore > b.classScore
+  end
   if a.item.minLevel ~= b.item.minLevel then
     return a.item.minLevel < b.item.minLevel
   end
   return a.item.id < b.item.id
 end
 
----Recomienda el mejor consumible de cada slot para el perfil (RF2, RF3).
+---Puntúa los consumibles usables y a su alcance que sirven a alguna especialización de la clase (RF18).
 ---@param profile ElixiraProfile
 ---@param catalog ElixiraConsumable[]
 ---@param statWeights table
----@return table<string, ElixiraRecommendation> recommendations Por slot; los slots sin nada útil no aparecen.
-function Recommender.recommend(profile, catalog, statWeights)
-  local weights = Recommender.weightsFor(statWeights, profile)
-  local best = {}
+---@return ElixiraRecommendation[] candidates Sin orden.
+local function candidates(profile, catalog, statWeights)
+  local specWeights = Recommender.weightsFor(statWeights, profile)
+  local classWeights = Recommender.classWeightsFor(statWeights, profile.class)
+  local list = {}
   for _, consumable in ipairs(ns.Catalog.recommendable(catalog, profile)) do
-    local candidate = {
-      slot = ns.Catalog.slotOf(consumable),
-      item = consumable,
-      score = Recommender.score(consumable, weights, profile),
-    }
-    if candidate.score > 0 and isBetter(candidate, best[candidate.slot]) then
+    local classScore = Recommender.score(consumable, classWeights, profile)
+    if classScore > 0 then
+      list[#list + 1] = {
+        slot = ns.Catalog.slotOf(consumable),
+        item = consumable,
+        score = Recommender.score(consumable, specWeights, profile),
+        classScore = classScore,
+      }
+    end
+  end
+  return list
+end
+
+---Recomienda el mejor consumible de cada slot para el perfil (RF2, RF3, RF18).
+---@param profile ElixiraProfile
+---@param catalog ElixiraConsumable[]
+---@param statWeights table
+---@return table<string, ElixiraRecommendation> recommendations Por slot; sin los slots que no sirven a la clase.
+function Recommender.recommend(profile, catalog, statWeights)
+  local best = {}
+  for _, candidate in ipairs(candidates(profile, catalog, statWeights)) do
+    if isBetter(candidate, best[candidate.slot]) then
       best[candidate.slot] = candidate
     end
   end
   return best
 end
 
----Lista los consumibles útiles, usables y a su alcance, por slot y de mejor a peor, marcando el mejor de cada slot.
+---Lista los consumibles útiles para la clase, usables y a su alcance, por slot y de mejor a peor,
+---marcando el mejor de cada slot.
 ---@param profile ElixiraProfile
 ---@param catalog ElixiraConsumable[]
 ---@param statWeights table
 ---@return ElixiraRecommendation[] ranked Ordenados por slot y, dentro del slot, del mejor al peor.
 function Recommender.ranked(profile, catalog, statWeights)
-  local weights = Recommender.weightsFor(statWeights, profile)
-  local ranked = {}
-  for _, consumable in ipairs(ns.Catalog.recommendable(catalog, profile)) do
-    local score = Recommender.score(consumable, weights, profile)
-    if score > 0 then
-      ranked[#ranked + 1] = { slot = ns.Catalog.slotOf(consumable), item = consumable, score = score }
-    end
-  end
+  local ranked = candidates(profile, catalog, statWeights)
   table.sort(ranked, function(a, b)
     if a.slot ~= b.slot then
       return a.slot < b.slot
@@ -125,12 +155,16 @@ function Recommender.verdict(itemId, profile, catalog, statWeights)
   if not ns.Catalog.isUsable(consumable, profile) then
     return { kind = "unusable" }
   end
-  local score = Recommender.score(consumable, Recommender.weightsFor(statWeights, profile), profile)
-  if score <= 0 then
+  local candidate = {
+    item = consumable,
+    score = Recommender.score(consumable, Recommender.weightsFor(statWeights, profile), profile),
+    classScore = Recommender.score(consumable, Recommender.classWeightsFor(statWeights, profile.class), profile),
+  }
+  if candidate.classScore <= 0 then
     return { kind = "notUseful" }
   end
   local best = Recommender.recommend(profile, catalog, statWeights)[ns.Catalog.slotOf(consumable)]
-  if not best or best.item.id == itemId or score > best.score then
+  if not best or best.item.id == itemId or isBetter(candidate, best) then
     return { kind = "recommended" }
   end
   return { kind = "outclassed", by = best.item }

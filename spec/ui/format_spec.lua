@@ -37,7 +37,7 @@ describe("Format", function()
       Format.verdictLines({ kind = "recommended" }, nil, names))
     assert.are.same({ { text = "Elixira: outclassed by Swiftness Potion", color = "muted" } },
       Format.verdictLines({ kind = "outclassed", by = { id = 2459 } }, nil, names))
-    assert.are.same({ { text = "Elixira: not useful for your spec", color = "muted" } },
+    assert.are.same({ { text = "Elixira: not useful for your class", color = "muted" } },
       Format.verdictLines({ kind = "notUseful" }, nil, names))
     assert.are.same({ { text = "Elixira: you can't use this", color = "bad" } },
       Format.verdictLines({ kind = "unusable" }, nil, names))

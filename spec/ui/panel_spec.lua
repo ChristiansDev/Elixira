@@ -48,6 +48,14 @@ local function loadPanel()
       calls.builds = (calls.builds or 0) + 1
     end,
   }
+  ns.SetsSection = {
+    build = function(parent)
+      calls.sets = parent
+    end,
+    render = function()
+      calls.setsRenders = (calls.setsRenders or 0) + 1
+    end,
+  }
   return ns, api, calls
 end
 
@@ -225,6 +233,22 @@ describe("Panel", function()
     back.scripts.OnClick(back)
     settings.scripts.OnClick(settings)
     assert.are.equal(1, calls.builds)
+  end)
+
+  it("CA17.11: la sección Sets va entre Recomendaciones y Ajustes y se repinta al mostrarla", function()
+    local ns, api, calls = loadPanel()
+    local keys = {}
+    for index, section in ipairs(ns.Panel.SECTIONS) do
+      keys[index] = section.key
+    end
+    assert.are.same({ "recommendations", "sets", "settings" }, keys)
+    ns.Panel.toggle(function() return ROWS end)
+    local sets = assert(byRole(api, "section:sets"))
+    sets.scripts.OnClick(sets)
+    assert.is_true(calls.sets:IsShown())
+    local renders = calls.setsRenders
+    ns.Panel.refresh(function() return ROWS end)
+    assert.are.equal(renders + 1, calls.setsRenders)
   end)
 
   it("el detalle desplegado se mantiene al repintar el panel", function()

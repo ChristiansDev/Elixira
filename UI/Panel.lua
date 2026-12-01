@@ -43,6 +43,7 @@ local state = ns.PanelView.defaultState()
 local current = "recommendations"
 
 local render
+local renderCurrent
 local Theme = ns.Theme
 local COLORS = Theme.COLORS
 
@@ -299,8 +300,20 @@ local function buildSettings(content)
   ns.Options.build(content)
 end
 
+---Construye la sección de sets de bebibles (RF17).
+---@param content table
+local function buildSets(content)
+  ns.SetsSection.build(content)
+end
+
+---Repinta la sección de sets con las bolsas actuales.
+local function renderSets()
+  ns.SetsSection.render()
+end
+
 Panel.SECTIONS = {
   { key = "recommendations", build = buildRecommendations },
+  { key = "sets", build = buildSets, render = renderSets },
   { key = "settings", build = buildSettings },
 }
 
@@ -442,6 +455,15 @@ function render()
   paintControls(content, view.total)
 end
 
+---Repinta la sección visible si tiene su propio repintado, como Sets.
+function renderCurrent()
+  for _, section in ipairs(Panel.SECTIONS) do
+    if section.key == current and section.render then
+      section.render()
+    end
+  end
+end
+
 ---Muestra una sección y oculta las demás; construye su contenido la primera vez (CA14.2, CA14.3).
 ---@param key string
 local function showSection(key)
@@ -463,6 +485,7 @@ local function showSection(key)
     Theme.select(frame.nav[section.key], section.key == key)
   end
   render()
+  renderCurrent()
 end
 
 ---Crea la cabecera: icono, nombre del addon, etiqueta del personaje, refrescar y cerrar (CA14.1).
@@ -587,6 +610,7 @@ function Panel.refresh(rows)
   if frame and frame:IsShown() and not InCombatLockdown() then
     allRows = rows()
     render()
+    renderCurrent()
   end
 end
 

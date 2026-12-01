@@ -4,7 +4,7 @@ describe("Settings.sanitize", function()
   local Settings
 
   before_each(function()
-    Settings = loader.loadFiles({ "Domain/Modes.lua", "UI/Settings.lua" }).Settings
+    Settings = loader.loadFiles({ "Domain/Modes.lua", "Domain/Sets.lua", "UI/Settings.lua" }).Settings
   end)
 
   it("sin datos guardados devuelve los valores por defecto en una tabla nueva", function()
@@ -65,5 +65,35 @@ describe("Settings.sanitize", function()
     assert.are.same({ enabled = true, seconds = 20 }, Settings.sanitize({ expiry = "roto" }).expiry)
     assert.are.equal(5, Settings.expirySeconds(5))
     assert.is_nil(Settings.expirySeconds(90))
+  end)
+  it("CA17.7: los sets empiezan vacíos y se guardan los válidos", function()
+    assert.are.same({}, Settings.defaults().sets)
+    local db = Settings.sanitize({ sets = { { name = " Raid ", items = { 13510, 13452 } } } })
+    assert.are.same({ { name = "Raid", items = { 13510, 13452 } } }, db.sets)
+  end)
+
+  it("CA17.7: descarta sets con nombre no válido o repetido y ids incorrectos", function()
+    local db = Settings.sanitize({
+      sets = {
+        { name = "", items = { 1 } },
+        { name = "JcJ", items = { 1, 1, -2, 2.5, "x", 3 } },
+        { name = "JcJ", items = { 4 } },
+        { name = "Banda", items = "roto" },
+        "roto",
+      },
+    })
+    assert.are.same({ { name = "JcJ", items = { 1, 3 } }, { name = "Banda", items = {} } }, db.sets)
+  end)
+
+  it("CA17.7: como máximo diez sets de diez objetos", function()
+    local sets, items = {}, {}
+    for index = 1, 12 do
+      sets[index] = { name = "S" .. index, items = {} }
+      items[index] = index
+    end
+    sets[1].items = items
+    local db = Settings.sanitize({ sets = sets })
+    assert.are.equal(10, #db.sets)
+    assert.are.equal(10, #db.sets[1].items)
   end)
 end)

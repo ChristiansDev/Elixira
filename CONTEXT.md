@@ -13,6 +13,7 @@ Lenguaje del dominio y convenciones. El plan del MVP está en [docs/plan-mvp.md]
 | Verdict | Lo que dice el tooltip de un objeto: `recommended`, `outclassed`, `notUseful` o `unusable`. |
 | Mode | Contexto de juego elegido en el panel (`all`, `leveling`, `pvp`, `instances`) que filtra qué slots se muestran. |
 | Buff | Hechizo del aura que da las estadísticas de un consumible; con él se avisa antes de que expire. |
+| Set | Lista con nombre de bebibles (poción, elixir, frasco) que se usan en cola, uno por pulsación, desde una macro de personaje `ELX <nombre>`. |
 | CraftStatus | `canCraft` (conoce la receta, con los materiales que faltan en las bolsas) o `availableForSkill` (su habilidad la alcanza pero no la conoce). |
 
 ## Convenciones

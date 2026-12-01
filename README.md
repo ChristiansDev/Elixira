@@ -10,10 +10,10 @@ A World of Warcraft addon for **WoW Forever** that recommends the right consumab
 - **Tooltips.** Item tooltips get one extra line: recommended, outclassed (and by what), not useful for your spec, or not usable. Nothing in the original tooltip is replaced.
 - **Professions.** If one of your professions makes the recommended item, Elixira says so. When you know the recipe it also lists the materials missing from your bags. When you don't know it yet, it tells you the recipe is available for your skill.
 - **Level-up notice.** When you level up, a chat message lists any new recommendations. Nothing is printed if there are none.
-- **Panel and minimap icon.** The panel shows the full list with level, how many you carry and crafting status. Its title shows your character's name and level.
+- **Panel and minimap icon.** A dark, flat panel with a section sidebar (Recommendations and Settings). Recommendations are grouped by category in a scrolling list, with filter chips, level, how many you carry and crafting status. The header shows your character's name and level.
 - **Game modes.** Pick All, Leveling, PvP or Dungeons & Raids in the panel to see only the consumables that matter there. `/elx list` follows the same mode.
-- **Use with one click.** Click an item in the panel to use it from your bags. The `+` button next to the icon shows its reagents and recipe. The panel closes when you enter combat, because the game blocks these buttons in combat.
-- **Expiry warning.** A chat and on-screen warning when an elixir, flask, scroll, food buff or weapon enhancement is about to run out (20 seconds by default, adjustable with a slider in the options or with `/elx warn <seconds>`).
+- **Use with one click.** Click an item in the panel to use it from your bags. The `+` button at the end of the row shows its reagents and recipe. The panel closes when you enter combat, because the game blocks these buttons in combat.
+- **Expiry warning.** A chat and on-screen warning when an elixir, flask, scroll, food buff or weapon enhancement is about to run out (20 seconds by default, adjustable with a slider in Settings or with `/elx warn <seconds>`).
 - **Spec-aware.** Your spec is detected from your talents, including dual spec. You can also set it by hand.
 - **Localized.** English and Spanish (Spain and Latin America) for now. Other languages fall back to English.
 

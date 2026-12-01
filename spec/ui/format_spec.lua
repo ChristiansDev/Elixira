@@ -87,9 +87,9 @@ describe("Format", function()
     assert.are.same({ "Elixira: nothing to recommend yet." }, Format.summaryLines({}, names))
   end)
 
-  it("CA11.1: el título del panel lleva el nombre y el nivel del personaje", function()
-    assert.are.equal("Elixira · Thrall (level 12)", Format.panelTitle({ name = "Thrall", level = 12 }))
-    assert.are.equal("Elixira", Format.panelTitle({ level = 12 }))
+  it("CA14.1: la cabecera lleva el nombre y el nivel del personaje", function()
+    assert.are.equal("Thrall · Level 12", Format.characterLabel({ name = "Thrall", level = 12 }))
+    assert.are.equal("", Format.characterLabel({ level = 12 }))
   end)
 
   it("las filas del panel siguen el orden recibido con categoría, mejor, bolsas y fabricación", function()

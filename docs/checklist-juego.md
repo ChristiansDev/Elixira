@@ -55,3 +55,11 @@ Con la ventana de Encantamiento abierta: `/dump GetCraftDisplaySkillLine(), GetN
 - Aplicar una piedra de afilar y esperar: a los 15 s del final sale el aviso en el chat y en pantalla, una sola vez. `/elx warn 30` adelanta el aviso; `/elx warn off` lo quita.
 - Tras regenerar los datos: los elixires, frascos, pergaminos y Bien alimentado también avisan, y la pestaña Pergaminos muestra pergaminos.
 
+## Qué probar de la interfaz moderna
+
+- El panel se ve plano y oscuro, con cabecera (icono, Elixira, `<nombre> · Nivel <n>`, Refrescar y X) y barra lateral con Recomendaciones y Ajustes. Se arrastra desde la cabecera y se cierra con Esc.
+- Recomendaciones: el selector de modos y las chips (categorías y filtros) se marcan al pulsarlas; las chips caben en dos líneas en inglés y en español.
+- La lista se desplaza con la rueda y la barra; cada categoría tiene su encabezado con el número de objetos. El icono se ve en gris si no tienes unidades y con la cantidad si las tienes.
+- Clic usa el objeto, Mayús+clic lo enlaza y `+` despliega el detalle debajo de la fila, sin solaparse con la siguiente.
+- Ajustes muestra las casillas y el deslizador con sus valores actuales; un cambio ahí se ve igual en Esc › Opciones › AddOns › Elixira.
+- Al entrar en combate el panel se cierra sin errores de "acción bloqueada".

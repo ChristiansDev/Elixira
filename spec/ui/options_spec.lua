@@ -10,7 +10,21 @@ local function install()
   local ns = loader.load(FILES, loader.sandbox(api))
   local db = ns.Settings.defaults()
   ns.Options.install({ db = function() return db end, onMinimapChanged = function() end })
-  return api, db
+  return api, db, ns
+end
+
+---Cuenta los controles de ajustes creados dentro de un marco.
+---@param api table
+---@param parent table
+---@return number
+local function controlsIn(api, parent)
+  local count = 0
+  for _, frame in ipairs(api.__frames) do
+    if frame.parent == parent and (frame.kind == "CheckButton" or frame.kind == "Slider") then
+      count = count + 1
+    end
+  end
+  return count
 end
 
 ---Busca el deslizador del umbral de aviso.
@@ -35,5 +49,17 @@ describe("Opciones", function()
     assert.are.equal("Warn 35 s before it expires", slider.label.text)
     slider.scripts.OnValueChanged(slider, 90)
     assert.are.equal(35, db.expiry.seconds)
+  end)
+
+  it("CA16.1: Options.build pone los mismos controles en otro marco, como la sección Ajustes del panel", function()
+    local api, _, ns = install()
+    local menu
+    for _, frame in ipairs(api.__frames) do
+      menu = menu or (rawget(frame, "name") and frame)
+    end
+    local section = api.CreateFrame("Frame")
+    ns.Options.build(section)
+    assert.are.equal(5, controlsIn(api, menu))
+    assert.are.equal(5, controlsIn(api, section))
   end)
 end)

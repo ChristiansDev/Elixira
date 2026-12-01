@@ -177,14 +177,14 @@ function Format.detailLines(details, names)
   return lines
 end
 
----Escribe el título del panel con el nombre y el nivel del personaje (RF11).
+---Escribe la etiqueta de la cabecera con el nombre y el nivel del personaje (RF11, CA14.1); vacía sin nombre.
 ---@param identity ElixiraIdentity
 ---@return string
-function Format.panelTitle(identity)
+function Format.characterLabel(identity)
   if not identity.name then
-    return ns.L.PANEL_TITLE
+    return ""
   end
-  return ns.L.PANEL_TITLE_CHARACTER:format(identity.name, identity.level)
+  return ns.L.PANEL_CHARACTER:format(identity.name, identity.level)
 end
 
 ---Escribe el aviso de expiración de un efecto, con su icono delante si lo tiene (RF13).

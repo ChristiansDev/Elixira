@@ -7,22 +7,23 @@ local _, ns = ...
 ---@field onlyBest boolean Muestra solo el mejor de cada slot.
 ---@field inBags boolean Muestra solo lo que hay en las bolsas.
 ---@field craftable boolean Muestra solo lo que el jugador sabe fabricar.
----@field page number Página pedida, empezando en 1.
 
----@class ElixiraPanelPage
----@field rows ElixiraPanelRow[] Filas de la página.
----@field page number Página mostrada, ya corregida.
----@field pages number Total de páginas; al menos 1.
+---@class ElixiraPanelSection
+---@field category string
+---@field rows ElixiraPanelRow[]
+
+---@class ElixiraPanelList
+---@field sections ElixiraPanelSection[] Grupos por categoría, en el orden de las chips (RF15).
+---@field total number Filas visibles en todas las secciones.
 
 local PanelView = {}
 
-PanelView.PAGE_SIZE = 20
 PanelView.CATEGORIES = { "all", "potion", "elixir", "flask", "scroll", "food", "bandage", "weaponBuff" }
 
 ---Devuelve el estado con el que se abre el panel: todos los modos y categorías, y solo lo mejor.
 ---@return ElixiraPanelState
 function PanelView.defaultState()
-  return { category = "all", mode = "all", query = "", onlyBest = true, inBags = false, craftable = false, page = 1 }
+  return { category = "all", mode = "all", query = "", onlyBest = true, inBags = false, craftable = false }
 end
 
 ---Dice si una fila pasa el modo, la pestaña, el buscador y los filtros del estado.
@@ -49,26 +50,48 @@ local function matches(row, state, query)
   return query == "" or string.find(string.lower(row.name or ""), query, 1, true) ~= nil
 end
 
----Filtra las filas según el estado y devuelve la página pedida, corrigiéndola si se sale del rango.
----@param rows ElixiraPanelRow[]
----@param state ElixiraPanelState
----@return ElixiraPanelPage
-function PanelView.view(rows, state)
-  local query = string.lower(state.query or "")
-  local filtered = {}
-  for _, row in ipairs(rows) do
-    if matches(row, state, query) then
-      filtered[#filtered + 1] = row
+---Devuelve la posición de una categoría en las chips; las desconocidas van al final.
+---@param category string
+---@return number
+local function categoryOrder(category)
+  for index, known in ipairs(PanelView.CATEGORIES) do
+    if known == category then
+      return index
     end
   end
-  local pages = math.max(1, math.ceil(#filtered / PanelView.PAGE_SIZE))
-  local page = math.min(math.max(state.page or 1, 1), pages)
-  local first = (page - 1) * PanelView.PAGE_SIZE
-  local visible = {}
-  for index = first + 1, math.min(first + PanelView.PAGE_SIZE, #filtered) do
-    visible[#visible + 1] = filtered[index]
+  return #PanelView.CATEGORIES + 1
+end
+
+---Filtra las filas según el estado y las agrupa por categoría, manteniendo su orden dentro de cada grupo (RF15).
+---@param rows ElixiraPanelRow[]
+---@param state ElixiraPanelState
+---@return ElixiraPanelList
+function PanelView.view(rows, state)
+  local query = string.lower(state.query or "")
+  local sections, byCategory, total = {}, {}, 0
+  for _, row in ipairs(rows) do
+    if matches(row, state, query) then
+      local category = row.category or "other"
+      local section = byCategory[category]
+      if not section then
+        section = { category = category, rows = {}, order = categoryOrder(category), first = #sections }
+        byCategory[category] = section
+        sections[#sections + 1] = section
+      end
+      section.rows[#section.rows + 1] = row
+      total = total + 1
+    end
   end
-  return { rows = visible, page = page, pages = pages }
+  table.sort(sections, function(a, b)
+    if a.order ~= b.order then
+      return a.order < b.order
+    end
+    return a.first < b.first
+  end)
+  for index, section in ipairs(sections) do
+    sections[index] = { category = section.category, rows = section.rows }
+  end
+  return { sections = sections, total = total }
 end
 
 ns.PanelView = PanelView

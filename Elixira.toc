@@ -41,6 +41,7 @@ UI\Format.lua
 UI\Session.lua
 UI\Tooltip.lua
 UI\Commands.lua
+UI\Theme.lua
 UI\PanelView.lua
 UI\Panel.lua
 UI\Options.lua

@@ -20,12 +20,12 @@ Los frascos quedan fuera de Subir de nivel por precio y nivel; en JcJ solo cuent
 - CA10.1 `Modes.includes(mode, consumable)` acepta un consumible si su categoría o su slot está en la lista del modo; `all` acepta todo.
 - CA10.2 Un modo desconocido se trata como `all`.
 - CA10.3 El modo se guarda por personaje en `ElixiraDB.mode` (por defecto `all`); un valor no válido vuelve a `all`.
-- CA10.4 El panel tiene un botón por modo; al pulsarlo filtra las filas, guarda el modo y vuelve a la primera página.
+- CA10.4 El panel tiene un botón por modo; al pulsarlo filtra las filas y guarda el modo.
 - CA10.5 `/elx list` solo lista las recomendaciones del modo guardado.
 
 ## RF11. Nombre y nivel del personaje
 
-- CA11.1 El título del panel dice `Elixira · <nombre> <apellido> (nivel <n>)`, leído en `Adapters/Character.lua`. El nombre con apellido sale de `UnitPVPName` si `C_PlayerInfo.ShouldDisplaySurname()` es verdadero; si no, de `UnitName`.
+- CA11.1 La cabecera del panel dice `<nombre> <apellido> · Nivel <n>` (ver [interfaz-moderna.md](interfaz-moderna.md)), leído en `Adapters/Character.lua`. El nombre con apellido sale de `UnitPVPName` si `C_PlayerInfo.ShouldDisplaySurname()` es verdadero; si no, de `UnitName`.
 - CA11.2 Se repinta con los eventos que ya refrescan el panel. Al subir de nivel el cliente todavía informa el nivel anterior en `PLAYER_LEVEL_UP`, así que se repinta otra vez un segundo después.
 
 ## RF12. Usar con un clic y desplegar con `+`

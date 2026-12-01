@@ -8,11 +8,14 @@ describe("SetsSection", function()
   local elixir = { id = 13452, category = "elixir" }
   local potion = { id = 13442, category = "potion" }
   local food = { id = 117, category = "food" }
-  local byId = { [flask.id] = flask, [elixir.id] = elixir, [potion.id] = potion, [food.id] = food }
+  local healing = { id = 13446, category = "potion", restore = { health = 1400 } }
+  local byId = {
+    [flask.id] = flask, [elixir.id] = elixir, [potion.id] = potion, [food.id] = food, [healing.id] = healing,
+  }
 
   before_each(function()
     db = { sets = {} }
-    counts = { [flask.id] = 2, [elixir.id] = 5, [potion.id] = 3, [food.id] = 20 }
+    counts = { [flask.id] = 2, [elixir.id] = 5, [potion.id] = 3, [food.id] = 20, [healing.id] = 4 }
     macroCalls, macroStatus = {}, "ok"
     api = require("spec.support.wow_api").new({
       UIParent = {},
@@ -55,7 +58,7 @@ describe("SetsSection", function()
     }, api.__printed)
   end)
 
-  it("CA17.14: los candidatos son los bebibles de las bolsas que no están en el set", function()
+  it("CA17.14: los candidatos son los bebibles de las bolsas que no están en el set, sin pociones de vida", function()
     Section.create("Raid")
     Section.addItem(elixir.id)
     assert.are.same({ flask.id, potion.id }, Section.candidates())

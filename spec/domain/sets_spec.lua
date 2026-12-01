@@ -8,13 +8,20 @@ describe("Sets", function()
   local potion = { id = 13442, category = "potion" }
   local otherPotion = { id = 13444, category = "potion" }
   local food = { id = 117, category = "food" }
+  local healing = { id = 13446, category = "potion", group = "health", restore = { health = 1400 } }
+  local mana = { id = 13444, category = "potion", group = "mana", restore = { mana = 1800 } }
   local scroll = { id = 955, category = "scroll" }
 
   local function newSet(items)
     return { name = "Raid", items = items or {} }
   end
 
-  it("CA17.1: pociones, elixires y frascos son bebibles", function()
+  it("CA17.1: las pociones de vida y de maná no van en un set", function()
+    assert.is_false(Sets.isDrinkable(healing))
+    assert.is_false(Sets.isDrinkable(mana))
+  end)
+
+  it("CA17.1: pociones de buff, elixires y frascos son bebibles", function()
     assert.is_true(Sets.isDrinkable(flask))
     assert.is_true(Sets.isDrinkable(elixir))
     assert.is_true(Sets.isDrinkable(potion))

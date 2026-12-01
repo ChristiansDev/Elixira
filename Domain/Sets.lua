@@ -13,11 +13,12 @@ Sets.MACRO_PREFIX = "ELX "
 
 local DRINKABLE = { potion = true, elixir = true, flask = true }
 
----Indica si un consumible se bebe: poción, elixir o frasco (CA17.1).
+---Indica si un consumible va en un set: elixir, frasco o poción de buff (CA17.1).
+---Las pociones que recuperan vida o maná no, porque los sets se toman antes de empezar.
 ---@param consumable ElixiraConsumable
 ---@return boolean
 function Sets.isDrinkable(consumable)
-  return DRINKABLE[consumable.category] == true
+  return DRINKABLE[consumable.category] == true and consumable.restore == nil
 end
 
 ---Posición donde va un objeto nuevo: las pociones al final y el resto antes de la primera poción.

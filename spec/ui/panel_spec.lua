@@ -334,7 +334,7 @@ describe("Panel", function()
     rows[3] = manyRows(10, 1, "potion", true)[1]
     ns.Panel.toggle(function() return rows end)
     local potions, food = assert(byRole(api, "header:potion")), assert(byRole(api, "header:food"))
-    assert.are.equal("Potions", potions.label:GetText())
+    assert.are.equal("- Potions", potions.label:GetText())
     assert.are.equal(1, potions.count:GetText())
     assert.are.equal(2, food.count:GetText())
   end)

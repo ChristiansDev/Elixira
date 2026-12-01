@@ -51,7 +51,8 @@ describe("Settings.sanitize", function()
 
   it("CA15.6: guarda las categorías plegadas y descarta valores no válidos", function()
     assert.are.same({}, Settings.defaults().collapsed)
-    assert.are.same({ potion = true }, Settings.sanitize({ collapsed = { potion = true, food = false, [3] = true } }).collapsed)
+    local saved = { collapsed = { potion = true, food = false, [3] = true, ["x<y"] = true } }
+    assert.are.same({ potion = true }, Settings.sanitize(saved).collapsed)
     assert.are.same({}, Settings.sanitize({ collapsed = "roto" }).collapsed)
   end)
 

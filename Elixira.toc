@@ -29,12 +29,14 @@ Domain\Recommender.lua
 Domain\Crafting.lua
 Domain\Modes.lua
 Domain\Expiry.lua
+Domain\Sets.lua
 
 Adapters\Professions.lua
 Adapters\Character.lua
 Adapters\Inventory.lua
 Adapters\Items.lua
 Adapters\Auras.lua
+Adapters\Macros.lua
 
 UI\Settings.lua
 UI\Format.lua
@@ -43,6 +45,7 @@ UI\Tooltip.lua
 UI\Commands.lua
 UI\Theme.lua
 UI\PanelView.lua
+UI\SetsSection.lua
 UI\Panel.lua
 UI\Options.lua
 UI\Minimap.lua

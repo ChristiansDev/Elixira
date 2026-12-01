@@ -162,6 +162,13 @@ local function onAddonLoaded()
       ElixiraDB.mode = mode
     end,
   })
+  ns.SetsSection.configure({
+    sets = function()
+      return ElixiraDB.sets
+    end,
+    byId = ns.Catalog.byId(ns.Consumables),
+    counts = ns.Inventory.counts,
+  })
   ns.Minimap.install(ElixiraDB.minimap, togglePanel)
   ns.Options.install({
     db = function()

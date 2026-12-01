@@ -13,6 +13,7 @@ local _, ns = ...
 ---@field recipes table<string, table<number, boolean>> Objetos fabricables conocidos por profesión.
 ---@field mode string Modo de juego elegido en el panel (RF10).
 ---@field expiry ElixiraExpirySettings Aviso de buffs por expirar (RF13).
+---@field sets ElixiraSet[] Sets de bebibles (RF17).
 
 ---@class ElixiraExpirySettings
 ---@field enabled boolean
@@ -37,6 +38,7 @@ function Settings.defaults()
     recipes = {},
     mode = "all",
     expiry = { enabled = true, seconds = EXPIRY_DEFAULT },
+    sets = {},
   }
 end
 
@@ -121,6 +123,41 @@ local function expiry(value)
   }
 end
 
+---Limpia los ids de un set: enteros positivos, sin repetir y como máximo Sets.MAX_ITEMS.
+---@param value any
+---@return number[]
+local function setItems(value)
+  local result, seen = {}, {}
+  for _, itemId in ipairs(type(value) == "table" and value or {}) do
+    if #result >= ns.Sets.MAX_ITEMS then
+      break
+    end
+    if isItemId(itemId) and not seen[itemId] then
+      seen[itemId] = true
+      result[#result + 1] = itemId
+    end
+  end
+  return result
+end
+
+---Limpia los sets de bebibles: nombre válido y único, ids limpios y como máximo Sets.MAX_SETS (CA17.7).
+---@param value any
+---@return ElixiraSet[]
+local function sets(value)
+  local result, names = {}, {}
+  for _, set in ipairs(type(value) == "table" and value or {}) do
+    if #result >= ns.Sets.MAX_SETS then
+      break
+    end
+    local name = type(set) == "table" and ns.Sets.validName(set.name)
+    if name and not names[name] then
+      names[name] = true
+      result[#result + 1] = { name = name, items = setItems(set.items) }
+    end
+  end
+  return result
+end
+
 ---Valida los ajustes guardados (ElixiraDB) y los migra a la versión actual.
 ---Cualquier valor con tipo o rango incorrecto vuelve al de defecto, así un archivo corrupto no rompe el addon.
 ---@param saved any Contenido de ElixiraDB al cargar.
@@ -137,6 +174,7 @@ function Settings.sanitize(saved)
     recipes = recipes(source.recipes),
     mode = ns.Modes.isValid(source.mode) and source.mode or defaults.mode,
     expiry = expiry(source.expiry),
+    sets = sets(source.sets),
   }
 end
 

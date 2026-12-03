@@ -14,6 +14,11 @@ local _, ns = ...
 ---@field collapsed table<string, boolean> Categorías plegadas en Recomendaciones (CA15.6).
 ---@field expiry ElixiraExpirySettings Aviso de buffs por expirar (RF13).
 ---@field sets ElixiraSet[] Sets de bebibles (RF17).
+---@field updates ElixiraUpdateSettings Aviso de nuevas versiones (RF19).
+
+---@class ElixiraUpdateSettings
+---@field enabled boolean Avisa en el chat de una versión más nueva.
+---@field latest string|nil Versión más nueva conocida, X.Y.Z.
 
 ---@class ElixiraExpirySettings
 ---@field enabled boolean
@@ -39,6 +44,7 @@ function Settings.defaults()
     collapsed = {},
     expiry = { enabled = true, seconds = EXPIRY_DEFAULT },
     sets = {},
+    updates = { enabled = true },
   }
 end
 
@@ -123,6 +129,15 @@ local function expiry(value)
   }
 end
 
+---Limpia los ajustes del aviso de nuevas versiones; latest solo se conserva si es una versión válida (CA19.15).
+---@param value any
+---@return ElixiraUpdateSettings
+local function updates(value)
+  local source = type(value) == "table" and value or {}
+  local latest = ns.Version.parse(source.latest) and source.latest or nil
+  return { enabled = boolean(source.enabled, true), latest = latest }
+end
+
 ---Limpia las categorías plegadas: claves cortas y alfabéticas con valor true.
 ---@param value any
 ---@return table<string, boolean>
@@ -191,6 +206,7 @@ function Settings.sanitize(saved)
     collapsed = collapsed(source.collapsed),
     expiry = expiry(source.expiry),
     sets = sets(source.sets),
+    updates = updates(source.updates),
   }
 end
 

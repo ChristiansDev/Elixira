@@ -59,7 +59,21 @@ describe("Opciones", function()
     end
     local section = api.CreateFrame("Frame")
     ns.Options.build(section)
-    assert.are.equal(5, controlsIn(api, menu))
-    assert.are.equal(5, controlsIn(api, section))
+    assert.are.equal(6, controlsIn(api, menu))
+    assert.are.equal(6, controlsIn(api, section))
+  end)
+
+  it("CA19.16: una casilla activa o desactiva el aviso de nuevas versiones", function()
+    local api, db = install()
+    local boxes = {}
+    for _, frame in ipairs(api.__frames) do
+      if frame.kind == "CheckButton" then
+        boxes[#boxes + 1] = frame
+      end
+    end
+    local box = boxes[4]
+    box.GetChecked = function() return false end
+    box.scripts.OnClick(box)
+    assert.is_false(db.updates.enabled)
   end)
 end)

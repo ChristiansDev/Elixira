@@ -7,20 +7,7 @@ local MS_PER_SECOND = 1000
 local BUFF_FILTER = "HELPFUL"
 local MAIN_HAND_SLOT, OFF_HAND_SLOT = 16, 17
 
----Indica si el cliente deja leer todos los valores; los secretos se ignoran (CA13.6).
----@param ... any
----@return boolean
-local function readable(...)
-  if not issecretvalue then
-    return true
-  end
-  for index = 1, select("#", ...) do
-    if issecretvalue((select(index, ...))) then
-      return false
-    end
-  end
-  return true
-end
+local readable = ns.Secrets.readable
 
 ---Indica si el cliente oculta un aura del jugador; pedirla en ese caso lanza un error (CA13.6).
 ---@param index number|nil Posición del buff, o nil para preguntar por todas las auras.

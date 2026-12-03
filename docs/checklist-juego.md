@@ -63,3 +63,10 @@ Con la ventana de Encantamiento abierta: `/dump GetCraftDisplaySkillLine(), GetN
 - Clic usa el objeto, Mayús+clic lo enlaza y `+` despliega el detalle debajo de la fila, sin solaparse con la siguiente.
 - Ajustes muestra las casillas y el deslizador con sus valores actuales; un cambio ahí se ve igual en Esc › Opciones › AddOns › Elixira.
 - Al entrar en combate el panel se cierra sin errores de "acción bloqueada".
+
+## Qué probar del aviso de nueva versión
+
+- Con una versión publicada (no una de prueba), `/elx version` muestra `Elixira X.Y.Z.`. Con una versión de prueba dice que el aviso está apagado.
+- Dos personajes en el mismo grupo o hermandad, uno con una versión más antigua: a los 10 s de entrar, el de la versión antigua ve una sola línea en el chat con la versión nueva y la dirección de CurseForge. Al hacer `/reload` vuelve a verla una vez.
+- Con la casilla "Avisar en el chat de nuevas versiones" desmarcada en Ajustes no sale el aviso.
+- Ningún error de Lua (con BugSack activo) al entrar en un campo de batalla, una banda o un grupo.

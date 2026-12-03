@@ -102,6 +102,8 @@ local function groups()
         set = function(value) db().expiry.enabled = value end },
       { kind = "slider", label = L.OPTION_EXPIRY_SECONDS, range = { 5, 60 }, accept = ns.Settings.expirySeconds,
         get = function() return db().expiry.seconds end, set = function(value) db().expiry.seconds = value end },
+      { kind = "check", label = L.OPTION_UPDATES, get = function() return db().updates.enabled end,
+        set = function(value) db().updates.enabled = value end },
     } },
     { title = L.OPTION_GROUP_INTERFACE, controls = {
       { kind = "check", label = L.OPTION_MINIMAP, get = function() return not db().minimap.hide end,

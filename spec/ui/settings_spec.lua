@@ -4,7 +4,7 @@ describe("Settings.sanitize", function()
   local Settings
 
   before_each(function()
-    Settings = loader.loadFiles({ "Domain/Sets.lua", "UI/Settings.lua" }).Settings
+    Settings = loader.loadFiles({ "Domain/Sets.lua", "Domain/Version.lua", "UI/Settings.lua" }).Settings
   end)
 
   it("sin datos guardados devuelve los valores por defecto en una tabla nueva", function()
@@ -13,6 +13,15 @@ describe("Settings.sanitize", function()
     assert.are.same(Settings.defaults(), second)
     first.tooltip = false
     assert.is_true(Settings.sanitize(nil).tooltip)
+  end)
+
+  it("CA19.15: limpia el aviso de nuevas versiones", function()
+    assert.are.same({ enabled = true }, Settings.sanitize(nil).updates)
+    assert.are.same({ enabled = false, latest = "0.3.0" },
+      Settings.sanitize({ updates = { enabled = false, latest = "0.3.0" } }).updates)
+    assert.are.same({ enabled = true },
+      Settings.sanitize({ updates = { enabled = "no", latest = "|cff0000ff9.9.9" } }).updates)
+    assert.are.same({ enabled = true }, Settings.sanitize({ updates = "roto" }).updates)
   end)
 
   it("conserva los ajustes válidos y fija la versión actual", function()

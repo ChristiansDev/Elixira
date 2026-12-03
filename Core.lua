@@ -1,7 +1,6 @@
 local addonName, ns = ...
 
 local INVALIDATING_EVENTS = {
-  "PLAYER_ENTERING_WORLD",
   "CHARACTER_POINTS_CHANGED",
   "SKILL_LINES_CHANGED",
   "BAG_UPDATE_DELAYED",
@@ -136,6 +135,13 @@ local function checkExpiry()
   end
 end
 
+---Lee la versión instalada del .toc, por ejemplo "v0.2.3".
+---@return string|nil
+local function installedVersion()
+  local read = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+  return read and read(addonName, "Version")
+end
+
 ---Abre o cierra el panel de recomendaciones; su botón de refrescar vuelve a leer el personaje.
 local function togglePanel()
   ns.Panel.toggle(session.panelRows, invalidate)
@@ -172,6 +178,7 @@ local function onAddonLoaded()
   })
   buffSpells = ns.Catalog.buffSpells(ns.Consumables)
   C_Timer.NewTicker(EXPIRY_TICK_SECONDS, checkExpiry)
+  ns.Updates.start(installedVersion(), ElixiraDB.updates)
 end
 
 ---Guarda las recetas de la ventana de profesión abierta y vacía la caché.
@@ -191,6 +198,18 @@ local handlers = {
       printLines(session.upgradeLines(newLevel))
     end
     invalidateNowAndSoon()
+  end,
+  PLAYER_ENTERING_WORLD = function()
+    if session then
+      invalidate()
+    end
+    ns.Updates.onEnteringWorld()
+  end,
+  GROUP_ROSTER_UPDATE = function()
+    ns.Updates.onRosterChanged()
+  end,
+  CHAT_MSG_ADDON = function(...)
+    ns.Updates.onMessage(...)
   end,
   PLAYER_REGEN_DISABLED = function()
     ns.Panel.hide()
@@ -259,6 +278,9 @@ local commands = {
     setSpec(command.spec)
   end,
   warn = setWarning,
+  version = function()
+    printLines(ns.Updates.versionLines(installedVersion()))
+  end,
   help = function()
     print(ns.L.HELP)
   end,

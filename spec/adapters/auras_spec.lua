@@ -1,6 +1,6 @@
 local loader = require("spec.support.loader")
 
-local FILES = { "Locales/enUS.lua", "Adapters/Auras.lua" }
+local FILES = { "Locales/enUS.lua", "Adapters/Secrets.lua", "Adapters/Auras.lua" }
 
 ---Carga el adaptador con buffs y encantamientos de arma simulados en el segundo 1000.
 ---@param buffs table[] Datos de aura que devuelve GetBuffDataByIndex.

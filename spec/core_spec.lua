@@ -294,4 +294,24 @@ describe("Core", function()
     api.__tickers[1].run()
     assert.are.same({}, api.__printed)
   end)
+
+  it("CA19.12 y CA19.17: avisa en el chat de una versión más nueva recibida por hermandad", function()
+    local _, env, api = loadWithCharacter({
+      C_AddOns = { GetAddOnMetadata = function(_, field) return field == "Version" and "v0.2.3" or nil end },
+      C_ChatInfo = { RegisterAddonMessagePrefix = function() return 0 end, SendAddonMessage = function() return 0 end },
+      IsInGuild = function() return true end,
+      IsInGroup = function() return false end,
+      IsInRaid = function() return false end,
+      GetTime = function() return 0 end,
+    })
+    api.__fire("ADDON_LOADED", "Elixira")
+    assert.is_true(api.__events.CHAT_MSG_ADDON)
+    assert.is_true(api.__events.GROUP_ROSTER_UPDATE)
+    api.__fire("CHAT_MSG_ADDON", "Elixira", "VER:0.3.0", "GUILD", "Otro-Reino")
+    assert.truthy(api.__printed[#api.__printed]:find("0.3.0", 1, true))
+    assert.are.equal("0.3.0", env.ElixiraDB.updates.latest)
+    local printed = #api.__printed
+    env.SlashCmdList.ELIXIRA("version")
+    assert.are.equal("Elixira 0.2.3.", api.__printed[printed + 1])
+  end)
 end)

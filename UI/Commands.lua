@@ -1,14 +1,14 @@
 local _, ns = ...
 
 ---@class ElixiraCommand
----@field action "toggle"|"list"|"config"|"spec"|"warn"|"help"
+---@field action "toggle"|"list"|"config"|"spec"|"warn"|"version"|"help"
 ---@field spec string|nil Especialización elegida; nil con "spec auto" para volver a la detección.
 ---@field seconds number|nil Umbral del aviso de expiración pedido con "warn <segundos>".
 ---@field off boolean|nil true con "warn off" para desactivar el aviso.
 
 local Commands = {}
 
-local SIMPLE = { list = true, config = true, help = true }
+local SIMPLE = { list = true, config = true, version = true, help = true }
 local MAX_SPEC_LENGTH = 32
 
 ---Interpreta el texto escrito tras /elixira o /elx.

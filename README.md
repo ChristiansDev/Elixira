@@ -15,6 +15,7 @@ A World of Warcraft addon for **WoW Forever** that recommends the right consumab
 - **Drinkable sets.** Group elixirs, flasks and buff potions into named sets (Leveling, Raid, Dungeon, Battleground...) to drink before you start. Health and mana potions are left out. Each set becomes a character macro (`ELX <name>`) that you drop on your action bar and bind to a key. The macro is a queue: each key press drinks the next item, and one on cooldown waits until you press again. Potions always go last so a shared potion cooldown never blocks your elixirs. The queue restarts when you leave combat. Macros can't be changed in combat, so edit sets out of combat.
 - **Expiry warning.** A chat and on-screen warning when an elixir, flask, scroll, food buff or weapon enhancement is about to run out (20 seconds by default, adjustable with a slider in Settings or with `/elx warn <seconds>`).
 - **Whole class, sorted by spec.** You see every consumable that helps any spec of your class, so a Retribution paladin still finds the defense elixir. Your current spec decides the order and the top pick of each slot. It is detected from your talents, including dual spec, and you can also set it by hand.
+- **Update notice.** When another player in your guild, party, raid or battleground has a newer Elixira, a chat message tells you once per session where to download it. Addons can't make web requests, so copies of Elixira share only their version number (`VER:1.2.3`) through hidden addon messages. Turn the notice off in Settings.
 - **Localized.** English and Spanish (Spain and Latin America) for now. Other languages fall back to English.
 
 ## Usage
@@ -28,12 +29,14 @@ A World of Warcraft addon for **WoW Forever** that recommends the right consumab
 | `/elx spec auto` | Detect your spec from your talents again |
 | `/elx warn <seconds>` | Warn this many seconds (5 to 60) before a consumable buff expires |
 | `/elx warn off` | Turn the expiry warning off |
+| `/elx version` | Print your version and, if known, the newest one |
 
 Elixira can only read the recipes you know while a profession window is open. Open each crafting profession once so it can remember them.
 
 ## Privacy and security
 
-- The addon makes no network requests. It saves only its own settings, your drinkable sets and the recipes your character knows, in `ElixiraDB`, per character. It creates or edits only macros whose name starts with `ELX `.
+- The addon makes no network requests. The only thing it sends to other players is its own version number, through addon messages to your guild and group. Messages it receives are strictly validated and never printed as is.
+- It saves only its own settings, your drinkable sets and the recipes your character knows, in `ElixiraDB`, per character. It creates or edits only macros whose name starts with `ELX `.
 - Saved data is validated on load. A corrupted file falls back to the defaults instead of breaking the addon.
 - Stat weights are curated by hand, using Wowhead's WoW Forever stat priority guides as a manual reference. Nothing is scraped from Wowhead.
 

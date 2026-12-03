@@ -29,17 +29,21 @@ Domain\Recommender.lua
 Domain\Crafting.lua
 Domain\Expiry.lua
 Domain\Sets.lua
+Domain\Version.lua
 
+Adapters\Secrets.lua
 Adapters\Professions.lua
 Adapters\Character.lua
 Adapters\Inventory.lua
 Adapters\Items.lua
 Adapters\Auras.lua
 Adapters\Macros.lua
+Adapters\Comms.lua
 
 UI\Settings.lua
 UI\Format.lua
 UI\Session.lua
+UI\Updates.lua
 UI\Tooltip.lua
 UI\Commands.lua
 UI\Theme.lua

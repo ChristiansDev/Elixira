@@ -10,6 +10,13 @@ globals = {
 }
 
 read_globals = {
+  "C_AddOns",
+  "C_ChatInfo",
+  "GetAddOnMetadata",
+  "IsInGroup",
+  "IsInGuild",
+  "IsInRaid",
+  "LE_PARTY_CATEGORY_INSTANCE",
   "C_ClassTalents",
   "C_Container",
   "C_Item",

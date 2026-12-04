@@ -34,7 +34,8 @@ Consecuencia: en combate no se usan consumibles desde el panel. Las pociones de 
 - CA13.7 Las opciones (`/elx config`) tienen un deslizador de 5 a 60 s, de a 1 s, bajo la casilla del aviso. Su etiqueta muestra el umbral actual y cada cambio se guarda en `ElixiraDB.expiry.seconds` sin escribir comandos.
 - CA13.6 Un valor secreto del cliente (`issecretvalue`) se ignora sin error. Antes de pedir un buff se pregunta a `C_Secrets.ShouldAurasBeSecret` y `C_Secrets.ShouldUnitAuraIndexBeSecret`: pedir un aura secreta lanza un error en Forever, así que esas no se leen.
 
-Hasta que el flujo de datos vuelva a generar `Data/Consumables.lua`, solo avisa de los encantamientos de arma.
+- CA13.8 El aviso también sale en combate. En combate Forever vuelve secretas las auras (y puede hacerlo con otros valores), así que `Auras` recuerda cuándo expira cada efecto (`expires`, la hora absoluta de `GetTime`) la última vez que pudo leerlo. Si una lectura no es completa (alguna aura secreta o un valor secreto), los efectos recordados que no se pudieron leer siguen activos hasta su hora de expiración, con `remaining = expires - GetTime()`. Una lectura completa reemplaza lo recordado, así que un efecto que ya no está se olvida al salir de combate. Buffs y armas se recuerdan por separado (`Expiry.track`). El aviso solo usa chat, `RaidWarningFrame` y sonido, que no son acciones protegidas.
+- CA13.9 Al morir (`PLAYER_DEAD`) se olvidan los buffs recordados, porque la muerte los quita; los encantamientos de arma se conservan.
 
 ## RF14. Pergaminos
 

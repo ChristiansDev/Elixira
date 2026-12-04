@@ -269,6 +269,51 @@ describe("Core", function()
     assert.are.same({ 8959 }, sounds)
   end)
 
+  it("CA13.8: en combate avisa de un buff leído antes de entrar, aunque las auras sean secretas", function()
+    local now, inCombat = 1000, false
+    local shown = {}
+    local warningFrame = {}
+    local _, _, api = loadWithCharacter({
+      GetTime = function() return now end,
+      InCombatLockdown = function() return inCombat end,
+      C_Secrets = {
+        ShouldAurasBeSecret = function() return inCombat end,
+        ShouldUnitAuraIndexBeSecret = function() return inCombat end,
+      },
+      C_UnitAuras = {
+        GetBuffDataByIndex = function(_, index)
+          if inCombat then
+            error("Auras cannot be accessed when secret while tainted by 'Elixira'")
+          end
+          local aura = { spellId = 2367, name = "Lesser Strength", icon = 134830, expirationTime = 1060 }
+          return index == 1 and aura or nil
+        end,
+      },
+      GetWeaponEnchantInfo = function() return false end,
+      RaidWarningFrame = warningFrame,
+      RaidNotice_AddMessage = function(_, text) shown[#shown + 1] = text end,
+    })
+    api.__fire("ADDON_LOADED", "Elixira")
+    api.__tickers[1].run()
+    inCombat = true
+    api.__fire("PLAYER_REGEN_DISABLED")
+    now = 1045
+    api.__tickers[1].run()
+    assert.are.same({ "|T134830:20:20|t Elixira: Lesser Strength expires in 15 s" }, shown)
+  end)
+
+  it("CA13.9: al morir olvida los buffs recordados", function()
+    local ns, _, api = loadWithCharacter()
+    api.__fire("ADDON_LOADED", "Elixira")
+    local forgotten = 0
+    ns.Auras.forgetBuffs = function()
+      forgotten = forgotten + 1
+    end
+    assert.is_true(api.__events.PLAYER_DEAD)
+    api.__fire("PLAYER_DEAD")
+    assert.are.equal(1, forgotten)
+  end)
+
   it("CA13.4: sin marco de avisos de banda usa el de errores en pantalla", function()
     local shown = {}
     local _, _, api = loadWithCharacter({

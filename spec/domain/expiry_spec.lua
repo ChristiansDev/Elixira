@@ -33,3 +33,42 @@ describe("Expiry.due", function()
     assert.are.same({}, Expiry.due({ { key = "spell:2", name = "Aura", remaining = 0 } }, 15, {}))
   end)
 end)
+
+describe("Expiry.track", function()
+  local Expiry = loader.loadFiles({ "Domain/Expiry.lua" }).Expiry
+
+  it("CA13.8: una lectura completa reemplaza lo recordado", function()
+    local known = {}
+    local fresh = { { key = "spell:1", name = "Elixir", icon = 134830, expires = 1030 } }
+    assert.are.same({ { key = "spell:1", name = "Elixir", icon = 134830, remaining = 30 } },
+      Expiry.track(known, fresh, true, 1000))
+    assert.are.same({}, Expiry.track(known, {}, true, 1010))
+  end)
+
+  it("CA13.8: con una lectura incompleta sigue contando los efectos recordados hasta que expiran", function()
+    local known = {}
+    Expiry.track(known, { { key = "spell:1", name = "Elixir", expires = 1030 } }, true, 1000)
+    assert.are.same({ { key = "spell:1", name = "Elixir", remaining = 18 } }, Expiry.track(known, {}, false, 1012))
+    assert.are.same({}, Expiry.track(known, {}, false, 1030))
+    assert.are.same({}, Expiry.track(known, {}, false, 1031))
+  end)
+
+  it("CA13.8: una lectura incompleta suma y actualiza lo que sí pudo leer", function()
+    local known = {}
+    Expiry.track(known, { { key = "spell:1", name = "Elixir", expires = 1030 } }, true, 1000)
+    local fresh = {
+      { key = "spell:2", name = "Flask", expires = 1100 },
+      { key = "spell:1", name = "Elixir", expires = 1300 },
+    }
+    assert.are.same({
+      { key = "spell:1", name = "Elixir", remaining = 290 },
+      { key = "spell:2", name = "Flask", remaining = 90 },
+    }, Expiry.track(known, fresh, false, 1010))
+  end)
+
+  it("CA13.8: recuerda los efectos sin duración mientras la lectura sea incompleta", function()
+    local known = {}
+    Expiry.track(known, { { key = "spell:5", name = "Well Fed", expires = 0 } }, true, 1000)
+    assert.are.same({ { key = "spell:5", name = "Well Fed", remaining = 0 } }, Expiry.track(known, {}, false, 1500))
+  end)
+end)

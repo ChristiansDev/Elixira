@@ -214,6 +214,9 @@ local handlers = {
   PLAYER_REGEN_DISABLED = function()
     ns.Panel.hide()
   end,
+  PLAYER_DEAD = function()
+    ns.Auras.forgetBuffs()
+  end,
   TRADE_SKILL_SHOW = scanTradeSkill,
   TRADE_SKILL_LIST_UPDATE = scanTradeSkill,
   CRAFT_SHOW = function()

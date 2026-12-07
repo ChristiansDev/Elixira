@@ -24,6 +24,12 @@ local function newText()
   function text:GetText()
     return self.text
   end
+  function text:SetTextColor(...)
+    self.color = { ... }
+  end
+  function text:GetTextColor()
+    return unpack(self.color or {})
+  end
   function text:SetShown(shown)
     self.shown = shown == true
   end

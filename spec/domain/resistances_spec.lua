@@ -61,10 +61,26 @@ describe("Resistances", function()
     assert.are.equal(5, #Resistances.of(MAGIC))
   end)
 
-  it("CA20.6: lista solo lo que el personaje puede usar ya, y uno de varios elementos sale en cada uno", function()
+  it("CA20.6: lista todos, también los de más nivel o profesión, sin los de otra facción o clase", function()
     local catalog = { AGILITY, HEALING, FIRE, GREATER_FIRE, MAGIC, HORDE_ONLY, ARTHAS }
-    assert.are.same({ "fire:6049:absorb:true", "shadow:9088:resistance:true" },
-      summary(Resistances.list(warrior(30), catalog)))
+    assert.are.same({
+      "fire:9036:resistance:false",
+      "fire:13457:absorb:false",
+      "fire:6049:absorb:true",
+      "nature:9036:resistance:false",
+      "frost:9036:resistance:false",
+      "shadow:9036:resistance:false",
+      "shadow:9088:resistance:true",
+      "arcane:9036:resistance:false",
+    }, summary(Resistances.list(warrior(30), catalog)))
+  end)
+
+  it("CA20.6: marca si se puede usar ya y un consumible de varios elementos sale en cada uno", function()
+    local usable = {}
+    for _, entry in ipairs(Resistances.list(warrior(30), { FIRE, GREATER_FIRE })) do
+      usable[entry.item.id] = entry.usable
+    end
+    assert.are.same({ [6049] = true, [13457] = false }, usable)
     local elements = {}
     for _, entry in ipairs(Resistances.list(warrior(40), { MAGIC })) do
       elements[#elements + 1] = entry.element
@@ -72,7 +88,7 @@ describe("Resistances", function()
     assert.are.same({ "fire", "nature", "frost", "shadow", "arcane" }, elements)
   end)
 
-  it("CA20.7: ordena por resistencia, cantidad, nivel e id y marca el mejor de cada elemento y tipo", function()
+  it("CA20.7: ordena por resistencia, cantidad, nivel e id y marca el mejor usable de cada elemento y tipo", function()
     local catalog = { SHADOW, FIRE, HOLY, ARTHAS, GREATER_FIRE, MAGIC }
     assert.are.same({
       "fire:9036:resistance:true",

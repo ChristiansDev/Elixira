@@ -103,15 +103,16 @@ describe("Session", function()
     assert.are.equal("alchemy (skill 100)", row.details[1].text)
   end)
 
-  it("CA20.6, CA20.15: las filas de Resistencias son las del personaje y cambian al subir de nivel", function()
+  it("CA20.6, CA20.15: las filas de Resistencias marcan lo usable y cambian al subir de nivel", function()
     local session = newSession()
     local rows = session.resistanceRows()
-    assert.are.equal(1, #rows)
-    assert.are.same({ 6050, "frost", "Absorbs 1800 damage", true },
-      { rows[1].itemId, rows[1].category, rows[1].effect, rows[1].best })
+    assert.are.same({ 13456, false, false }, { rows[1].itemId, rows[1].usable, rows[1].best })
+    assert.are.same({ 6050, "frost", "Absorbs 1800 damage", true, true },
+      { rows[2].itemId, rows[2].category, rows[2].effect, rows[2].usable, rows[2].best })
     level = 50
     session.invalidate()
-    assert.are.equal(2, #session.resistanceRows())
+    rows = session.resistanceRows()
+    assert.are.same({ true, true }, { rows[1].usable, rows[1].best })
   end)
 
   it("CA10.5: /elx list lista todas las recomendaciones, sin filtro de modo", function()

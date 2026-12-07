@@ -24,6 +24,7 @@ local NAV_HEIGHT = 32
 local QUESTION_ICON = 134400
 local LOGO = "Interface\\AddOns\\Elixira\\Media\\icon"
 local CRAFT_COLOR = "|cff7fe3a1%s|r"
+local NAME_COLOR = { 1, 1, 1, 1 }
 local BEST_MARK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t "
 local FRAME_NAME = addonName .. "Panel"
 
@@ -339,6 +340,7 @@ local function paintRow(list, index, data, offset)
   row.icon:SetDesaturated(owned == 0)
   row.count:SetText(owned > 0 and owned or "")
   row.name:SetText((data.best and BEST_MARK or "") .. data.name)
+  row.name:SetTextColor(unpack(data.usable == false and COLORS.muted or NAME_COLOR))
   local detail = data.level
   if data.effect and data.effect ~= "" then
     detail = detail .. "  ·  " .. data.effect

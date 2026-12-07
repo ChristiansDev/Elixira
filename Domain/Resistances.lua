@@ -7,7 +7,8 @@ local _, ns = ...
 
 ---@class ElixiraResistanceEntry: ElixiraProtection
 ---@field item ElixiraConsumable
----@field best boolean true si es el primero de su elemento y tipo.
+---@field usable boolean true si el personaje ya puede usarlo (nivel y profesión).
+---@field best boolean true si es el primero que puede usar de su elemento y tipo.
 
 local Resistances = {}
 
@@ -76,23 +77,39 @@ local function before(a, b)
   return a.item.id < b.item.id
 end
 
----Lista los consumibles de protección elemental que el personaje puede usar ya, uno por elemento que protege,
----ordenados y con el mejor de cada elemento y tipo marcado (CA20.6, CA20.7).
+---Indica si el consumible es para la clase y la facción del personaje, aunque aún le falte nivel o profesión.
+---@param consumable ElixiraConsumable
+---@param profile ElixiraProfile
+---@return boolean
+local function isForCharacter(consumable, profile)
+  if consumable.classes and not consumable.classes[profile.class] then
+    return false
+  end
+  return not consumable.faction or consumable.faction == profile.faction
+end
+
+---Lista todos los consumibles de protección elemental de la clase y facción del personaje, uno por elemento que
+---protege, ordenados, con los que puede usar ya y el mejor usable de cada elemento y tipo marcados (CA20.6, CA20.7).
 ---@param profile ElixiraProfile
 ---@param catalog ElixiraConsumable[]
 ---@return ElixiraResistanceEntry[]
 function Resistances.list(profile, catalog)
   local entries = {}
-  for _, consumable in ipairs(ns.Catalog.recommendable(catalog, profile)) do
-    for _, protection in ipairs(Resistances.of(consumable)) do
-      protection.item = consumable
-      entries[#entries + 1] = protection
+  for _, consumable in ipairs(catalog) do
+    if isForCharacter(consumable, profile) then
+      local usable = ns.Catalog.isUsable(consumable, profile)
+      for _, protection in ipairs(Resistances.of(consumable)) do
+        protection.item, protection.usable = consumable, usable
+        entries[#entries + 1] = protection
+      end
     end
   end
   table.sort(entries, before)
-  for index, entry in ipairs(entries) do
-    local previous = entries[index - 1]
-    entry.best = not previous or previous.element ~= entry.element or previous.kind ~= entry.kind
+  local marked = {}
+  for _, entry in ipairs(entries) do
+    local key = entry.element .. entry.kind
+    entry.best = entry.usable and not marked[key]
+    marked[key] = marked[key] or entry.best
   end
   return entries
 end

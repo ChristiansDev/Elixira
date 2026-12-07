@@ -213,6 +213,7 @@ end
 ---@field craftable boolean true si el jugador ya sabe fabricarlo.
 ---@field craft string Estado de fabricación (RF9), o texto vacío.
 ---@field effect string|nil Protección elemental ya formateada, solo en Resistencias (CA20.13).
+---@field usable boolean|nil false si el personaje aún no puede usarlo, solo en Resistencias (CA20.13).
 ---@field details ElixiraDetailLine[] Líneas que se despliegan al hacer clic en la fila.
 
 ---Construye la fila del panel de un consumible con su nivel, bolsas y fabricación.
@@ -276,6 +277,7 @@ function Format.resistanceRows(entries, inventory, craftFor, names, detailsFor)
     row.category = entry.element
     row.group = entry.element .. (entry.kind == "resistance" and "Resistance" or "Absorb")
     row.effect = (entry.kind == "resistance" and ns.L.RESIST_RESISTANCE or ns.L.RESIST_ABSORB):format(entry.amount)
+    row.usable = entry.usable == true
     rows[index] = row
   end
   return rows

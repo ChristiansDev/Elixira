@@ -27,8 +27,8 @@ Los jujus (12455, 12457) son objetos de misión (`ClassID` 12), no consumibles, 
 
 - CA20.4 `Resistances.ELEMENTS` es `fire`, `nature`, `frost`, `shadow`, `arcane`, `holy`, en ese orden.
 - CA20.5 `Resistances.of(consumable)` devuelve la protección de cada elemento: `{ element, kind = "resistance"|"absorb", amount }`, en el orden de los elementos y con la resistencia antes que la absorción.
-- CA20.6 `Resistances.list(profile, catalog)` lista solo los consumibles que el personaje puede usar ya y tiene a su alcance (`Catalog.recommendable`: nivel, clase, facción y profesión). Chris lo eligió el 2026-12-07. Un consumible que protege de varios elementos sale una vez en cada uno.
-- CA20.7 Dentro de cada elemento el orden es: resistencia antes que absorción, luego mayor cantidad, luego menor nivel, luego menor id. El primero de cada elemento y tipo lleva `best = true`.
+- CA20.6 `Resistances.list(profile, catalog)` lista todos los consumibles de protección de la clase y la facción del personaje, también los que aún pide más nivel o profesión. Cada entrada dice si ya lo puede usar (`usable`, con `Catalog.isUsable`). Chris lo decidió el 2026-12-07 ("la idea es mostrar todos"). Un consumible que protege de varios elementos sale una vez en cada uno.
+- CA20.7 Dentro de cada elemento el orden es: resistencia antes que absorción, luego mayor cantidad, luego menor nivel, luego menor id. El primero que el personaje puede usar de cada elemento y tipo lleva `best = true`.
 - CA20.8 `Resistances.isOnly(consumable)` es true si todos sus efectos son de resistencia o absorción.
 
 ### Tooltip
@@ -40,8 +40,8 @@ Los jujus (12455, 12457) son objetos de misión (`ClassID` 12), no consumibles, 
 
 - CA20.11 La barra lateral tiene la sección Resistencias entre Recomendaciones y Sets.
 - CA20.12 La sección agrupa las filas por elemento, en el orden de CA20.4, con un encabezado plegable que dice cuántas hay; el estado plegado se guarda en `ElixiraDB.collapsed` con la clave del elemento.
-- CA20.13 Cada fila es como las de Recomendaciones (icono con la cantidad en bolsas, clic para usar, + para ver la fabricación) y su detalle dice el nivel y la protección: "+50 de resistencia" o "Absorbe 1300 de daño". El mejor de cada tipo lleva la marca.
-- CA20.14 Sin consumibles a su alcance, la sección dice que no hay protecciones elementales para su nivel.
+- CA20.13 Cada fila es como las de Recomendaciones (icono con la cantidad en bolsas, clic para usar, + para ver la fabricación) y su detalle dice el nivel y la protección: "+50 de resistencia" o "Absorbe 1300 de daño". El mejor usable de cada tipo lleva la marca y el nombre de lo que aún no puede usar se ve atenuado.
+- CA20.14 Sin consumibles de protección en los datos, la sección dice que no hay protecciones elementales disponibles.
 - CA20.15 Se recalcula con el personaje: al refrescar, al subir de nivel o al cambiar las bolsas, igual que Recomendaciones.
 
 ### Lo que no cambia

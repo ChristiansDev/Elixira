@@ -74,8 +74,7 @@ Con la ventana de Encantamiento abierta: `/dump GetCraftDisplaySkillLine(), GetN
 ## Qué probar de Resistencias
 
 - Tras regenerar los datos, la barra lateral tiene Resistencias entre Recomendaciones y Sets.
-- Con un personaje de nivel 28 o más, Fuego muestra la poción de protección contra el fuego con "Absorbe 1300 de daño" (comprobar que el escudo del buff absorbe esa cantidad aproximada). A nivel 48 la superior sale primero con la marca.
+- Fuego muestra la poción de protección contra el fuego con "Absorbe 1300 de daño" y la superior con 2600, aunque el personaje no tenga nivel: las que aún no puede usar salen con el nombre atenuado y sin marca. A nivel 48 la superior lleva la marca.
 - La poción de resistencia a la magia sale en Fuego, Naturaleza, Escarcha, Sombras y Arcano con "+50 de resistencia", y el panel de personaje sube 50 en cada escuela al tomarla.
 - Clic en una fila usa la poción; `+` despliega la receta; los encabezados se pliegan y siguen plegados tras `/reload`.
 - El tooltip de una poción de protección dice "Elixira: protección elemental, mira la sección Resistencias" y no "no sirve para tu clase".
-- Sin nada a su alcance (nivel 10 sin profesiones), la sección dice que no hay protecciones para tu nivel.

@@ -70,3 +70,12 @@ Con la ventana de Encantamiento abierta: `/dump GetCraftDisplaySkillLine(), GetN
 - Dos personajes en el mismo grupo o hermandad, uno con una versión más antigua: a los 10 s de entrar, el de la versión antigua ve una sola línea en el chat con la versión nueva y la dirección de CurseForge. Al hacer `/reload` vuelve a verla una vez.
 - Con la casilla "Avisar en el chat de nuevas versiones" desmarcada en Ajustes no sale el aviso.
 - Ningún error de Lua (con BugSack activo) al entrar en un campo de batalla, una banda o un grupo.
+
+## Qué probar de Resistencias
+
+- Tras regenerar los datos, la barra lateral tiene Resistencias entre Recomendaciones y Sets.
+- Con un personaje de nivel 28 o más, Fuego muestra la poción de protección contra el fuego con "Absorbe 1300 de daño" (comprobar que el escudo del buff absorbe esa cantidad aproximada). A nivel 48 la superior sale primero con la marca.
+- La poción de resistencia a la magia sale en Fuego, Naturaleza, Escarcha, Sombras y Arcano con "+50 de resistencia", y el panel de personaje sube 50 en cada escuela al tomarla.
+- Clic en una fila usa la poción; `+` despliega la receta; los encabezados se pliegan y siguen plegados tras `/reload`.
+- El tooltip de una poción de protección dice "Elixira: protección elemental, mira la sección Resistencias" y no "no sirve para tu clase".
+- Sin nada a su alcance (nivel 10 sin profesiones), la sección dice que no hay protecciones para tu nivel.

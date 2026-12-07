@@ -161,6 +161,9 @@ local function onAddonLoaded()
     collapsed = function()
       return ElixiraDB.collapsed
     end,
+    resistanceRows = function()
+      return session.resistanceRows()
+    end,
   })
   ns.SetsSection.configure({
     sets = function()

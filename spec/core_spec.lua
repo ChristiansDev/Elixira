@@ -113,6 +113,25 @@ describe("Core", function()
     assert.are.same({ "ElixiraPanel" }, api.UISpecialFrames)
   end)
 
+  it("CA20.11: la sección Resistencias se abre con el addon completo sin errores", function()
+    local _, _, api = loadWithCharacter({
+      InCombatLockdown = function() return false end,
+      C_Item = { GetItemIconByID = function() return 1 end },
+      UIParent = {},
+      UISpecialFrames = {},
+    })
+    api.__fire("ADDON_LOADED", "Elixira")
+    api.SlashCmdList.ELIXIRA("")
+    local nav
+    for _, frame in ipairs(api.__frames) do
+      nav = frame.role == "section:resistances" and frame or nav
+    end
+    assert.truthy(nav)
+    assert.has_no.errors(function()
+      nav.scripts.OnClick(nav)
+    end)
+  end)
+
   it("RF8: cuando el cliente carga el nombre de un objeto, vuelve a pintar el panel abierto", function()
     local pending, timers = {}, {}
     local ns, _, api = loadWithCharacter({

@@ -24,6 +24,12 @@ local function newText()
   function text:GetText()
     return self.text
   end
+  function text:SetShown(shown)
+    self.shown = shown == true
+  end
+  function text:IsShown()
+    return self.shown == true
+  end
   function text:GetStringWidth()
     return #(rawget(self, "text") or "") * 6
   end
@@ -57,6 +63,12 @@ local function newFrame(events, frames, kind, template, parent)
   end
   function frame:GetText()
     return self.text
+  end
+  function frame:SetPoint(...)
+    self.point = { ... }
+  end
+  function frame:GetPoint()
+    return unpack(self.point or {})
   end
   function frame:SetSize(width, height)
     self.width, self.height = width, height

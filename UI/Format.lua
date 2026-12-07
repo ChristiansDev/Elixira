@@ -29,6 +29,9 @@ local function verdictLine(verdict, names)
   if verdict.kind == "outclassed" then
     return { text = L.TOOLTIP_OUTCLASSED:format(names.item(verdict.by.id)), color = "muted" }
   end
+  if verdict.kind == "resistance" then
+    return { text = L.TOOLTIP_RESISTANCE, color = "info" }
+  end
   if verdict.kind == "notUseful" then
     return { text = L.TOOLTIP_NOT_USEFUL, color = "muted" }
   end
@@ -209,7 +212,39 @@ end
 ---@field ownedCount number Cantidad en bolsas, para el filtro.
 ---@field craftable boolean true si el jugador ya sabe fabricarlo.
 ---@field craft string Estado de fabricación (RF9), o texto vacío.
+---@field effect string|nil Protección elemental ya formateada, solo en Resistencias (CA20.13).
 ---@field details ElixiraDetailLine[] Líneas que se despliegan al hacer clic en la fila.
+
+---Construye la fila del panel de un consumible con su nivel, bolsas y fabricación.
+---@param item ElixiraConsumable
+---@param best boolean|nil
+---@param inventory table<number, number>
+---@param craftFor fun(item: ElixiraConsumable): ElixiraCraftStatus|nil
+---@param names ElixiraNames
+---@param detailsFor fun(item: ElixiraConsumable): ElixiraCraftDetail[]
+---@return ElixiraPanelRow
+local function panelRow(item, best, inventory, craftFor, names, detailsFor)
+  local L = ns.L
+  local craft = craftFor(item)
+  local texts = {}
+  for position, line in ipairs(craft and addCraftLines({}, craft, names) or {}) do
+    texts[position] = line.text
+  end
+  local owned = inventory[item.id] or 0
+  return {
+    itemId = item.id,
+    name = names.item(item.id),
+    category = item.category,
+    group = item.group,
+    best = best == true,
+    level = L.PANEL_LEVEL:format(item.minLevel),
+    owned = L.PANEL_OWNED:format(owned),
+    ownedCount = owned,
+    craftable = craft ~= nil and craft.kind == "canCraft",
+    craft = table.concat(texts, " · "),
+    details = Format.detailLines(detailsFor(item), names),
+  }
+end
 
 ---Construye las filas del panel en el orden recibido: todo lo útil, por slot y de mejor a peor (RF5).
 ---@param ranked ElixiraRecommendation[]
@@ -219,29 +254,29 @@ end
 ---@param detailsFor fun(item: ElixiraConsumable): ElixiraCraftDetail[]
 ---@return ElixiraPanelRow[]
 function Format.panelRows(ranked, inventory, craftFor, names, detailsFor)
-  local L = ns.L
   local rows = {}
   for index, entry in ipairs(ranked) do
-    local item = entry.item
-    local craft = craftFor(item)
-    local texts = {}
-    for position, line in ipairs(craft and addCraftLines({}, craft, names) or {}) do
-      texts[position] = line.text
-    end
-    local owned = inventory[item.id] or 0
-    rows[index] = {
-      itemId = item.id,
-      name = names.item(item.id),
-      category = item.category,
-      group = item.group,
-      best = entry.best == true,
-      level = L.PANEL_LEVEL:format(item.minLevel),
-      owned = L.PANEL_OWNED:format(owned),
-      ownedCount = owned,
-      craftable = craft ~= nil and craft.kind == "canCraft",
-      craft = table.concat(texts, " · "),
-      details = Format.detailLines(detailsFor(item), names),
-    }
+    rows[index] = panelRow(entry.item, entry.best, inventory, craftFor, names, detailsFor)
+  end
+  return rows
+end
+
+---Construye las filas de la sección Resistencias: una por elemento que protege cada consumible (CA20.13).
+---La categoría de la fila es el elemento, para agruparlas bajo su encabezado.
+---@param entries ElixiraResistanceEntry[] Ya ordenadas por elemento.
+---@param inventory table<number, number>
+---@param craftFor fun(item: ElixiraConsumable): ElixiraCraftStatus|nil
+---@param names ElixiraNames
+---@param detailsFor fun(item: ElixiraConsumable): ElixiraCraftDetail[]
+---@return ElixiraPanelRow[]
+function Format.resistanceRows(entries, inventory, craftFor, names, detailsFor)
+  local rows = {}
+  for index, entry in ipairs(entries) do
+    local row = panelRow(entry.item, entry.best, inventory, craftFor, names, detailsFor)
+    row.category = entry.element
+    row.group = entry.element .. (entry.kind == "resistance" and "Resistance" or "Absorb")
+    row.effect = (entry.kind == "resistance" and ns.L.RESIST_RESISTANCE or ns.L.RESIST_ABSORB):format(entry.amount)
+    rows[index] = row
   end
   return rows
 end

@@ -25,6 +25,7 @@ Data\StatWeights.lua
 
 Domain\Profile.lua
 Domain\Catalog.lua
+Domain\Resistances.lua
 Domain\Recommender.lua
 Domain\Crafting.lua
 Domain\Expiry.lua

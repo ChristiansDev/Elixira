@@ -25,6 +25,12 @@ function PanelView.defaultState()
   return { category = "all", query = "", onlyBest = true, inBags = false, craftable = false }
 end
 
+---Devuelve un estado que lo muestra todo, sin pestaña, búsqueda ni filtros, como en Resistencias (RF20).
+---@return ElixiraPanelState
+function PanelView.allState()
+  return { category = "all", query = "", onlyBest = false, inBags = false, craftable = false }
+end
+
 ---Dice si una fila pasa la pestaña, el buscador y los filtros del estado.
 ---@param row ElixiraPanelRow
 ---@param state ElixiraPanelState

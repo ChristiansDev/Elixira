@@ -228,13 +228,13 @@ describe("Panel", function()
     assert.are.equal(1, calls.builds)
   end)
 
-  it("CA17.11: la sección Sets va entre Recomendaciones y Ajustes y se repinta al mostrarla", function()
+  it("CA17.11, CA20.11: Resistencias y Sets van entre Recomendaciones y Ajustes y se repinta al mostrarla", function()
     local ns, api, calls = loadPanel()
     local keys = {}
     for index, section in ipairs(ns.Panel.SECTIONS) do
       keys[index] = section.key
     end
-    assert.are.same({ "recommendations", "sets", "settings" }, keys)
+    assert.are.same({ "recommendations", "resistances", "sets", "settings" }, keys)
     ns.Panel.toggle(function() return ROWS end)
     local sets = assert(byRole(api, "section:sets"))
     sets.scripts.OnClick(sets)
@@ -371,6 +371,102 @@ describe("Panel", function()
     ns.Panel.toggle(function() return manyRows(1, 2, "food", true) end)
     assert.truthy(byRole(api, "header:food"))
     assert.is_nil(rowFor(api, 1))
+  end)
+
+  describe("Resistencias", function()
+    local RESIST_ROWS = {
+      { itemId = 13457, name = "Greater Fire Protection Potion", category = "fire", best = true, level = "Level 48",
+        effect = "Absorbs 2600 damage", owned = "", ownedCount = 0, craftable = false, craft = "" },
+      { itemId = 6049, name = "Fire Protection Potion", category = "fire", best = false, level = "Level 28",
+        effect = "Absorbs 1300 damage", owned = "", ownedCount = 3, craftable = false, craft = "" },
+      { itemId = 9088, name = "Gift of Arthas", category = "shadow", best = true, level = "Level 1",
+        effect = "+10 resistance", owned = "", ownedCount = 0, craftable = false, craft = "" },
+    }
+
+    ---Abre el panel en la sección Resistencias con las filas dadas y las categorías plegadas.
+    ---@param resistRows fun(): table[]
+    ---@param collapsed table|nil
+    ---@return table ns
+    ---@return table api
+    local function openResistances(resistRows, collapsed)
+      local ns, api = loadPanel()
+      ns.Panel.configure({
+        character = function() return { name = "Thrall", level = 60 } end,
+        collapsed = function() return collapsed or {} end,
+        resistanceRows = resistRows,
+      })
+      ns.Panel.toggle(function() return ROWS end)
+      local nav = assert(byRole(api, "section:resistances"))
+      nav.scripts.OnClick(nav)
+      return ns, api
+    end
+
+    it("CA20.12: agrupa por elemento en orden con encabezados que dicen cuántas hay", function()
+      local _, api = openResistances(function() return RESIST_ROWS end)
+      local fire, shadow = assert(byRole(api, "header:fire")), assert(byRole(api, "header:shadow"))
+      assert.are.equal("- Fire", fire.label:GetText())
+      assert.are.equal(2, fire.count:GetText())
+      assert.are.equal("- Shadow", shadow.label:GetText())
+      assert.are.equal(1, shadow.count:GetText())
+      assert.is_true(select(5, rowFor(api, 6049):GetPoint()) < select(5, rowFor(api, 13457):GetPoint()))
+      assert.is_true(select(5, rowFor(api, 9088):GetPoint()) < select(5, rowFor(api, 6049):GetPoint()))
+    end)
+
+    it("CA20.12: el encabezado de un elemento se pliega y se guarda con la clave del elemento", function()
+      local collapsed = {}
+      local _, api = openResistances(function() return RESIST_ROWS end, collapsed)
+      local fire = assert(byRole(api, "header:fire"))
+      fire.scripts.OnClick(fire)
+      assert.are.same({ fire = true }, collapsed)
+      assert.are.equal("+ Fire", fire.label:GetText())
+      assert.is_nil(rowFor(api, 6049))
+      assert.truthy(rowFor(api, 9088))
+    end)
+
+    it("CA20.13: la fila dice nivel y protección, marca el mejor y usa el objeto con clic", function()
+      local _, api = openResistances(function() return RESIST_ROWS end)
+      local best, other = assert(rowFor(api, 13457)), assert(rowFor(api, 6049))
+      assert.are.equal("Level 48  ·  Absorbs 2600 damage", best.detail:GetText())
+      assert.truthy(best.name:GetText():find("Greater Fire Protection Potion", 1, true))
+      assert.truthy(best.name:GetText():find("ReadyCheck", 1, true))
+      assert.is_nil(other.name:GetText():find("ReadyCheck", 1, true))
+      assert.are.equal("item", other:GetAttribute("type1"))
+      assert.are.equal("item:6049", other:GetAttribute("item"))
+    end)
+
+    it("CA20.13: el botón + despliega la fabricación también en Resistencias", function()
+      local rows = { {
+        itemId = 6049, name = "Fire Protection Potion", category = "fire", best = true, level = "Level 28",
+        effect = "Absorbs 1300 damage", owned = "", ownedCount = 0, craftable = false, craft = "",
+        details = { { text = "1/1 Peacebloom", color = "good", itemId = 2447 } },
+      } }
+      local _, api = openResistances(function() return rows end)
+      local row = assert(rowFor(api, 6049))
+      row.expand.scripts.OnClick(row.expand)
+      assert.truthy(rowFor(api, 2447, true))
+    end)
+
+    it("CA20.14: sin protecciones dice que no hay para su nivel", function()
+      local _, api = openResistances(function() return {} end)
+      local empty
+      for _, frame in ipairs(api.__frames) do
+        local text = rawget(frame, "empty")
+        if text and text:GetText() == "No elemental protection for your level yet." then
+          empty = text
+        end
+      end
+      assert.truthy(empty)
+      assert.is_true(empty:IsShown())
+    end)
+
+    it("CA20.15: al refrescar vuelve a leer las filas de resistencias", function()
+      local rows = { RESIST_ROWS[3] }
+      local ns, api = openResistances(function() return rows end)
+      assert.is_nil(rowFor(api, 6049))
+      rows = RESIST_ROWS
+      ns.Panel.refresh(function() return ROWS end)
+      assert.truthy(rowFor(api, 6049))
+    end)
   end)
 
   it("CA15.5: el pie muestra el total de recomendaciones visibles", function()

@@ -24,6 +24,7 @@ local NAV_HEIGHT = 32
 local QUESTION_ICON = 134400
 local LOGO = "Interface\\AddOns\\Elixira\\Media\\icon"
 local CRAFT_COLOR = "|cff7fe3a1%s|r"
+local NAME_COLOR = { 1, 1, 1, 1 }
 local BEST_MARK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t "
 local FRAME_NAME = addonName .. "Panel"
 
@@ -34,10 +35,10 @@ local FILTERS = {
 }
 
 local frame
-local rowFrames, detailFrames, headerFrames = {}, {}, {}
 local expanded = {}
 local collapsedFallback = {}
 local allRows = {}
+local resistRows = {}
 local onRefresh
 local bindings
 local state = ns.PanelView.defaultState()
@@ -45,6 +46,7 @@ local current = "recommendations"
 
 local render
 local renderCurrent
+local repaint
 local Theme = ns.Theme
 local COLORS = Theme.COLORS
 
@@ -93,7 +95,7 @@ end
 local function onExpandClick(expand)
   local itemId = expand.row.itemId
   expanded[itemId] = not expanded[itemId] or nil
-  render()
+  repaint()
 end
 
 ---Cambia el estado de la vista y repinta.
@@ -170,7 +172,7 @@ end
 local function toggleSection(header)
   local collapsed = collapsedCategories()
   collapsed[header.category] = not collapsed[header.category] or nil
-  render()
+  repaint()
 end
 
 ---Crea el encabezado de una categoría: su nombre en dorado, cuántos objetos tiene y una línea (CA15.3).
@@ -251,6 +253,7 @@ local function createList(content, top)
   scroll:SetScrollChild(list)
   list.empty = list:CreateFontString(nil, "OVERLAY", "GameFontDisable")
   list.empty:SetPoint("TOP", list, "TOP", 0, -24)
+  list.rowPool, list.detailPool, list.headerPool = {}, {}, {}
   content.scroll, content.list = scroll, list
 end
 
@@ -281,6 +284,13 @@ local function buildRecommendations(content)
   createFooter(content)
 end
 
+---Construye la sección de resistencias elementales: lista por elemento y pie (RF20).
+---@param content table
+local function buildResistances(content)
+  createList(content, PADDING)
+  createFooter(content)
+end
+
 ---Construye la sección de ajustes con los mismos controles que el menú de opciones del juego (RF16).
 ---@param content table
 local function buildSettings(content)
@@ -300,6 +310,7 @@ end
 
 Panel.SECTIONS = {
   { key = "recommendations", build = buildRecommendations },
+  { key = "resistances", build = buildResistances, render = function() Panel.renderResistances() end },
   { key = "sets", build = buildSets, render = renderSets },
   { key = "settings", build = buildSettings },
 }
@@ -319,8 +330,8 @@ end
 ---@param data ElixiraPanelRow
 ---@param offset number Distancia desde arriba de la lista.
 local function paintRow(list, index, data, offset)
-  local row = rowFrames[index] or createRow(list)
-  rowFrames[index] = row
+  local row = list.rowPool[index] or createRow(list)
+  list.rowPool[index] = row
   row.itemId = data.itemId
   row:ClearAllPoints()
   row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -offset)
@@ -329,7 +340,11 @@ local function paintRow(list, index, data, offset)
   row.icon:SetDesaturated(owned == 0)
   row.count:SetText(owned > 0 and owned or "")
   row.name:SetText((data.best and BEST_MARK or "") .. data.name)
+  row.name:SetTextColor(unpack(data.usable == false and COLORS.muted or NAME_COLOR))
   local detail = data.level
+  if data.effect and data.effect ~= "" then
+    detail = detail .. "  ·  " .. data.effect
+  end
   if data.craft and data.craft ~= "" then
     detail = detail .. "  ·  " .. (data.craftable and CRAFT_COLOR:format(data.craft) or data.craft)
   end
@@ -345,8 +360,8 @@ end
 ---@param data ElixiraDetailLine
 ---@param offset number
 local function paintDetailLine(list, index, data, offset)
-  local line = detailFrames[index] or createDetailLine(list)
-  detailFrames[index] = line
+  local line = list.detailPool[index] or createDetailLine(list)
+  list.detailPool[index] = line
   line.itemId = data.itemId
   line.lineText = data.text
   line:ClearAllPoints()
@@ -356,20 +371,20 @@ local function paintDetailLine(list, index, data, offset)
   line:Show()
 end
 
----Pinta el encabezado de una categoría.
+---Pinta el encabezado de una categoría, con su etiqueta o la de su pestaña.
 ---@param list table
 ---@param index number Posición en la reserva de encabezados.
 ---@param section ElixiraPanelSection
 ---@param offset number
 ---@param collapsed boolean
 local function paintHeader(list, index, section, offset, collapsed)
-  local header = headerFrames[index] or createSectionHeader(list)
-  headerFrames[index] = header
+  local header = list.headerPool[index] or createSectionHeader(list)
+  list.headerPool[index] = header
   header.role = "header:" .. section.category
   header.category = section.category
   header:ClearAllPoints()
   header:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -offset)
-  header.label:SetText((collapsed and "+ " or "- ") .. ns.L["TAB_" .. section.category])
+  header.label:SetText((collapsed and "+ " or "- ") .. (section.label or ns.L["TAB_" .. section.category]))
   header.count:SetText(#section.rows)
   header:Show()
 end
@@ -406,17 +421,14 @@ local function paintControls(content, total)
   content.footer.total:SetText(ns.L.PANEL_TOTAL:format(total))
 end
 
----Pinta las recomendaciones agrupadas por categoría, con el detalle desplegado debajo de su fila (RF15).
-function render()
-  local content = frame and frame.contents.recommendations
-  if not content then
-    return
-  end
-  local list = content.list
-  local view = ns.PanelView.view(allRows, state)
+---Pinta las secciones de una lista con sus encabezados plegables y el detalle desplegado debajo de cada fila.
+---@param list table
+---@param sections ElixiraPanelSection[]
+---@param emptyText string Lo que dice la lista si no hay secciones.
+local function paintList(list, sections, emptyText)
   local collapsed = collapsedCategories()
   local offset, rows, lines = 0, 0, 0
-  for index, section in ipairs(view.sections) do
+  for index, section in ipairs(sections) do
     local folded = collapsed[section.category] == true
     paintHeader(list, index, section, offset, folded)
     offset = offset + SECTION_HEIGHT + GAP
@@ -436,13 +448,37 @@ function render()
     end
     offset = offset + SECTION_GAP
   end
-  hideUnused(headerFrames, #view.sections)
-  hideUnused(rowFrames, rows)
-  hideUnused(detailFrames, lines)
-  list.empty:SetText(#allRows == 0 and ns.L.PANEL_EMPTY or ns.L.PANEL_NO_MATCH)
-  list.empty:SetShown(#view.sections == 0)
+  hideUnused(list.headerPool, #sections)
+  hideUnused(list.rowPool, rows)
+  hideUnused(list.detailPool, lines)
+  list.empty:SetText(emptyText)
+  list.empty:SetShown(#sections == 0)
   list:SetSize(LIST_WIDTH, math.max(offset, 1))
+end
+
+---Pinta las recomendaciones agrupadas por categoría, con el detalle desplegado debajo de su fila (RF15).
+function render()
+  local content = frame and frame.contents.recommendations
+  if not content then
+    return
+  end
+  local view = ns.PanelView.view(allRows, state)
+  paintList(content.list, view.sections, #allRows == 0 and ns.L.PANEL_EMPTY or ns.L.PANEL_NO_MATCH)
   paintControls(content, view.total)
+end
+
+---Pinta las protecciones elementales agrupadas por elemento, en el orden en que llegan (RF20).
+function Panel.renderResistances()
+  local content = frame and frame.contents.resistances
+  if not content then
+    return
+  end
+  local view = ns.PanelView.view(resistRows, ns.PanelView.allState())
+  for _, section in ipairs(view.sections) do
+    section.label = ns.L["ELEMENT_" .. section.category]
+  end
+  paintList(content.list, view.sections, ns.L.RESIST_EMPTY)
+  content.footer.total:SetText(ns.L.RESIST_TOTAL:format(view.total))
 end
 
 ---Repinta la sección visible si tiene su propio repintado, como Sets.
@@ -452,6 +488,12 @@ function renderCurrent()
       section.render()
     end
   end
+end
+
+---Repinta Recomendaciones y la sección visible, por ejemplo al plegar un encabezado.
+function repaint()
+  render()
+  renderCurrent()
 end
 
 ---Muestra una sección y oculta las demás; construye su contenido la primera vez (CA14.2, CA14.3).
@@ -563,11 +605,17 @@ end
 ---@class ElixiraPanelBindings
 ---@field character fun(): ElixiraIdentity Nombre y nivel del personaje para la cabecera (RF11).
 ---@field collapsed fun(): table<string, boolean> Categorías plegadas guardadas; el panel las cambia (CA15.6).
+---@field resistanceRows fun(): ElixiraPanelRow[]|nil Filas de la sección Resistencias (RF20).
 
----Conecta el panel con el personaje y las categorías plegadas guardadas.
+---Conecta el panel con el personaje, las categorías plegadas guardadas y las filas de Resistencias.
 ---@param panelBindings ElixiraPanelBindings
 function Panel.configure(panelBindings)
   bindings = panelBindings
+end
+
+---Lee las filas de la sección Resistencias, o ninguna si el panel no está conectado.
+local function readResistRows()
+  resistRows = bindings and bindings.resistanceRows and bindings.resistanceRows() or {}
 end
 
 ---Abre el panel con las filas actuales, o lo cierra si ya está abierto (RF5). No se abre en combate.
@@ -584,6 +632,7 @@ function Panel.toggle(rows, refresh)
   end
   onRefresh = refresh
   allRows = rows()
+  readResistRows()
   ensureFrame()
   render()
   frame:Show()
@@ -595,6 +644,7 @@ end
 function Panel.refresh(rows)
   if frame and frame:IsShown() and not InCombatLockdown() then
     allRows = rows()
+    readResistRows()
     render()
     renderCurrent()
   end

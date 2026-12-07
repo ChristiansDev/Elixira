@@ -13,6 +13,7 @@ local _, ns = ...
 ---@field upgradeLines fun(newLevel: number): string[]
 ---@field summaryLines fun(): string[]
 ---@field panelRows fun(): ElixiraPanelRow[]
+---@field resistanceRows fun(): ElixiraPanelRow[]
 ---@field invalidate fun()
 
 local Session = {}
@@ -73,14 +74,27 @@ function Session.new(deps)
     return Format.summaryLines(recommendations, deps.names)
   end
 
-  function session.panelRows()
-    ensure()
+  ---Construye filas del panel con las bolsas, las recetas y la fabricación del personaje.
+  ---@param build function Format.panelRows o Format.resistanceRows.
+  ---@param entries table[]
+  ---@return ElixiraPanelRow[]
+  local function rowsWith(build, entries)
     local recipes, inventory = deps.recipes(), deps.inventory()
-    return Format.panelRows(Recommender.ranked(profile, deps.catalog, deps.weights), inventory, function(item)
+    return build(entries, inventory, function(item)
       return Crafting.status(item, profile, recipes, inventory)
     end, deps.names, function(item)
       return Crafting.details(item, inventory)
     end)
+  end
+
+  function session.panelRows()
+    ensure()
+    return rowsWith(Format.panelRows, Recommender.ranked(profile, deps.catalog, deps.weights))
+  end
+
+  function session.resistanceRows()
+    ensure()
+    return rowsWith(Format.resistanceRows, ns.Resistances.list(profile, deps.catalog))
   end
 
   return session

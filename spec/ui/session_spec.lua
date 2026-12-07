@@ -3,7 +3,8 @@ local catalog = require("spec.fixtures.catalog")
 local weights = require("spec.fixtures.weights")
 
 local FILES = {
-  "Locales/enUS.lua", "Domain/Profile.lua", "Domain/Catalog.lua", "Domain/Recommender.lua", "Domain/Crafting.lua",
+  "Locales/enUS.lua", "Domain/Profile.lua", "Domain/Catalog.lua", "Domain/Resistances.lua", "Domain/Recommender.lua",
+  "Domain/Crafting.lua",
   "UI/Format.lua", "UI/Session.lua",
 }
 
@@ -23,6 +24,10 @@ describe("Session", function()
       id = 1030, category = "elixir", group = "intellect", minLevel = 20, effects = { intellect = 9 },
       crafts = { { profession = "alchemy", skill = 100, reagents = { { id = 765, count = 2 } } } },
     }
+    items[#items + 1] = { id = 6050, category = "potion", group = "frostAbsorb", minLevel = 20,
+      effects = { frostAbsorb = 1800 } }
+    items[#items + 1] = { id = 13456, category = "potion", group = "frostAbsorb", minLevel = 48,
+      effects = { frostAbsorb = 2600 } }
     return ns.Session.new({
       catalog = items,
       weights = weights,
@@ -96,6 +101,18 @@ describe("Session", function()
       itemId = row.itemId, name = row.name, level = row.level, owned = row.owned, craft = row.craft,
     })
     assert.are.equal("alchemy (skill 100)", row.details[1].text)
+  end)
+
+  it("CA20.6, CA20.15: las filas de Resistencias marcan lo usable y cambian al subir de nivel", function()
+    local session = newSession()
+    local rows = session.resistanceRows()
+    assert.are.same({ 13456, false, false }, { rows[1].itemId, rows[1].usable, rows[1].best })
+    assert.are.same({ 6050, "frost", "Absorbs 1800 damage", true, true },
+      { rows[2].itemId, rows[2].category, rows[2].effect, rows[2].usable, rows[2].best })
+    level = 50
+    session.invalidate()
+    rows = session.resistanceRows()
+    assert.are.same({ true, true }, { rows[1].usable, rows[1].best })
   end)
 
   it("CA10.5: /elx list lista todas las recomendaciones, sin filtro de modo", function()

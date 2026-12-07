@@ -2,7 +2,7 @@ local loader = require("spec.support.loader")
 local catalog = require("spec.fixtures.catalog")
 local weights = require("spec.fixtures.weights")
 
-local FILES = { "Domain/Profile.lua", "Domain/Catalog.lua", "Domain/Recommender.lua" }
+local FILES = { "Domain/Profile.lua", "Domain/Catalog.lua", "Domain/Resistances.lua", "Domain/Recommender.lua" }
 
 describe("Recommender", function()
   local ns, Profile, Recommender
@@ -156,6 +156,21 @@ describe("Recommender", function()
     it("marca como no útil lo que no aporta a ninguna especialización de la clase", function()
       local verdict = Recommender.verdict(1020, armsWarrior(24), catalog, weights)
       assert.are.equal("notUseful", verdict.kind)
+    end)
+
+    it("CA20.9: lo que solo protege de los elementos es de resistencia, no inútil", function()
+      local items = { unpack(catalog) }
+      items[#items + 1] = { id = 6049, category = "potion", group = "fireAbsorb", minLevel = 28,
+        effects = { fireAbsorb = 1300 } }
+      assert.are.equal("resistance", Recommender.verdict(6049, armsWarrior(30), items, weights).kind)
+      assert.are.equal("unusable", Recommender.verdict(6049, armsWarrior(20), items, weights).kind)
+    end)
+
+    it("CA20.10: la protección elemental no entra en las recomendaciones", function()
+      local items = { { id = 9036, category = "potion", group = "magicResistance", minLevel = 1,
+        effects = { fireResistance = 50, frostResistance = 50 } } }
+      assert.are.same({}, Recommender.recommend(armsWarrior(30), items, weights))
+      assert.are.same({}, Recommender.ranked(armsWarrior(30), items, weights))
     end)
 
     it("marca como no usable lo de otra clase, otra facción o mayor nivel", function()

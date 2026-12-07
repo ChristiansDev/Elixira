@@ -18,6 +18,7 @@ const AURA = {
   obsModHealth: 20,
   obsModPower: 21,
   modResistance: 22,
+  schoolAbsorb: 69,
   periodicTriggerSpell: 23,
   modResistanceForever: 674,
   periodicEnergize: 24,
@@ -43,6 +44,17 @@ const POWER_BY_SCHOOL: Record<number, string> = {
   64: "arcanePower",
 };
 const ARMOR_SCHOOL = 1;
+const ELEMENT_BY_SCHOOL: [number, string][] = [
+  [2, "holy"],
+  [4, "fire"],
+  [8, "nature"],
+  [16, "frost"],
+  [32, "shadow"],
+  [64, "arcane"],
+];
+const HOLY_SCHOOL = 2;
+const RESISTANCE_SUFFIX = "Resistance";
+const MAGIC_RESISTANCE_GROUP = "magicResistance";
 const STAT_BY_INDEX = ["strength", "agility", "stamina", "intellect", "spirit"] as const;
 
 const PROFESSION_BY_SKILL_LINE: Record<number, Profession> = {
@@ -127,6 +139,22 @@ function ticks(period: number, duration: number): number {
 }
 
 /**
+ * Suma una protección a cada elemento de una máscara de escuelas (RF20).
+ * @param effects Estadísticas que se modifican.
+ * @param mask Máscara de escuelas de EffectMiscValue_0.
+ * @param suffix "Resistance" o "Absorb".
+ * @param amount Cantidad por elemento.
+ * @param withHoly false para la resistencia, que no existe para sagrado.
+ */
+function addPerSchool(effects: Record<string, number>, mask: number, suffix: string, amount: number, withHoly: boolean): void {
+  for (const [school, element] of ELEMENT_BY_SCHOOL) {
+    if ((mask & school) !== 0 && (withHoly || school !== HOLY_SCHOOL)) {
+      add(effects, `${element}${suffix}`, amount);
+    }
+  }
+}
+
+/**
  * Traduce un efecto de hechizo DB2 a estadísticas o recuperación.
  * En comida, un hechizo de hasta un minuto es el de comer o beber: su regeneración de salud y maná es
  * recuperación; la de un buff más largo, como Bien alimentado, es mp5.
@@ -180,6 +208,10 @@ function applyEffect(row: Row, category: Category, duration: number, gains: Gain
     add(gains.effects, "armor", amount);
   } else if ((aura === AURA.modResistance || aura === AURA.modResistanceForever) && misc === ARMOR_SCHOOL) {
     add(gains.effects, "armor", amount);
+  } else if (aura === AURA.modResistance || aura === AURA.modResistanceForever) {
+    addPerSchool(gains.effects, misc, RESISTANCE_SUFFIX, amount, false);
+  } else if (aura === AURA.schoolAbsorb) {
+    addPerSchool(gains.effects, misc, "Absorb", amount, true);
   }
 }
 
@@ -279,7 +311,8 @@ function groupFor(category: Category, gains: Gains): string | undefined {
   if (!hasEffects) {
     return restoresHealth || !restoresMana ? "health" : "mana";
   }
-  return mainStat(gains.effects);
+  const resistances = Object.keys(gains.effects).filter((stat) => stat.endsWith(RESISTANCE_SUFFIX));
+  return resistances.length > 1 ? MAGIC_RESISTANCE_GROUP : mainStat(gains.effects);
 }
 
 /**

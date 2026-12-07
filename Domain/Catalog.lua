@@ -44,6 +44,17 @@ Catalog.STATS = {
   health = true,
   armor = true,
   weaponDamage = true,
+  fireResistance = true,
+  natureResistance = true,
+  frostResistance = true,
+  shadowResistance = true,
+  arcaneResistance = true,
+  fireAbsorb = true,
+  natureAbsorb = true,
+  frostAbsorb = true,
+  shadowAbsorb = true,
+  arcaneAbsorb = true,
+  holyAbsorb = true,
 }
 
 Catalog.RESTORES = {

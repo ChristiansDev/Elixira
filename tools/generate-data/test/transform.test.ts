@@ -304,9 +304,49 @@ describe("buildCatalog", () => {
     expect(elixir).toEqual({ id: 3389, category: "elixir", group: "armor", minLevel: 16, effects: { armor: 150 }, buff: 673 });
   });
 
-  it("la resistencia a la magia no cuenta como armadura", () => {
-    const data = merge(consumable(3390, 2, 20, 674), { spellEffect: [effect(674, APPLY_AURA, 674, 10, 126)] });
-    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([]);
+  it("CA20.1: la resistencia a la magia no cuenta como armadura y sube cada escuela menos sagrado", () => {
+    const data = merge(consumable(9036, 1, 32, 11364), { spellEffect: [effect(11364, APPLY_AURA, 22, 50, 126)] });
+    const [potion] = buildCatalog(data, NO_OVERRIDES);
+    expect(potion).toEqual({
+      id: 9036,
+      category: "potion",
+      group: "magicResistance",
+      minLevel: 32,
+      effects: { arcaneResistance: 50, fireResistance: 50, frostResistance: 50, natureResistance: 50, shadowResistance: 50 },
+      buff: 11364,
+    });
+  });
+
+  it("CA20.1: una resistencia de una sola escuela, también con el aura 674 de Forever, agrupa por su estadística", () => {
+    const data = merge(consumable(9088, 2, 1, 11371), { spellEffect: [effect(11371, APPLY_AURA, 674, 10, 32)] });
+    const [elixir] = buildCatalog(data, NO_OVERRIDES);
+    expect(elixir).toEqual({
+      id: 9088,
+      category: "elixir",
+      group: "shadowResistance",
+      minLevel: 1,
+      effects: { shadowResistance: 10 },
+      buff: 11371,
+    });
+  });
+
+  it("CA20.2: una poción de protección absorbe daño de su escuela, sagrado incluido", () => {
+    const schools: [number, string][] = [
+      [2, "holyAbsorb"],
+      [4, "fireAbsorb"],
+      [8, "natureAbsorb"],
+      [16, "frostAbsorb"],
+      [32, "shadowAbsorb"],
+      [64, "arcaneAbsorb"],
+    ];
+    const data = merge(
+      ...schools.map((_, index) => consumable(6040 + index, 1, 38, 7230 + index)),
+      { spellEffect: schools.map(([mask], index) => effect(7230 + index, APPLY_AURA, 69, 1300, mask)) },
+    );
+    const catalog = buildCatalog(data, NO_OVERRIDES);
+    expect(catalog.map((item) => [item.group, item.effects, item.buff])).toEqual(
+      schools.map(([, stat], index) => [stat, { [stat]: 1300 }, 7230 + index]),
+    );
   });
 
   it("un elixir de una sola escuela de magia sube el poder de esa escuela, como el de poder sagrado", () => {

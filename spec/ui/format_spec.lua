@@ -120,6 +120,34 @@ describe("Format", function()
     }, rows)
   end)
 
+  it("CA20.9: la protección elemental remite a la sección Resistencias", function()
+    assert.are.same({ { text = "Elixira: elemental protection, see the Resistances section", color = "info" } },
+      Format.verdictLines({ kind = "resistance" }, nil, names))
+  end)
+
+  it("CA20.13: las filas de resistencias van por elemento con nivel, protección, mejor y bolsas", function()
+    local potion = { id = 2459, category = "potion", minLevel = 28, effects = { fireAbsorb = 1300 } }
+    local elixir = { id = 3383, category = "elixir", minLevel = 32, effects = { fireResistance = 50 } }
+    local rows = Format.resistanceRows({
+      { element = "fire", kind = "resistance", amount = 50, best = true, usable = true, item = elixir },
+      { element = "fire", kind = "absorb", amount = 1300, best = false, usable = false, item = potion },
+    }, { [2459] = 2 }, function(item)
+      return item.id == 2459 and { kind = "canCraft", missing = {} } or nil
+    end, names, function()
+      return {}
+    end)
+    assert.are.same({
+      { itemId = 3383, name = "Elixir of Wisdom", category = "fire", group = "fireResistance", best = true,
+        level = "Level 32", effect = "+50 resistance", usable = true,
+        owned = "In bags: 0", ownedCount = 0, craftable = false,
+        craft = "", details = { { text = "Not crafted: buy it or find it.", color = "muted" } } },
+      { itemId = 2459, name = "Swiftness Potion", category = "fire", group = "fireAbsorb", best = false,
+        level = "Level 28", effect = "Absorbs 1300 damage", usable = false,
+        owned = "In bags: 2", ownedCount = 2, craftable = true,
+        craft = "You can craft it", details = { { text = "Not crafted: buy it or find it.", color = "muted" } } },
+    }, rows)
+  end)
+
   it("el detalle muestra la profesión, el objeto de receta enlazable y los materiales con tengo/necesito", function()
     local lines = Format.detailLines({
       {

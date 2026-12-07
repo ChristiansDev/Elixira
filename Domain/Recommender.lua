@@ -8,7 +8,7 @@ local _, ns = ...
 ---@field best boolean|nil true si es el mejor de su slot; solo lo rellena Recommender.ranked.
 
 ---@class ElixiraVerdict
----@field kind "recommended"|"outclassed"|"notUseful"|"unusable"
+---@field kind "recommended"|"outclassed"|"notUseful"|"unusable"|"resistance"
 ---@field by ElixiraConsumable|nil Consumible que lo supera, solo si kind es "outclassed".
 
 ---@class ElixiraUpgrade
@@ -141,7 +141,7 @@ function Recommender.ranked(profile, catalog, statWeights)
   return ranked
 end
 
----Dice qué opina Elixira de un objeto para el tooltip (RF4).
+---Dice qué opina Elixira de un objeto para el tooltip (RF4); la protección elemental es "resistance" (CA20.9).
 ---@param itemId number
 ---@param profile ElixiraProfile
 ---@param catalog ElixiraConsumable[]
@@ -161,7 +161,7 @@ function Recommender.verdict(itemId, profile, catalog, statWeights)
     classScore = Recommender.score(consumable, Recommender.classWeightsFor(statWeights, profile.class), profile),
   }
   if candidate.classScore <= 0 then
-    return { kind = "notUseful" }
+    return { kind = ns.Resistances.isOnly(consumable) and "resistance" or "notUseful" }
   end
   local best = Recommender.recommend(profile, catalog, statWeights)[ns.Catalog.slotOf(consumable)]
   if not best or best.item.id == itemId or isBetter(candidate, best) then

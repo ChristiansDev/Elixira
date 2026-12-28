@@ -1,11 +1,11 @@
-name: Temporary data generation
+name: Temporary data verification
 on:
   push:
     branches: [claude/project-thread-rfvx7m]
 permissions:
   contents: read
 jobs:
-  generate:
+  verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -15,8 +15,4 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - working-directory: tools/generate-data
-        run: |
-          node src/cli.ts --build latest
-          sha256sum ../../Data/Consumables.lua
-          gzip -9c ../../Data/Consumables.lua | base64 -w 200 | sed 's/^/@@/'
+      - run: cd tools/generate-data && node src/cli.ts --build 1.60.1.71619 && git diff --exit-code

@@ -123,13 +123,15 @@ function groupBy(rows: Row[], column: string): Map<number, Row[]> {
 }
 
 /**
- * Suma una cantidad a una clave de un registro.
+ * Suma una cantidad a una clave de un registro; una cantidad 0 no crea la clave.
  * @param target Registro que se modifica.
  * @param key Clave.
  * @param amount Cantidad a sumar.
  */
 function add(target: Record<string, number>, key: string, amount: number): void {
-  target[key] = (target[key] ?? 0) + amount;
+  if (amount !== 0) {
+    target[key] = (target[key] ?? 0) + amount;
+  }
 }
 
 /**

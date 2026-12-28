@@ -183,7 +183,7 @@ describe("Catálogo y pesos juntos", function()
 
   it("recomienda las comidas de nivel 55 y un solo buff de Tierras Devastadas", function()
     assert.are.equal(238637, best("WARRIOR", "fury", "food/wellFed"))
-    assert.are.equal(238639, best("MAGE", "frost", "food/wellFed"))
+    assert.are.equal(238639, best("PRIEST", "holy", "food/wellFed"))
     assert.are.equal(8410, best("WARRIOR", "fury", "elixir/blastedLands"))
     assert.are.equal(8412, best("ROGUE", "combat", "elixir/blastedLands"))
   end)

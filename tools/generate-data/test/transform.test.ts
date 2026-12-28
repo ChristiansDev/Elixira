@@ -465,6 +465,13 @@ describe("buildCatalog", () => {
     ]);
   });
 
+  it("ignora un efecto con cantidad 0, como el crítico de Flask of Natural Aggression fuera de Hyjal", () => {
+    const data = merge(consumable(5, 3, 55, 15), {
+      spellEffect: [effect(15, APPLY_AURA, MOD_STAT, 30, 2), effect(15, APPLY_AURA, MOD_CRIT, 0)],
+    });
+    expect(buildCatalog(data, NO_OVERRIDES)[0]?.effects).toEqual({ stamina: 30 });
+  });
+
   it("un objeto de otra clase o subclase entra solo si overrides le da categoría, con efectos del DB2", () => {
     const juju = consumable(12451, 0, 0, 16323);
     juju.item = [{ ID: "12451", ClassID: "12", SubclassID: "0" }];

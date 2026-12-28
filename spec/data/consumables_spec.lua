@@ -118,15 +118,73 @@ describe("Data/StatWeights.lua", function()
     end
   end)
 
-  it("solo usa estadísticas conocidas con pesos entre 0 y 1", function()
+  it("los perfiles que usan maná valoran el maná máximo y los demás no", function()
+    for class, specs in pairs(statWeights) do
+      for spec, weights in pairs(specs) do
+        local label = class .. "." .. spec .. ".maxMana"
+        assert.are.equal((weights.intellect or 0) > 0, (weights.maxMana or 0) > 0, label)
+      end
+    end
+  end)
+
+  it("todos los perfiles valoran el crítico", function()
+    for class, specs in pairs(statWeights) do
+      for spec, weights in pairs(specs) do
+        assert.is_true((weights.crit or 0) > 0, class .. "." .. spec .. ".crit")
+      end
+    end
+  end)
+
+  it("solo usa estadísticas conocidas con pesos entre 0 y 1, salvo el crítico, que va por punto porcentual", function()
     for class, specs in pairs(statWeights) do
       for spec, weights in pairs(specs) do
         for stat, weight in pairs(weights) do
           local label = class .. "." .. spec .. "." .. tostring(stat)
           assert.is_true(Catalog.STATS[stat] == true, label)
-          assert.is_true(weight >= 0 and weight <= 1, label)
+          assert.is_true(weight >= 0 and weight <= (stat == "crit" and 15 or 1), label)
         end
       end
     end
+  end)
+end)
+
+describe("Catálogo y pesos juntos", function()
+  local ns = loader.loadFiles({
+    "Domain/Profile.lua", "Domain/Catalog.lua", "Domain/Resistances.lua", "Domain/Recommender.lua",
+    "Data/Consumables.lua", "Data/StatWeights.lua",
+  })
+
+  ---Id del consumible recomendado en un slot a nivel 60.
+  ---@param class string
+  ---@param spec string
+  ---@param slot string
+  ---@return number|nil
+  local function best(class, spec, slot)
+    local profile = { class = class, spec = spec, level = 60, faction = "Alliance", professions = {} }
+    local found = ns.Recommender.recommend(profile, ns.Consumables, ns.StatWeights)[slot]
+    return found and found.item.id
+  end
+
+  it("cuenta el crítico: Mongoose gana en agilidad y Owl supera a Greater Intellect", function()
+    assert.are.equal(13452, best("ROGUE", "combat", "elixir/agility"))
+    local weights = ns.StatWeights.MAGE.frost
+    local byId = ns.Catalog.byId(ns.Consumables)
+    local profile = { class = "MAGE", level = 60 }
+    local score = ns.Recommender.score
+    assert.is_true(score(byId[250337], weights, profile) > score(byId[9179], weights, profile))
+    weights, profile = ns.StatWeights.WARRIOR.fury, { class = "WARRIOR", level = 60 }
+    assert.is_true(score(byId[250351], weights, profile) > score(byId[9206], weights, profile))
+  end)
+
+  it("recomienda Distilled Wisdom a los sanadores y Supreme Power a los magos", function()
+    assert.are.equal(13511, best("PRIEST", "holy", "flask/flask"))
+    assert.are.equal(13512, best("MAGE", "frost", "flask/flask"))
+  end)
+
+  it("recomienda las comidas de nivel 55 y un solo buff de Tierras Devastadas", function()
+    assert.are.equal(238637, best("WARRIOR", "fury", "food/wellFed"))
+    assert.are.equal(238639, best("MAGE", "frost", "food/wellFed"))
+    assert.are.equal(8410, best("WARRIOR", "fury", "elixir/blastedLands"))
+    assert.are.equal(8412, best("ROGUE", "combat", "elixir/blastedLands"))
   end)
 end)

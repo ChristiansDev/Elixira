@@ -189,6 +189,128 @@
       "effects": {
         "spellPower": 24
       }
+    },
+    {
+      "id": 8410,
+      "category": "elixir",
+      "group": "blastedLands",
+      "minLevel": 45
+    },
+    {
+      "id": 8411,
+      "category": "elixir",
+      "group": "blastedLands",
+      "minLevel": 45
+    },
+    {
+      "id": 8412,
+      "category": "elixir",
+      "group": "blastedLands",
+      "minLevel": 45
+    },
+    {
+      "id": 8423,
+      "category": "elixir",
+      "group": "blastedLands",
+      "minLevel": 45
+    },
+    {
+      "id": 8424,
+      "category": "elixir",
+      "group": "blastedLands",
+      "minLevel": 45
+    },
+    {
+      "id": 12451,
+      "category": "elixir",
+      "minLevel": 55,
+      "group": "strength"
+    },
+    {
+      "id": 12455,
+      "category": "elixir",
+      "minLevel": 55,
+      "group": "fireResistance"
+    },
+    {
+      "id": 12457,
+      "category": "elixir",
+      "minLevel": 55,
+      "group": "frostResistance"
+    },
+    {
+      "id": 12458,
+      "category": "elixir",
+      "minLevel": 55,
+      "group": "intellect"
+    },
+    {
+      "id": 12460,
+      "category": "elixir",
+      "minLevel": 55,
+      "group": "attackPower"
+    },
+    {
+      "id": 210708,
+      "category": "elixir",
+      "group": "allStats"
+    },
+    {
+      "id": 11950,
+      "category": "food",
+      "group": "wellFed"
+    },
+    {
+      "id": 13813,
+      "category": "food",
+      "group": "wellFed"
+    },
+    {
+      "id": 19318,
+      "category": "food",
+      "group": "wellFed"
+    },
+    {
+      "id": 238637,
+      "category": "food",
+      "group": "wellFed"
+    },
+    {
+      "id": 238639,
+      "category": "food",
+      "group": "wellFed"
+    },
+    {
+      "id": 17048,
+      "category": "food",
+      "group": "alcohol"
+    },
+    {
+      "id": 20709,
+      "category": "food",
+      "group": "alcohol"
+    },
+    {
+      "id": 21114,
+      "category": "food",
+      "group": "alcohol"
+    },
+    {
+      "id": 21151,
+      "category": "food",
+      "group": "alcohol"
+    },
+    {
+      "id": 18269,
+      "category": "food",
+      "group": "alcohol",
+      "minLevel": 55
+    },
+    {
+      "id": 18284,
+      "category": "food",
+      "group": "alcohol",
+      "minLevel": 55
     }
   ]
 }

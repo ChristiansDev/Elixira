@@ -30,6 +30,9 @@ const AURA = {
   modHealingDone: 135,
   periodicTriggerSpellWithValue: 227,
   modBonusArmor: 465,
+  modHealthRegen: 161,
+  modCrit: 290,
+  modMaxMana: 418,
 } as const;
 const MANA_POWER_TYPE = 0;
 const REGEN_INTERVAL_MS = 5000;
@@ -44,6 +47,7 @@ const POWER_BY_SCHOOL: Record<number, string> = {
   64: "arcanePower",
 };
 const ARMOR_SCHOOL = 1;
+const PHYSICAL_SCHOOL = 1;
 const ELEMENT_BY_SCHOOL: [number, string][] = [
   [2, "holy"],
   [4, "fire"],
@@ -194,6 +198,14 @@ function applyEffect(row: Row, category: Category, duration: number, gains: Gain
     add(gains.effects, "spellPower", amount);
   } else if (aura === AURA.modDamageDone && POWER_BY_SCHOOL[misc]) {
     add(gains.effects, POWER_BY_SCHOOL[misc], amount);
+  } else if (aura === AURA.modDamageDone && misc === PHYSICAL_SCHOOL) {
+    add(gains.effects, "weaponDamage", amount);
+  } else if (aura === AURA.modCrit) {
+    add(gains.effects, "crit", amount);
+  } else if (aura === AURA.modMaxMana) {
+    add(gains.effects, "maxMana", amount);
+  } else if (aura === AURA.modHealthRegen) {
+    add(gains.effects, "hp5", amount);
   } else if (aura === AURA.modHealingDone) {
     add(gains.effects, "healingPower", amount);
   } else if (aura === AURA.modRegen && eating) {
@@ -512,6 +524,15 @@ function craftsByItem(tables: Tables, recipeItems: Map<number, RecipeItem>): Map
 }
 
 /**
+ * Deduce la categoría de un objeto por su clase y subclase del DB2.
+ * @param item Fila de Item.
+ * @returns La categoría, o undefined si no es un consumible reconocible; esos solo entran por overrides.json.
+ */
+function categoryOf(item: Row): Category | undefined {
+  return num(item.ClassID) === CONSUMABLE_CLASS_ID ? CATEGORY_BY_SUBCLASS[num(item.SubclassID)] : undefined;
+}
+
+/**
  * Construye el catálogo de consumibles a partir de las tablas DB2 y las correcciones manuales.
  * @param tables Filas de cada tabla DB2.
  * @param overrides Correcciones manuales.
@@ -525,6 +546,7 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
   const miscBySpell = groupBy(tables.spellMisc, "SpellID");
   const durationById = groupBy(tables.spellDuration, "ID");
   const generated = new Map<number, Consumable>();
+  const curatedCategory = new Map(overrides.items.map((item) => [item.id, item.category]));
   const effectsOf = (id: number): Row[] =>
     (effectLinksByItem.get(id) ?? []).flatMap((link) => effectById.get(num(link.ItemEffectID)) ?? []);
   const durationOf = (spell: number): number =>
@@ -532,9 +554,9 @@ export function buildCatalog(tables: Tables, overrides: Overrides): Consumable[]
 
   for (const item of tables.item) {
     const id = num(item.ID);
-    const category = CATEGORY_BY_SUBCLASS[num(item.SubclassID)];
+    const category = curatedCategory.get(id) ?? categoryOf(item);
     const sparse = sparseById.get(id)?.[0];
-    if (num(item.ClassID) !== CONSUMABLE_CLASS_ID || !category || !sparse) {
+    if (!category || !sparse) {
       continue;
     }
     const gains: Gains = { effects: {}, restore: {} };

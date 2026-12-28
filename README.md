@@ -50,7 +50,7 @@ busted
 luacheck .
 ```
 
-The code is split into `Domain/` (pure Lua, no game API), `Adapters/` (game API), `UI/` and `Data/`. See [CONTEXT.md](CONTEXT.md) for the domain language and conventions, [docs/plan-mvp.md](docs/plan-mvp.md) for the MVP plan and [docs/modos-y-uso-rapido.md](docs/modos-y-uso-rapido.md) for one-click use, expiry warnings and scrolls, and [docs/resistencias-elementales.md](docs/resistencias-elementales.md) for elemental resistances (all in Spanish).
+The code is split into `Domain/` (pure Lua, no game API), `Adapters/` (game API), `UI/` and `Data/`. See [CONTEXT.md](CONTEXT.md) for the domain language and conventions, [docs/plan-mvp.md](docs/plan-mvp.md) for the MVP plan and [docs/modos-y-uso-rapido.md](docs/modos-y-uso-rapido.md) for one-click use, expiry warnings and scrolls, [docs/resistencias-elementales.md](docs/resistencias-elementales.md) for elemental resistances, and [docs/consumibles-que-faltaban.md](docs/consumibles-que-faltaban.md) for crit, max mana and curated items (all in Spanish).
 
 To try the addon in game without packaging, put LibStub, CallbackHandler-1.0, LibDataBroker-1.1 and LibDBIcon-1.0 in `Libs/`. They are not committed. Without them the addon still works, just without the minimap icon. The in-game test list is in [docs/checklist-juego.md](docs/checklist-juego.md).
 

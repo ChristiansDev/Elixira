@@ -17,6 +17,10 @@ const PERIODIC_TRIGGER_SPELL_WITH_VALUE = 227;
 const MOD_ATTACK_POWER = 99;
 const MOD_RANGED_ATTACK_POWER = 124;
 const MOD_BONUS_ARMOR = 465;
+const MOD_CRIT = 290;
+const MOD_MAX_MANA = 418;
+const MOD_HEALTH_REGEN = 161;
+const MOD_DAMAGE_DONE = 13;
 const ALCHEMY = 171;
 const FIRST_AID = 129;
 
@@ -440,6 +444,55 @@ describe("buildCatalog", () => {
         classes: ["ROGUE", "WARRIOR"],
         effects: { weaponDamage: 2 },
       },
+    ]);
+  });
+
+  it("lee crítico, maná máximo, vida cada 5 s y daño físico, sin quitar la estadística principal al grupo", () => {
+    const data = merge(consumable(1, 2, 46, 11), consumable(2, 3, 50, 12), consumable(3, 2, 26, 13), consumable(4, 2, 1, 14), {
+      spellEffect: [
+        effect(11, APPLY_AURA, MOD_STAT, 25, 1),
+        effect(11, APPLY_AURA, MOD_CRIT, 2),
+        effect(12, APPLY_AURA, MOD_MAX_MANA, 2000),
+        effect(13, APPLY_AURA, MOD_HEALTH_REGEN, 12),
+        effect(14, APPLY_AURA, MOD_DAMAGE_DONE, 1, 1),
+      ],
+    });
+    expect(buildCatalog(data, NO_OVERRIDES)).toEqual([
+      { id: 1, category: "elixir", group: "agility", minLevel: 46, effects: { agility: 25, crit: 2 }, buff: 11 },
+      { id: 2, category: "flask", group: "flask", minLevel: 50, effects: { maxMana: 2000 }, buff: 12 },
+      { id: 3, category: "elixir", group: "hp5", minLevel: 26, effects: { hp5: 12 }, buff: 13 },
+      { id: 4, category: "elixir", group: "weaponDamage", minLevel: 1, effects: { weaponDamage: 1 }, buff: 14 },
+    ]);
+  });
+
+  it("ignora un efecto con cantidad 0, como el crítico de Flask of Natural Aggression fuera de Hyjal", () => {
+    const data = merge(consumable(5, 3, 55, 15), {
+      spellEffect: [effect(15, APPLY_AURA, MOD_STAT, 30, 2), effect(15, APPLY_AURA, MOD_CRIT, 0)],
+    });
+    expect(buildCatalog(data, NO_OVERRIDES)[0]?.effects).toEqual({ stamina: 30 });
+  });
+
+  it("un objeto de otra clase o subclase entra solo si overrides le da categoría, con efectos del DB2", () => {
+    const juju = consumable(12451, 0, 0, 16323);
+    juju.item = [{ ID: "12451", ClassID: "12", SubclassID: "0" }];
+    const data = merge(juju, consumable(8410, 8, 0, 10667), consumable(8411, 8, 0, 10668), {
+      spellEffect: [
+        effect(16323, APPLY_AURA, MOD_STAT, 30, 0),
+        effect(10667, APPLY_AURA, MOD_STAT, 25, 0),
+        effect(10668, APPLY_AURA, MOD_STAT, 25, 2),
+      ],
+    });
+    const overrides: Overrides = {
+      exclude: [],
+      groupClasses: {},
+      items: [
+        { id: 12451, category: "elixir", minLevel: 55 },
+        { id: 8410, category: "elixir", group: "blastedLands", minLevel: 45 },
+      ],
+    };
+    expect(buildCatalog(data, overrides)).toEqual([
+      { id: 8410, category: "elixir", group: "blastedLands", minLevel: 45, effects: { strength: 25 }, buff: 10667 },
+      { id: 12451, category: "elixir", group: "strength", minLevel: 55, effects: { strength: 30 }, buff: 16323 },
     ]);
   });
 

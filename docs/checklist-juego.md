@@ -78,3 +78,11 @@ Con la ventana de Encantamiento abierta: `/dump GetCraftDisplaySkillLine(), GetN
 - La poción de resistencia a la magia sale en Fuego, Naturaleza, Escarcha, Sombras y Arcano con "+50 de resistencia", y el panel de personaje sube 50 en cada escuela al tomarla.
 - Clic en una fila usa la poción; `+` despliega la receta; los encabezados se pliegan y siguen plegados tras `/reload`.
 - El tooltip de una poción de protección dice "Elixira: protección elemental, mira la sección Resistencias" y no "no sirve para tu clase".
+
+## Qué probar de los consumibles que faltaban
+
+- Un sanador de nivel 50 o más ve Flask of Distilled Wisdom con la marca en Frascos.
+- Un guerrero de nivel 55 o más ve Elixir of the Grizzly por encima de Elixir of Greater Strength, y Prowler Steak con la marca en Comida.
+- R.O.I.D.S. y los Jujus salen en Elixires y un clic los usa desde las bolsas. No salen a niveles bajos.
+- Los buffs de Tierras Devastadas y los Jujus avisan cuando están por expirar.
+- Tomar un Juju Power con Elixir of the Grizzly activo y comprobar si se acumulan.
